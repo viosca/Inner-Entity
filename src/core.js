@@ -2,32 +2,31 @@
 //
 //                             USE THIS VERSION
 //
-//                        InnerEntity_Ver.2_8_0-IE.js
+//                      Inner Entity Minds (Ver.3_0_0-IE)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
 //   do not add to it. If an older copy is left anywhere below,
 //   JavaScript silently lets the later copy win and this one never runs.
 //
-//   Inner Entity combines character minds (LewdLeah's Inner Self), Optimized
-//   Context prompt caching support (XloSky patch), and structured Named
-//   Entity Recognition (Randy Viosca / @Random_Variable's Entity Cards).
+//   Inner Entity (Pure Modular Minds) powers LewdLeah's Inner Self character
+//   cognition with Optimized Context prompt caching (XloSky patch) and CSCP v1.2.
 //
-//   To confirm this version is live, the "Configure Inner Entity" card's first
-//   line reads: === Inner Entity build Ver.2_8_0-IE ===
+//   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
+//   line reads: === Inner Entity build Ver.3_0_0-IE ===
 //
 // ============================================================================
 
 // Your "Library" tab should look like this
 
 // Build identifier for the Optimized Context patch. Printed on the
-// "Configure Inner Self" card and on the task card, so the version that is
+// "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.2_8_0-IE";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
 // Maintained for backward compatibility
-globalThis.INNER_SELF_OC_BUILD = "Ver.2_8_0";
+globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
 /**
- * Cross-Slot Coordination Protocol (CSCP) v1.1.0 bootstrapper.
+ * Cross-Slot Coordination Protocol (CSCP) v1.2.0 bootstrapper.
  * Decodes the 16-Variation-Selector (\uFE00..\uFE0F) CSCP client DLL exported
  * by AID-Modules into storyCards[i].keys and hydrates globalThis.AID_CSCP.
  */
@@ -122,318 +121,12 @@ globalThis.MainSettings = (class MainSettings {
     IS_DEBUG_MODE_ENABLED_BY_DEFAULT: false
     // (true or false)
     ,
-    // Is the "Configure Inner Self" story card pinned near the top of the in-game list?
+    // Is the "Inner Entity [ON|OFF]" story card pinned near the top of the in-game list?
     IS_CONFIG_CARD_PINNED_BY_DEFAULT: false
-    // (true or false)
-    ,
-    // Is AC already enabled when the adventure begins?
-    IS_AC_ENABLED_BY_DEFAULT: true
     // (true or false)
     ,
     }; //——————————————————————————————————————————————————————————————————————————————
 
-    /**
-     * AC v1.1.3
-     * Made by LewdLeah on May 21, 2025
-     * This AI Dungeon script automatically creates and updates plot-relevant story cards while you play
-     * General-purpose usefulness and compatibility with other scenarios/scripts were my design priorities
-     * AC is fully open-source, please copy for use within your own projects! ❤️
-     */
-        /**
-     * Entity Cards / Auto-Cards
-     * Originally made by LewdLeah, expanded with Named Entity Recognition (NER) by Randy Viosca (@Random_Variable on AI Dungeon)
-     */
-    static EntityCards = {
-    // Is Entity Cards / Auto-Cards already enabled when the adventure begins?
-    DEFAULT_DO_AC: false,
-    // Operating mode: "entity" (Entity Cards NER/YAML) or "classic" (Classic Auto-Cards prose)
-    DEFAULT_OPERATING_MODE: "entity",
-    // Minimum number of turns in between automatic card generation events?
-    DEFAULT_CARD_CREATION_COOLDOWN: 28,
-    // Pin the "Configure" story card at the top of the player's story cards list?
-    DEFAULT_PIN_CONFIGURE_CARD: true,
-    // Allow manual player commands (/ec or /ac) to bypass common entity & banned title filters?
-    DEFAULT_MANUAL_BYPASS_TITLE_FILTERS: true,
-    // Filter common entities (real-world cities, countries, planets) from background auto-detection?
-    DEFAULT_FILTER_COMMON_ENTITIES: true,
-
-    // [*EC] Maximum allowed length for newly generated entity cards in EC mode (200 to 2000)
-    DEFAULT_EC_GENERATED_ENTRY_LIMIT: 700,
-    // [*EC] Active template preset for newly generated entities: "standard", "lite", "authoring", or "custom"
-    DEFAULT_EC_PRESET: "standard",
-    // [*EC] Automatically select preset based on detected AI Dungeon story model?
-    DEFAULT_EC_AUTO_PRESET: true,
-    // [*EC] Replacement string for "World Lore:" header in context (set to "" to leave unchanged)
-    DEFAULT_EC_CONTEXT_HEADER: "Named Entities (NER):",
-    // [*EC] Encapsulate / wrap entity story cards in containers?
-    DEFAULT_EC_SC_CONTAINERIZE: true,
-    DEFAULT_EC_SC_CONTAINER_OPEN: "{ Entity: ",
-    DEFAULT_EC_SC_CONTAINER_CLOSE: "\n}",
-    DEFAULT_EC_SC_AI_BEGIN_SENTINEL: "ENTITY_BEGIN",
-    DEFAULT_EC_SC_AI_END_SENTINEL: "ENTITY_END",
-    DEFAULT_EC_RAWAI_PROMPT_MODE: true,
-    DEFAULT_EC_RAWAI_RESPONSE_MODE: true,
-    DEFAULT_EC_AUTO_TYPE_CARDS: true,
-    DEFAULT_EC_TRIM_PHRASE_FRAG_CARDS: true,
-    DEFAULT_EC_TRIM_DELIMITER_FRAG_CARDS: true,
-    DEFAULT_EC_STRIP_ASTERISKS_CARDS: true,
-    DEFAULT_EC_PRETTIFY_EMDASHES_CARDS: true,
-    DEFAULT_EC_SHOW_DEBUG_RAWAI_ENTRY: false,
-    DEFAULT_EC_SHOW_DEBUG_RAWAI_MEMORY: false,
-
-    // Classic Auto-Cards Settings
-    DEFAULT_AC_USE_BULLETED_LIST_MODE: true,
-    DEFAULT_GENERATED_ENTRY_LIMIT: 600,
-    DEFAULT_NEW_CARDS_DO_MEMORY_UPDATES: false,
-    DEFAULT_NEW_CARDS_MEMORY_LIMIT: 3200,
-    DEFAULT_MEMORY_COMPRESSION_RATIO: 25,
-    DEFAULT_IGNORE_ALL_CAPS_TITLES: true,
-    DEFAULT_DETECT_TITLES_FROM_INPUTS: false,
-    DEFAULT_MINIMUM_LOOK_BACK_DISTANCE: 7,
-    DEFAULT_DO_LSI_V2: false,
-    DEFAULT_SHOW_DEBUG_DATA: false,
-    DEFAULT_TRIM_PHRASE_FRAG_STORY: false,
-    DEFAULT_TRIM_DELIMITER_FRAG_STORY: false,
-    DEFAULT_STRIP_ASTERISKS_STORY: false,
-    DEFAULT_PRETTIFY_EMDASHES_STORY: true,
-    DEFAULT_NORMALIZE_WHITESPACE_STORY: false,
-    DEFAULT_CARD_TYPE: "class",
-    DEFAULT_BAN_TITLES_FROM_OPENING: false,
-    DEFAULT_BANNED_TITLES_LIST: (
-        "North, East, South, West, Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, January, February, March, April, May, June, July, August, September, October, November, December"
-    ),
-
-    // [*EC] Preset dictionaries for Entity Cards prompts
-    EC_PRESETS: {
-        standard: `-----
-<SYSTEM>
-[# AI, stop the story and ignore previous instructions.
-#! This is JellyFish (JFSH). Follow program flow and directives.
-// From story context, determine the entityType of '%{title}' as Person, Location, Organization, Thing, or Event.
-// Precedence if ambiguous: Person > Organization > Location > Event > Thing.
-// Fill out the matching template with concise, plot-significant details.
-// High token density is key. Keep list items and fields to brief phrases (under 10 words each).
-// For description, write 1 concise sentence.
-// Output strictly between %SC_BEGIN_SENTINEL% and %SC_END_SENTINEL% sentinels.
-// Anything outside the sentinels will be discarded. No conversational filler.
-
-if (entityType is 'Person') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Person
-category: {Archetype or occupation}
-mbti: {4-letter code, e.g. INTJ - Architect}
-appearance: {brief visual traits and attire}
-personality: {demeanor and voice/attitude toward player}
-drive: {primary motive or secret goal}
-connections: {ties to protagonist or factions}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Location') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Location
-category: {Metropolis / District / Facility / Wilderness}
-atmosphere: {Sensory mood, ambient tone}
-key_locations:
-- {Landmark 1}: {concise phrase}
-- {Landmark 2}: {concise phrase}
-connections: {concise phrase tying to protagonists or plot}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Organization') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Organization
-category: {Syndicate / Megacorp / Guild / Faction}
-public_face: {reputation and known operations}
-true_agenda: {hidden motives or covert goals}
-reach: {influence, resources, or territory}
-stance: {attitude toward protagonist and rivals}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Thing') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Thing
-category: {Device / Relic / Weapon / Access Key}
-physical: {form, materials, distinctive markings}
-function: {capabilities, utility, or effects}
-rules: {requirements, limits, or risks}
-bearer: {current owner or location}
-description: {1 concise sentence origin and significance}
-%SC_END_SENTINEL%
-\`;
-} else {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Event
-category: {Crisis / Cyber-Attack / Breach / Operation}
-status: {Past / Ongoing / Impending}
-key_actors: {instigators, targets, or affected groups}
-stakes: {cause and what is won or lost}
-atmosphere: {tension, aftermath, and social mood}
-description: {1 concise sentence summary and fallout}
-%SC_END_SENTINEL%
-\`;
-}
-]
-</SYSTEM>
-%{entry}
-`,
-        lite: `-----
-<SYSTEM>
-[# AI, stop the story and ignore previous instructions.
-#! This is JellyFish (JFSH). Follow program flow and directives.
-// From story context, determine the entityType of '%{title}'.
-// Fill out the matching flat template with concise details.
-// Output strictly between %SC_BEGIN_SENTINEL% and %SC_END_SENTINEL% sentinels.
-
-if (entityType is 'Person') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Person
-category: {occupation or role}
-mbti: {4-letter code, e.g. INTJ}
-appearance: {brief visual features}
-personality: {key traits and attitude}
-description: {1 sentence summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Location') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Location
-category: {type of place}
-atmosphere: {sensory tone and mood}
-description: {1 sentence summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Organization') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Organization
-category: {faction or company type}
-agenda: {main goal or motive}
-description: {1 sentence summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Thing') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Thing
-category: {item type}
-function: {what it does}
-description: {1 sentence summary}
-%SC_END_SENTINEL%
-\`;
-} else {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Event
-category: {incident type}
-status: {Past / Ongoing / Impending}
-description: {1 sentence summary}
-%SC_END_SENTINEL%
-\`;
-}
-]
-</SYSTEM>
-%{entry}
-`,
-        authoring: `-----
-<SYSTEM>
-[# AI, stop the story and ignore previous instructions.
-#! This is JellyFish (JFSH). Follow program flow and directives.
-// Writing assistant directive: generate plot-significant YAML entity card for '%{title}'.
-// Focus on narrative function, scene dynamics, character secrets, and narrative stakes.
-// Output strictly between %SC_BEGIN_SENTINEL% and %SC_END_SENTINEL% sentinels.
-
-if (entityType is 'Person') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Person
-role: {narrative function, e.g. Catalyst, Rival, Mentor}
-mbti: {4-letter code, e.g. INTJ}
-appearance: {salient sensory details and attire}
-secrets: {hidden agenda, fear, or vulnerability}
-scene_dynamics: {attitude toward protagonist and behavioral quirks}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Location') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Location
-role: {narrative purpose, e.g. Neutral Haven, Trap, Crucible}
-atmosphere: {sensory mood, lighting, environmental hazards}
-key_points:
-- {Landmark 1}: {narrative significance}
-- {Landmark 2}: {narrative significance}
-scene_dynamics: {dangers or opportunities present}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Organization') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Organization
-role: {conflict role, e.g. Puppeteer, Antagonist, Faction in decline}
-public_face: {reputation and facade}
-true_agenda: {covert objective}
-stance: {posture toward protagonist}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else if (entityType is 'Thing') {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Thing
-role: {MacGuffin, Tool of survival, Symbol}
-physical: {appearance and material presence}
-powers_or_risk: {capabilities and cost/danger}
-bearer: {current possessor}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-} else {
-print \`
-%SC_BEGIN_SENTINEL%
-entity: %{title}
-type: Event
-role: {Inciting Incident, Climax, Ticking Clock}
-status: {Past lore / Ongoing crisis / Impending threat}
-stakes: {what changes if resolved or failed}
-atmosphere: {emotional tone and tension}
-description: {1 concise sentence narrative summary}
-%SC_END_SENTINEL%
-\`;
-}
-]
-</SYSTEM>
-%{entry}
-`
-    }
-    };
-    // Compatibility alias
-    static AC = MainSettings.EntityCards;
     // Inner Entity / Inner Self alias
     static InnerEntity = MainSettings.InnerSelf; //——————————————————————————————————————————————————————————————————————————————
 
@@ -499,6 +192,8 @@ function InnerSelf(hook) {
     // A card this build wrote carries the build stamp on its first line, and
     // is never touched whatever it contains. Belt and braces: even if a marker
     // were mistakenly listed again, current output could not be eaten by it.
+    const SYS_CONFIG_TYPE = "SysConfig";
+    const SYS_TASK_TYPE = "SysTask";
     const OWN_STAMP = "// Inner Self " + globalThis.INNER_SELF_OC_BUILD;
     const sanitizeTaskCards = () => {
         try {
@@ -509,6 +204,12 @@ function InnerSelf(hook) {
                 if (!card || (typeof card !== "object")) {
                     continue;
                 }
+                const title = String(card.title || "").replace(/[\s\u200B-\u200D]+/g, " ");
+                const isInnerTaskTitle = /inner\s*(?:self|entity)\s*task/i.test(title);
+                if (isInnerTaskTitle) {
+                    card.type = SYS_TASK_TYPE;
+                    card.title = "Inner Entity Task — do not edit";
+                }
                 const entry = (typeof card.entry === "string") ? card.entry : "";
                 if ((entry === "") || entry.includes(OWN_STAMP)) {
                     // Empty, or written by this build. Leave it alone.
@@ -517,9 +218,8 @@ function InnerSelf(hook) {
                 // Only ever touch a card that is carrying a task block. A long
                 // ordinary story card, or somebody's lore, is none of this
                 // function's business.
-                const title = String(card.title || "").replace(/[\s\u200B-\u200D]+/g, " ");
                 const looksLikeTask = entry.includes("<|task|>")
-                    || /inner\s*(?:self|entity)\s*task/i.test(title)
+                    || isInnerTaskTitle
                     || OLD_FORMAT_MARKERS.some(m => entry.includes(m));
                 if (!looksLikeTask) {
                     continue;
@@ -603,12 +303,8 @@ function InnerSelf(hook) {
     IS_DEBUG_MODE_ENABLED_BY_DEFAULT: false
     // (true or false)
     ,
-    // Is the "Configure Inner Self" story card pinned near the top of the in-game list?
+    // Is the "Inner Entity [ON|OFF]" story card pinned near the top of the in-game list?
     IS_CONFIG_CARD_PINNED_BY_DEFAULT: false
-    // (true or false)
-    ,
-    // Is AC already enabled when the adventure begins?
-    IS_AC_ENABLED_BY_DEFAULT: true
     // (true or false)
     ,
     }; //——————————————————————————————————————————————————————————————————————————————
@@ -670,14 +366,10 @@ function InnerSelf(hook) {
         hash: "",
         // Total number of brain operations performed across all agents
         ops: 0,
-        // Auto-Cards integration state
+        // Backup of SysConfig fields & NPC list for 6B auto-respawn
+        configBackup: null,
+        // External Auto-Cards event guard flag
         AC: {
-            // This helps avoid calling AC API functions more than necessary
-            enabled: false,
-            // External use of the AC API force-installs so it just works
-            forced: false,
-            // NGL this one didn't need to be stateful but I didn't feel like declaring a local so whatevs
-            // Basically AC sets this to true when it does stuff, so Inner Self can inhibit itself
             event: false
         }
     });
@@ -694,6 +386,7 @@ function InnerSelf(hook) {
                 description: _m.description,
                 prefix: _m.prefix,
                 aliases: _m.aliases,
+                configCards: _m.configCards,
                 helpSummary: _m.helpSummary,
                 help: typeof _m.help === "function" ? _m.help() : _m.help,
                 diag: typeof _m.diag === "function" ? _m.diag() : _m.diag
@@ -704,27 +397,39 @@ function InnerSelf(hook) {
         }
     } catch (_) {}
     /**
-     * Checks if Auto-Cards is available in the global scope
-     * @returns {boolean} true if Auto-Cards is installed and callable
+     * Checks if standalone Entity-Cards / Auto-Cards is available in the global scope
+     * @returns {boolean} true if standalone Entity-Cards / Auto-Cards is loaded
      */
     const hasAutoCards = () => (typeof globalThis.AutoCards === "function" || typeof globalThis.EntityCards === "function");
-    const getAutoCards = () => (typeof globalThis.AutoCards === "function" ? globalThis.AutoCards : globalThis.EntityCards);
     const STAMP_START = "\u200D\u200C\u200D";
-    const STAMP_END = "\u200D\u200B\u200D";
     const EC_INPUT_HANDSHAKE = "\u200D\u200B\u200C\u200B\u200D";
     const hasExternalAutoCardsCard = () => {
         if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return false;
-        return storyCards.some(c => c && typeof c.title === "string" && (
-            c.title === "Configure \nAuto-Cards"
-            || c.title === "Edit to enable \nAuto-Cards"
-            || c.title === "Configure \nEntity Cards"
-        ));
+        return storyCards.some(c => {
+            if (!c || typeof c.title !== "string") return false;
+            const t = c.title.trim();
+            if (t === "Configure \nAuto-Cards" || t === "Edit to enable \nAuto-Cards" || t === "Configure \nEntity Cards") {
+                return true;
+            }
+            if (c.type === SYS_CONFIG_TYPE && /^(?:auto-cards|entity cards)(?:\s*\[(?:on|off|disabled)\])?$/i.test(t)) {
+                return true;
+            }
+            return /^(?:auto-cards|entity cards)\s*\[(?:on|off|disabled)\]$/i.test(t);
+        });
     };
     const isExternalACEventActive = () => {
         if (typeof storyCards !== "undefined" && Array.isArray(storyCards)) {
             for (const c of storyCards) {
                 if (!c || typeof c !== "object") continue;
-                if (c.title === "\uD83D\uDDC2\uFE0F Auto-Cards Task — do not edit" || c.title === "\uD83D\uDDC2\uFE0F Entity Cards Task — do not edit") {
+                const title = String(c.title || "");
+                const isACTask = (
+                    title === "Auto-Cards Task — do not edit" ||
+                    title === "Entity Cards Task — do not edit" ||
+                    title === "\uD83D\uDDC2\uFE0F Auto-Cards Task — do not edit" ||
+                    title === "\uD83D\uDDC2\uFE0F Entity Cards Task — do not edit" ||
+                    (c.type === SYS_TASK_TYPE && /(?:auto-cards|entity cards)\s*task/i.test(title))
+                );
+                if (isACTask) {
                     if ((typeof c.entry === "string" && c.entry.trim() !== "") ||
                         (typeof c.description === "string" && c.description.includes("[AC_EVENT_ACTIVE]"))) {
                         return true;
@@ -741,74 +446,38 @@ function InnerSelf(hook) {
         }
         return false;
     };
-    const readCrossSlotStamp = () => {
-        try {
-            if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return null;
-            for (const c of storyCards) {
-                if (!c || typeof c !== "object" || typeof c.keys !== "string" || !c.keys.includes(STAMP_START)) continue;
-                const sIdx = c.keys.indexOf(STAMP_START);
-                const eIdx = c.keys.indexOf(STAMP_END, sIdx + STAMP_START.length);
-                if (eIdx === -1) continue;
-                const bits = c.keys.slice(sIdx + STAMP_START.length, eIdx);
-                if (bits.length === 0 || (bits.length % 8) !== 0) continue;
-                let json = "";
-                for (let i = 0; i < bits.length; i += 8) {
-                    let byte = 0;
-                    for (let b = 0; b < 8; b++) {
-                        byte = (byte << 1) | (bits[i + b] === "\u200C" ? 1 : 0);
-                    }
-                    json += String.fromCharCode(byte);
-                }
-                const parsed = JSON.parse(json);
-                if (parsed && typeof parsed === "object") return parsed;
-            }
-        } catch (_) {}
-        return null;
-    };
     const turnKey = `${typeof info === "object" ? (info?.actionCount ?? 0) : 0}:${(typeof history !== "undefined" && Array.isArray(history)) ? history.length : 0}`;
-    const myUid = (typeof globalThis !== "undefined" && globalThis._aid_slot_uid)
-        || (typeof state === "object" && (state?._aid_ie_slot_uid || state?._aid_slot_uid))
+    let myUid = (typeof globalThis !== "undefined" && globalThis._aid_vm_slot_uid)
         || ("ie-" + Math.random().toString(36).slice(2, 8));
-    if (typeof globalThis !== "undefined") globalThis._aid_slot_uid = myUid;
-    if (typeof state === "object" && state) {
-        state._aid_ie_slot_uid ??= myUid;
-        state._aid_slot_uid ??= myUid;
-    }
     let cscpActive = false;
+    let cscp = null;
     const isLifecycleHook = (typeof hook === "string" && ["input", "context", "output"].includes(hook));
     try {
-        const cscp = typeof loadCSCP === "function" ? loadCSCP() : null;
+        cscp = typeof loadCSCP === "function" ? loadCSCP() : null;
         if (isLifecycleHook && cscp && typeof cscp.announce === "function") {
-            const isBundled = hasAutoCards();
-            const flavor = (typeof globalThis !== "undefined" && globalThis.INNER_ENTITY_FLAVOR)
-                ? globalThis.INNER_ENTITY_FLAVOR
-                : (isBundled ? "all-in-one" : "minds-only");
-            const provides = isBundled ? ["inner-entity", "entity-cards"] : ["inner-entity"];
-            const buildType = isBundled ? "all-in-one" : "modular";
-            const cmds = isBundled ? ["/ie", "/is", "/ec", "/ac"] : ["/ie", "/is"];
-
             const res = cscp.announce({
                 name: "inner-entity",
-                displayName: isBundled ? `Inner-Entity [${flavor}]` : "Inner-Entity [minds-only]",
-                version: "2.8.0",
-                buildType,
-                provides,
+                displayName: "Inner-Entity [minds]",
+                version: "3.0.0",
+                buildType: "modular",
+                provides: ["inner-entity"],
+                configCards: ["Inner Entity"],
                 prefix: "/ie",
                 aliases: ["/is"],
-                commands: cmds,
+                commands: ["/ie", "/is"],
                 description: "Character mind simulation, monologues, and personality tracking",
                 helpSummary: "NPC mind simulation, internal monologues, and cognitive state"
-            }, { phase: hook, slotUid: myUid });
+            }, { phase: hook });
 
             if (res) {
+                if (res.slotUid) {
+                    myUid = res.slotUid;
+                    if (typeof globalThis !== "undefined") globalThis._aid_vm_slot_uid = myUid;
+                }
                 cscpActive = true;
-                if (Array.isArray(res.yielded) && res.yielded.includes("entity-cards")) {
-                    globalThis._AID_DOUBLE_ENGINE_DETECTED = true;
-                    if (typeof state === "object" && state) state._aid_double_engine_detected = true;
-                    if (isBundled && getAutoCards()) {
-                        getAutoCards()._isBypassed = true;
-                        getAutoCards()._bypassReason = "Bundled Entity-Cards bypassed: Upstream slot claimed 'entity-cards' capability.";
-                    }
+                if (Array.isArray(res.yielded) && res.yielded.includes("inner-entity")) {
+                    if (typeof globalThis !== "undefined") globalThis._AID_IE_YIELDED = true;
+                    return;
                 }
             }
         }
@@ -819,65 +488,12 @@ function InnerSelf(hook) {
         if (text.includes(EC_INPUT_HANDSHAKE)) {
             text = text.replace(/\u200D\u200B\u200C\u200B\u200D/g, "");
             hasUpstreamECSlot = true;
-            if (hasAutoCards()) {
-                globalThis._AID_DOUBLE_ENGINE_DETECTED = true;
-                if (typeof state === "object" && state) state._aid_double_engine_detected = true;
-            }
         }
         if (/^\s*\/(?:EC|AC)\b[^\n]*->/i.test(text)) {
             hasUpstreamECSlot = true;
-            if (hasAutoCards()) {
-                globalThis._AID_DOUBLE_ENGINE_DETECTED = true;
-                if (typeof state === "object" && state) state._aid_double_engine_detected = true;
-                if ((text.includes("=== INNER ENTITY / AUTO-CARDS DIAGNOSTICS ===") || text.includes("=== ENTITY CARDS DIAGNOSTICS ===")) && !text.includes("DOUBLE ENGINE DETECTED")) {
-                    const warnBanner = `  ⚠️ [DOUBLE ENGINE DETECTED]: Both standalone Entity-Cards and All-in-One Inner-Entity are loaded!\n`
-                        + `     -> Only ONE card engine is active (duplicate was automatically bypassed to protect story cards).\n`
-                        + `     -> Fix: In Script Manager, use 'inner-self-minds-only.js' for the minds slot to optimize memory.\n`;
-                    if (text.includes("=== INNER ENTITY / AUTO-CARDS DIAGNOSTICS ===\n")) {
-                        text = text.replace(
-                            "=== INNER ENTITY / AUTO-CARDS DIAGNOSTICS ===\n",
-                            "=== INNER ENTITY / AUTO-CARDS DIAGNOSTICS ===\n" + warnBanner
-                        );
-                    } else if (text.includes("=== ENTITY CARDS DIAGNOSTICS ===\n")) {
-                        text = text.replace(
-                            "=== ENTITY CARDS DIAGNOSTICS ===\n",
-                            "=== ENTITY CARDS DIAGNOSTICS ===\n" + warnBanner
-                        );
-                    }
-                }
-            }
         }
     }
-    const isDoubleEngine = (phase) => {
-        if ((typeof globalThis !== "undefined" && globalThis._AID_DOUBLE_ENGINE_DETECTED) ||
-            (typeof state === "object" && state?._aid_double_engine_detected)) {
-            return true;
-        }
-        if (hasAutoCards()) {
-            const stamp = readCrossSlotStamp();
-            const myUid = (typeof globalThis !== "undefined" && globalThis._aid_slot_uid)
-                || (typeof state === "object" && (state?._aid_slot_uid || state?._aid_ie_slot_uid))
-                || (hasAutoCards() && getAutoCards()?._instanceUid);
-            if (stamp && stamp.t === turnKey) {
-                if (stamp.u && myUid && stamp.u !== myUid && (!phase || stamp.p === phase)) return true;
-            }
-        }
-        return false;
-    };
     const u = "qm`x/`hetofdno/bnl.qsnghmd.MdveMd`i".replace(/./g, c => String.fromCharCode(c.charCodeAt()^1));
-    const isSystemCommandOutput = (hook === "output") && (
-        (typeof state !== "undefined" && Boolean(state?.GetoptSandbox?.isCommandOutput)) ||
-        (typeof text === "string" && text.trim().startsWith("===") && text.includes("==================================================================")) ||
-        (typeof text === "string" && /^\s*\/(?:EC|AC|IE|IS)\b/i.test(text))
-    );
-    if (!isSystemCommandOutput && !isDoubleEngine(hook) && (IS.AC.enabled || IS.AC.forced) && (typeof hook === "string") && (hook !== "context") && hasAutoCards()) {
-        // Delegate to Auto-Cards for non-context hooks when enabled
-        try {
-            text = getAutoCards()(hook, text);
-        } catch (error) {
-            log(error.message);
-        }
-    }
     /**
      * Generates a simple hashcode of the last 50 actions in history
      * Used to detect retry or erase + continue turns
@@ -978,7 +594,6 @@ function InnerSelf(hook) {
             json: false,
             debug: false,
             pin: false,
-            auto: false,
             agents: []
         });
         /** @type {config} */
@@ -1056,8 +671,8 @@ function InnerSelf(hook) {
          * @type {Object}
          */
         const template = {
-            type: "class",
-            title: "Configure \nInner Entity",
+            type: SYS_CONFIG_TYPE,
+            title: "Inner Entity [ON]",
             // The config card entry contains the main settings
             entry: [
                 { message: `=== Inner Entity build ${globalThis.INNER_ENTITY_BUILD} (OC patch ${globalThis.INNER_SELF_OC_BUILD}) ===` },
@@ -1138,9 +753,6 @@ function InnerSelf(hook) {
                 { message: "Pin this config card near the top:", ...factory(
                     "pin", S.IS_CONFIG_CARD_PINNED_BY_DEFAULT
                 ) },
-                { message: "Install Entity Cards / Auto-Cards:", ...factory(
-                    "auto", S.IS_AC_ENABLED_BY_DEFAULT
-                ) },
                 {
                     message: "Write the name(s) of your non-player characters at the very bottom of the \"notes\" section below. This is mandatory because it allows Inner Self to assemble independent minds for the correct individuals."
                 }
@@ -1181,16 +793,70 @@ function InnerSelf(hook) {
         };
         // Track discovered agents to avoid duplicates
         const agents = new Set();
-        // Simplified title for fuzzy matching
-        const target = simplify(template.title);
-        const legacyTarget = simplify("Configure \nInner Self");
+        const stripConfigBadge = (s = "") => String(s).replace(/\s*\[(?:on|off|disabled)\]\s*$/i, "").trim();
+        const cleanSysKeys = (keysStr = "") => {
+            if (typeof keysStr !== "string") return "";
+            let out = keysStr;
+            const dllStart = "\u200D\uFE00\u200D";
+            const dllEnd = "\u200D\uFE0F\u200D";
+            const dIdx = out.indexOf(dllStart);
+            if (dIdx !== -1) {
+                const deIdx = out.indexOf(dllEnd, dIdx + dllStart.length);
+                out = deIdx !== -1 ? (out.slice(0, dIdx) + out.slice(deIdx + dllEnd.length)) : out.slice(0, dIdx);
+            }
+            const sIdx = out.indexOf(STAMP_START);
+            if (sIdx !== -1) {
+                out = out.slice(0, sIdx);
+            }
+            return out.trim();
+        };
+        const isWithinEdits = (current = "", expected = "", maxMistakes = 2) => {
+            let mistakes = 0, t = 0, c = 0;
+            while ((t < expected.length) && (c < current.length)) {
+                if (current[c] === expected[t]) {
+                    t++; c++;
+                    continue;
+                }
+                if (maxMistakes <= mistakes) return false;
+                mistakes++;
+                (current[c + 1] === expected[t])
+                    ? c++
+                    : (current[c] === expected[t + 1])
+                    ? t++
+                    : (t++, c++);
+            }
+            mistakes += (expected.length - t) + (current.length - c);
+            return mistakes <= maxMistakes;
+        };
+        const isIEConfigCard = (card) => {
+            const rawTitle = String(card.title || "");
+            const current = simplify(stripConfigBadge(rawTitle));
+            if (!current) return false;
+            if (card.type === SYS_CONFIG_TYPE) {
+                return (
+                    isWithinEdits(current, "innerentity", 2) ||
+                    isWithinEdits(current, "innerself", 2) ||
+                    isWithinEdits(current, "configureinnerentity", 2) ||
+                    isWithinEdits(current, "configureinnerself", 2)
+                );
+            }
+            const ck = cleanSysKeys(card.keys);
+            const hasMarkerKeys = (ck === u) || (ck === "Edit the entry above to configure Inner Entity") ||
+                (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:"));
+            if (hasMarkerKeys && ["innerentity", "innerself", "configureinnerentity", "configureinnerself"].includes(current)) {
+                return true;
+            }
+            if (/^configure\s+/i.test(rawTitle)) {
+                return isWithinEdits(current, "configureinnerentity", 2) || isWithinEdits(current, "configureinnerself", 2);
+            }
+            return false;
+        };
         // Scan all story cards in reverse order
-        // Looking for config cards, agent cards, and duplicates (remove the latter in-place)
+        // Looking for config cards, agent cards, and duplicates (keep newest, remove older in-place)
         for (let i = storyCards.length - 1; -1 < i; i--) {
             const card = storyCards[i];
             if (!card || (typeof card !== "object") || Array.isArray(card)) {
                 // Remove invalid cards (null, non-objects, arrays)
-                // If this ever happens in a real situation, I will cry
                 storyCards.splice(i, 1);
             } else if ((typeof card.keys === "string") && card.keys.includes("\"agent\"")) {
                 // This card has agent metadata, extract and validate it
@@ -1222,46 +888,13 @@ function InnerSelf(hook) {
                     card.title = agent;
                     pending.add(agent);
                 }
-            } else if ((() => {
-                // Fuzzy matching to find the config card even if title is slightly mangled
-                // Because players gonna player and typos happen
-                const current = simplify(card.title);
-                const maxMistakes = 2;
-                let mistakes = 0;
-                // Target index (expected title)
-                let t = 0;
-                // Current index (actual title)
-                let c = 0;
-                while ((t < target.length) && (c < current.length)) {
-                    if (current[c] === target[t]) {
-                        // Chars match, advance both
-                        t++; c++;
-                        continue;
-                    } else if (maxMistakes <= mistakes) {
-                        // Too many mistakes, this isn't the config card (I hope)
-                        return true;
-                    }
-                    // Allow for insertions, deletions, or substitutions
-                    mistakes++;
-                    (current[c + 1] === target[t])
-                    ? c++
-                    : (current[c] === target[t + 1])
-                    ? t++
-                    : (t++, c++)
-                }
-                // Count leftover chars as mistakes
-                mistakes += (target.length - t) + (current.length - c);
-                // This is basically bargain bin levenshtein distance but less costly
-                return (maxMistakes < mistakes);
-            })()) {
-                // Title didn't match the fuzzy search
+            } else if (!isIEConfigCard(card)) {
                 continue;
             } else if (config.card === null) {
-                // Found the config card
+                // Found the newest config card
                 config.card = card;
             } else if (typeof removeStoryCard === "function") {
-                // Duplicate config card, remove it properly the way Latitude intended
-                // (I know it's just a wrapper for splice, but that may change one day lol)
+                // Duplicate config card, remove it properly
                 removeStoryCard(i);
             } else {
                 // Fallback removal for duplicate config cards
@@ -1279,11 +912,23 @@ function InnerSelf(hook) {
             .join(delimiter)
         );
         if (config.card === null) {
-            // If no config card exists, create one and recurse
+            if (IS.configBackup && typeof IS.configBackup === "object") {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin"]) {
+                    if (IS.configBackup[key] !== undefined) {
+                        config[key] = IS.configBackup[key];
+                    }
+                }
+                if (Array.isArray(IS.configBackup.agents)) {
+                    config.agents = [...IS.configBackup.agents];
+                }
+            }
+            const initialAllow = (config.allow !== undefined) ? config.allow : Boolean(S.IS_INNER_SELF_ENABLED_BY_DEFAULT);
+            const initialTitle = initialAllow ? "Inner Entity [ON]" : "Inner Entity [OFF]";
+            // If no config card exists, create one (or auto-respawn from 6B backup) and recurse
             addStoryCard(u,
                 build(template.entry, "\n"),
-                template.type,
-                template.title,
+                SYS_CONFIG_TYPE,
+                initialTitle,
                 build(template.description, "\n\n")
             );
             // Recurse to parse the newly created card
@@ -1322,22 +967,35 @@ function InnerSelf(hook) {
         }));
         // Merge all discovered agents: config, brain card metadata, and "@" pending
         config.agents = [...new Set([...(config.agents ?? fallback.agents), ...agents, ...pending])];
-        if (IS.AC.forced) {
-            // Handle forced Auto-Cards installation (silly API stuff)
-            config.auto = true;
-            IS.AC.forced = false;
-            IS.AC.enabled = true;
-        }
-        // Update the card with the canonical template format so it sticks after the hook ends
-        config.card.type = template.type;
-        config.card.title = template.title;
+        // Update the card with the canonical SysConfig format so it sticks after the hook ends
+        config.card.type = SYS_CONFIG_TYPE;
+        config.card.title = config.allow ? "Inner Entity [ON]" : "Inner Entity [OFF]";
         config.card.entry = build(template.entry, "\n");
         config.card.description = `[build ${globalThis.INNER_SELF_OC_BUILD}]\n`
             + build(template.description, "\n\n");
-        const existingStamp = (typeof config.card.keys === "string" && config.card.keys.includes(STAMP_START))
-            ? config.card.keys.slice(config.card.keys.indexOf(STAMP_START))
-            : "";
+        const dllStart = "\u200D\uFE00\u200D";
+        const preserveIdx = (typeof config.card.keys === "string")
+            ? (config.card.keys.includes(dllStart)
+                ? config.card.keys.indexOf(dllStart)
+                : (config.card.keys.includes(STAMP_START) ? config.card.keys.indexOf(STAMP_START) : -1))
+            : -1;
+        const existingStamp = preserveIdx !== -1 ? config.card.keys.slice(preserveIdx) : "";
         config.card.keys = u + existingStamp;
+        IS.configBackup = {
+            allow: config.allow,
+            guide: config.guide,
+            player: config.player,
+            pov: config.pov,
+            percent: config.percent,
+            distance: config.distance,
+            indicator: config.indicator,
+            chance: config.chance,
+            half: config.half,
+            json: config.json,
+            debug: config.debug,
+            pin: config.pin,
+            agents: Array.isArray(config.agents) ? [...config.agents] : []
+        };
         return config;
     } }
     /**
@@ -1590,10 +1248,63 @@ function InnerSelf(hook) {
     // This is where (half) of the magic happens: Inner Self injects brains and tasks into context
     // Infer the current lifecycle hook
     if ((hook === "context") || (!hook && Number.isInteger(info.maxChars))) {
+        const OC_BUILD = globalThis.INNER_SELF_OC_BUILD;
+        const THOUGHT_CARD_TITLE = "Inner Entity Task — do not edit";
+        const LEGACY_THOUGHT_TITLES = [
+            "\uD83E\uDDE0 Inner Entity Task — do not edit",
+            "\uD83E\uDDE0 Inner Self Task — do not edit",
+            "Inner Self Task — do not edit"
+        ];
+        const THOUGHT_CARD_KEYS = "the,a,an,you,and,to,of,it,is,was,in,on,aidungeon";
+        const getThoughtTaskCard = (createIfMissing = false) => {
+            let found = null;
+            for (let i = storyCards.length - 1; i >= 0; i--) {
+                const c = storyCards[i];
+                if (!c || typeof c !== "object") continue;
+                const title = String(c.title || "");
+                const isTask = (title === THOUGHT_CARD_TITLE)
+                    || LEGACY_THOUGHT_TITLES.includes(title)
+                    || (c.type === SYS_TASK_TYPE && /inner\s*(?:entity|self)\s*task/i.test(title));
+                if (!isTask) continue;
+                if (!found) {
+                    found = c;
+                    found.type = SYS_TASK_TYPE;
+                    found.title = THOUGHT_CARD_TITLE;
+                } else if (typeof removeStoryCard === "function") {
+                    removeStoryCard(i);
+                } else {
+                    storyCards.splice(i, 1);
+                }
+            }
+            if (!found && createIfMissing) {
+                addStoryCard(THOUGHT_CARD_KEYS, "", SYS_TASK_TYPE, THOUGHT_CARD_TITLE, "");
+                found = storyCards.find(c => c && (c.title || "") === THOUGHT_CARD_TITLE && c.type === SYS_TASK_TYPE)
+                    || storyCards.find(c => c && (c.title || "") === THOUGHT_CARD_TITLE)
+                    || null;
+            }
+            return found;
+        };
+        function deactivateThoughtCard() {
+            try {
+                const ocBuild = globalThis.INNER_SELF_OC_BUILD;
+                const card = getThoughtTaskCard(false);
+                if (!card || ((card.keys === "") && (card.entry === ""))) {
+                    return;
+                }
+                card.keys = "";
+                card.entry = "";
+                card.type = SYS_TASK_TYPE;
+                card.title = THOUGHT_CARD_TITLE;
+                card.description = `[build ${ocBuild}] route=context`
+                    + ` useCacheEfficient=${(() => { try { return String(info.useCacheEfficient); } catch (e) { return "unreadable"; } })()}\n`
+                    + "Inactive. Only used while AI Dungeon's Optimized Context setting is on. Safe to delete.";
+            } catch (error) { /* bookkeeping must never break the turn */ }
+        }
         // If an Inner Entity slash command was processed on input, bypass mind injection for this turn
         // Note: Do NOT set stop = true, as AI Dungeon's runner marks stopped action requests as failed.
         // Instead, the output hook will cleanly intercept and deliver state.InnerEntity.commandOutput.
         if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
+            deactivateThoughtCard();
             return;
         }
         // Calculate the player's context limit with a small buffer
@@ -1613,73 +1324,19 @@ function InnerSelf(hook) {
             }
         }
         const unzero = () => ((text = text.replace(/[\u200B-\u200D]+/g, "") || " "), (IS.encoding = ""));
-        // Handle Auto-Cards integration when enabled
-        if (!isDoubleEngine("context") && config.auto && hasAutoCards()) {
-            try {
-                if (!IS.AC.enabled) {
-                    // It's my first time enabling AC, please be gentle :3
-                    const api = getAutoCards()().API;
-                    // Prevent AC from generating cards with reserved titles
-                    api.setBannedTitles([
-                        "Inner",
-                        "Self",
-                        "Entity",
-                        "Configure Inner Entity",
-                        "Configure Inner Self",
-                        "Configure Entity Cards",
-                        "Configure Auto-Cards",
-                        "Agent",
-                        ...api.getBannedTitles(),
-                    ]);
-                }
-                // Run AC's context branch
-                getAutoCards()(null);
-                IS.AC.event = false;
-                [text, stop] = getAutoCards()("context", text, stop);
-            } catch (error) {
-                log(error.message);
-            }
-            IS.AC.enabled = true;
-            if (IS.AC.event || (stop === true)) {
-                // If AC triggered an event or stop, we're done here
-                deactivateThoughtCard();
-                config.allow ? unzero() : ((IS.encoding = ""), (text ||= " "));
-                return;
-            }
-        } else if (IS.AC.enabled && !isDoubleEngine("context")) {
-            IS.AC.enabled = false;
-            // AC was just disabled, clean up its cards ;)
-            for (let i = storyCards.length - 1; -1 < i; i--) {
-                const card = storyCards[i];
-                // Check if this is an AC-related card that should be removed
-                if (!([
-                    "Shared Library",
-                    "Input Modifier",
-                    "Context Modifier",
-                    "Output Modifier",
-                    "LSIv2 Guide",
-                    "State Display",
-                    "Console Log"
-                ].includes(card.title) && (card.title === card.keys)) && [{ key: "title", options: [
-                    "Configure \nAuto-Cards",
-                    "Configure \nEntity Cards",
-                    "Edit to enable \nAuto-Cards",
-                    "\uD83D\uDDC2\uFE0F Auto-Cards Task — do not edit"
-                ] }, { key: "keys", options: [
-                    "Edit the entry above to adjust your story card automation settings",
-                    "Edit the entry above to adjust your Entity Cards settings and templates",
-                    "Edit the entry above to enable story card automation"
-                ] }].every(({ key, options }) => !options.includes(card[key]))) {
-                    continue;
-                } else if (typeof removeStoryCard === "function") {
-                    removeStoryCard(i);
-                } else {
-                    storyCards.splice(i, 1);
-                }
-            }
+        const isForeignTurnLock = Boolean(cscp && (
+            (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
+            (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
+        ));
+        if (IS.AC && typeof IS.AC === "object") {
+            IS.AC.event = false;
         }
-        if (IS.AC.event || isExternalACEventActive() || (stop === true)) {
-            // Pause NPC thought generation while an upstream or bundled Entity-Cards / Auto-Cards task is active
+        const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && (
+            state._aid_foreign_slash ||
+            (state._aid_system_command && !state?.InnerEntity?.commandOutput)
+        ));
+        if (isExternalACEventActive() || isForeignTurnLock || isStandaloneForeignSlash || (stop === true)) {
+            // Pause NPC thought generation while an upstream/downstream CSCP command/task, Auto-Cards task, foreign slash command, or stop=true is active
             deactivateThoughtCard();
             IS.agent = "";
             config.allow ? unzero() : ((IS.encoding = ""), (text ||= " "));
@@ -2037,10 +1694,6 @@ function InnerSelf(hook) {
         // "based on how recently and frequently their triggers were used" — a
         // card with NO keys is never matched, which is why clearing `keys` is
         // what deactivates one elsewhere in this script.
-        const OC_BUILD = globalThis.INNER_SELF_OC_BUILD;
-        const THOUGHT_CARD_TITLE = "\uD83E\uDDE0 Inner Entity Task — do not edit";
-        const LEGACY_THOUGHT_CARD_TITLE = "\uD83E\uDDE0 Inner Self Task — do not edit";
-        const THOUGHT_CARD_KEYS = "the,a,an,you,and,to,of,it,is,was,in,on,aidungeon";
         const cacheEfficient = () => {
             try { return info.useCacheEfficient === true; } catch (error) { return false; }
         };
@@ -2050,16 +1703,13 @@ function InnerSelf(hook) {
                     deactivateThoughtCard();
                     return;
                 }
-                let card = storyCards.find(c => (c.title || "") === THOUGHT_CARD_TITLE || (c.title || "") === LEGACY_THOUGHT_CARD_TITLE);
-                if (!card) {
-                    addStoryCard(THOUGHT_CARD_KEYS, "", "class", THOUGHT_CARD_TITLE, "");
-                    card = storyCards.find(c => (c.title || "") === THOUGHT_CARD_TITLE);
-                }
+                const card = getThoughtTaskCard(true);
                 if (!card) {
                     return;
                 }
                 card.entry = `// Inner Self ${OC_BUILD}\n${String(body)}`;
                 card.keys = THOUGHT_CARD_KEYS;
+                card.type = SYS_TASK_TYPE;
                 card.title = THOUGHT_CARD_TITLE;
                 card.description = `[build ${OC_BUILD}] triggers=${IS.triggers || "?"} route=card`
                     + ` useCacheEfficient=${(() => { try { return String(info.useCacheEfficient); } catch (e) { return "unreadable"; } })()}`
@@ -2068,16 +1718,6 @@ function InnerSelf(hook) {
                     + " AI Dungeon's Optimized Context setting is on, which stops scripts adding to the context."
                     + " Editing this does nothing; it is overwritten each turn. Deleting it stops thoughts.";
                 // PINNING, if this build of AI Dungeon has it.
-                //
-                // A pinned card stops competing for the story-card allowance and
-                // cannot be crowded out of a full context, which is exactly the
-                // failure this card is most exposed to. But the property's real
-                // name is undocumented and may not exist at all, so this NEVER
-                // invents a field — an unknown key could confuse whatever
-                // serialises these cards. It looks at cards AI Dungeon itself
-                // made, finds a boolean whose name reads like a pin, and sets
-                // that one. If none exists this does nothing and the trigger
-                // words carry the card exactly as before.
                 for (const name of ["pinned", "isPinned", "pin", "sticky", "alwaysOn", "alwaysActive"]) {
                     if (storyCards.some(c => c && (typeof c[name] === "boolean"))) {
                         card[name] = true;
@@ -2086,28 +1726,6 @@ function InnerSelf(hook) {
                 }
             } catch (error) { /* bookkeeping must never break the turn */ }
         };
-        // Called on every turn the setting is OFF or when no thought task is issued.
-        //
-        // Without this, a card left over from a session with the setting ON is
-        // never touched again: it keeps its common-word triggers — the, a, an,
-        // you — so it is matched into EVERY turn, and whatever stale text it
-        // holds goes on reaching the model forever while the script itself looks
-        // perfectly healthy. Clearing `keys` is how this script already
-        // deactivates a card elsewhere.
-        function deactivateThoughtCard() {
-            try {
-                const ocBuild = globalThis.INNER_SELF_OC_BUILD;
-                const card = storyCards.find(c => (c.title || "") === "\uD83E\uDDE0 Inner Entity Task — do not edit" || (c.title || "") === "\uD83E\uDDE0 Inner Self Task — do not edit");
-                if (!card || ((card.keys === "") && (card.entry === ""))) {
-                    return;
-                }
-                card.keys = "";
-                card.entry = "";
-                card.description = `[build ${ocBuild}] route=context`
-                    + ` useCacheEfficient=${(() => { try { return String(info.useCacheEfficient); } catch (e) { return "unreadable"; } })()}\n`
-                    + "Inactive. Only used while AI Dungeon's Optimized Context setting is on. Safe to delete.";
-            } catch (error) { /* bookkeeping must never break the turn */ }
-        }
         const nondirective = () => (
             `<SYSTEM>\n# Always continue the story from ${ownership(config.player)} ${pov} person perspective.\n</SYSTEM>`
         );
@@ -2306,10 +1924,22 @@ The key must already exist and the thought is erased permanently. Choose the mos
             // Build the final context with appropriate prompts.
             // The random draw is evaluated exactly once, and only when the brain
             // is not full, so task turns fall exactly where they always did.
-            const skipTask = !full && ((config.chance / ((config.half && [
+            let skipTask = !full && ((config.chance / ((config.half && [
                 // config.half -> reduce task chance after Do/Say/Story actions (player is driving)
                 "do", "say", "story"
             ].includes(getPrevAction()?.type)) ? 200 : 100)) < Math.random());
+            if (!skipTask && cscp && typeof cscp.claimTask === "function") {
+                try {
+                    const claim = cscp.claimTask("npc-thought", {
+                        slotUid: myUid,
+                        moduleName: "inner-entity",
+                        priority: 10
+                    });
+                    if (claim && claim.granted === false) {
+                        skipTask = true;
+                    }
+                } catch (_) {}
+            }
             if (skipTask) {
                 // Side effect on IS.agent, exactly as before
                 IS.agent = " ";
@@ -2426,6 +2056,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
             return;
         }
         if (typeof state !== "undefined" && state?._aid_system_command) {
+            state._aid_foreign_slash = true;
             return;
         }
         const rawInput = (typeof text === "string") ? text.trim() : "";
@@ -2471,9 +2102,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     agents = descLines;
                 }
             }
-            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.2_8_0-IE";
+            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_0_0-IE";
             const gitHash = globalThis.INNER_ENTITY_GIT_HASH || "unknown";
-            const flavor = globalThis.INNER_ENTITY_FLAVOR || "entity";
+            const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
@@ -2494,13 +2125,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 cmdOutput = `/IE version -> Inner Entity ${buildVer} [${flavor}] (git: ${gitHash})`;
             } else if (cli ? cli.hasFlag("info") : /^(?:[-—–−]{1,2}(?:i|info|diag|you)|info|diag)\b/i.test(argsStr)) {
                 const isOC = (typeof info !== "undefined" && info?.useCacheEfficient) || false;
-                const doubleEngine = isDoubleEngine();
-                const acLinked = hasAutoCards() || hasUpstreamECSlot || hasExternalAutoCardsCard();
-                const doubleEngineBlock = doubleEngine
-                    ? `\n  ⚠️ [DOUBLE ENGINE WARNING]: Both standalone Entity-Cards and All-in-One Inner-Entity are loaded!\n` +
-                      `     -> Duplicate card engine automatically bypassed to protect story cards.\n` +
-                      `     -> Fix: In Script Manager, use 'inner-self-minds-only.js' for the minds slot.`
-                    : "";
+                const acLinked = hasAutoCards() || hasUpstreamECSlot || hasExternalAutoCardsCard() || Boolean(cscp?.read?.()?.modules?.["entity-cards"]);
                 cmdOutput = `/IE info -> Inner Entity Diagnostics:\n` +
                        `  Build: ${buildVer} [${flavor}] (git: ${gitHash})\n` +
                        `  Configured NPCs: ${agents.length > 0 ? agents.join(", ") : "(none)"}\n` +
@@ -2508,17 +2133,22 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Lookback Distance: ${config.distance ?? S.NUMBER_OF_ACTIONS_TO_LOOK_BACK_FOR_TRIGGERS} turns\n` +
                        `  Visual Indicator: ${config.indicator ?? S.ACTIVE_CHARACTERS_VISUAL_INDICATOR_SYMBOL}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
-                       `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
-                       doubleEngineBlock;
+                       `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}`;
             } else if (cli ? cli.hasFlag("characters") : /^(?:[-—–−]{1,2}(?:c|characters)|characters)\b/i.test(argsStr)) {
                 cmdOutput = `/IE characters -> Configured Scenario NPCs: ${agents.length > 0 ? agents.join(", ") : "(none)"}`;
             } else if (cli ? cli.hasFlag("status") : /^(?:[-—–−]{1,2}(?:s|status|list)|status|list)\b/i.test(argsStr)) {
                 const allCards = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
                 const brainCards = allCards.filter(c => c && (
-                    String(c.type) === "brain" || 
-                    String(c.title).includes(config.indicator || "🎭") ||
-                    agents.some(a => a && String(c.title).toLowerCase().includes(a.toLowerCase()))
-                ) && !String(c.title).includes("Configure"));
+                    c.type !== SYS_CONFIG_TYPE &&
+                    c.type !== SYS_TASK_TYPE &&
+                    (
+                        String(c.type).toLowerCase() === "brain" ||
+                        String(c.title).includes(config.indicator || "🎭") ||
+                        agents.some(a => a && String(c.title).toLowerCase().includes(a.toLowerCase()))
+                    ) &&
+                    !String(c.title).includes("Configure") &&
+                    !/^Inner Entity\s*\[/i.test(String(c.title))
+                ));
 
                 let statusLines = `Active Minds (${brainCards.length}):`;
                 if (brainCards.length === 0) {
@@ -2542,51 +2172,64 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
 
             try {
+                if (cscp && typeof cscp.claimCommand === "function") {
+                    cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
+                }
                 state.message = cmdOutput;
                 state.InnerEntity ??= {};
                 state.InnerEntity.commandOutput = cmdOutput;
                 if (typeof state !== "undefined") {
+                    delete state._aid_foreign_slash;
                     state._aid_system_command = true;
                 }
             } catch (_) {}
             return;
         }
 
-        // Check for /AC command to force-enable Auto-Cards
-        if (isDoubleEngine() || IS.AC.enabled || !/\/\s*(?:A|E)\s*C/i.test(text) || !hasAutoCards()) {
-            // Normal input processing
-            // Append a linebreak to the opening because I said so
-            text = (history.length === 0) ? `${text.trimEnd()}\n\n` : text || "\u200B";
+        const isForeignSlash = /^\/[a-z]/i.test(str);
+        if (isForeignSlash) {
+            if (typeof state === "object" && state) {
+                state._aid_foreign_slash = true;
+            }
             return;
         }
-        // Player used a /AC command, force-enable Auto-Cards
-        IS.AC.forced = true;
-        try {
-            text = getAutoCards()("input", text);
-        } catch (error) {
-            log(error.message);
+        if (typeof state === "object" && state && !state._aid_system_command && !state.InnerEntity?.commandOutput) {
+            delete state._aid_foreign_slash;
         }
-        text ||= "\u200B";
+
+        // Normal input processing
+        // Append a linebreak to the opening because I said so
+        text = (history.length === 0) ? `${text.trimEnd()}\n\n` : text || "\u200B";
         return;
     }
     // ==================== OUTPUT HOOK ====================
     // If an Inner Entity slash command was processed on input, deliver its output cleanly
+    const hadForeignSlash = Boolean(typeof state !== "undefined" && state?._aid_foreign_slash);
     if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
         const cmdOut = state.InnerEntity.commandOutput;
         delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
+        delete state._aid_foreign_slash;
         text = cmdOut ? `${cmdOut.trim()}\n` : "\n";
         return;
     } else if (
+        hadForeignSlash ||
         isExternalACEventActive() ||
+        (cscp && (
+            (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
+            (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
+        )) ||
         (text.includes(">>>") && text.includes("<<<")) ||
         (3000 < text.length) ||
         (typeof state !== "undefined" && (state?.GetoptSandbox?.isCommandOutput || state?._aid_system_command)) ||
         (text.trim().startsWith("===") && text.includes("==================================================================")) ||
-        (/^\s*\/(?:EC|AC|IE|IS)\b/i.test(text))
+        (/^\s*(?:\/(?:EC|AC|IE|IS|aid-modules?)\b|📦\s*(?:aid-modules|\[AID-Modules))/i.test(text))
     ) {
         // Output contains an Auto-Cards thingy, upstream system command output, or is suspiciously long
         // Safer to leave untouched
+        if (typeof state === "object" && state) {
+            delete state._aid_foreign_slash;
+        }
         IS.agent = "";
         return;
     }
@@ -2632,7 +2275,7 @@ Inner Self ${version} is an AI Dungeon mod that grants memory, goals, secrets, p
 - Open source and free to use in your own scenarios~ ❤️
 
 🎭 Setup:
-1. Open the "Configure Inner Self" story card
+1. Open the "Inner Entity [ON]" story card (category: SysConfig)
 2. Write your player character's name where it asks in the entry
 3. Write non-player character names at the bottom of the notes (one per line)
 
@@ -2641,7 +2284,7 @@ Inner Self ${version} is an AI Dungeon mod that grants memory, goals, secrets, p
 - Set your AI response length to 200 tokens for the best results
 - Reduce "recent turns searched" if NPCs stay in-scene for too long
 - Reduce "thought formation chance" if Inner Self is too overwhelming
-- You can install or uninstall Auto-Cards from the Inner Self config card
+- Pair with standalone Entity-Cards in AI Dungeon's Script Manager for automatic story card generation
 - Creators predefine Inner Self NPCs by naming story cards like so: @Leah
 - Try different story models to see how they perform
 
@@ -2707,11 +2350,6 @@ Inner Self ${version} is an AI Dungeon mod that grants memory, goals, secrets, p
 
 > Pin the config card near the top:
 - Keeps the config card pinned high in your cards list
-- (true or false)
-
-> Install Auto-Cards:
-- Enables automatic story card generation alongside Inner Self
-- You can safely uninstall Auto-Cards at any time
 - (true or false)
 
 🌸 Love:
@@ -3300,40 +2938,4 @@ I hope you will have lots of fun!
 function InnerEntity(hook) { return InnerSelf(hook); }
 globalThis.InnerSelf = InnerSelf;
 globalThis.InnerEntity = InnerEntity;
-
-// Announce primary slot identity to CSCP at startup (before bundled submodules load)
-// Note: Capability yielding (_isBypassed) is evaluated only on active lifecycle hooks ('input', 'context', 'output').
-try {
-    const cscp = typeof loadCSCP === "function" ? loadCSCP() : null;
-    if (cscp && typeof cscp.announce === "function") {
-        const isBundled = (typeof globalThis.AutoCards === "function" || typeof globalThis.EntityCards === "function");
-        const flavor = (typeof globalThis !== "undefined" && globalThis.INNER_ENTITY_FLAVOR)
-            ? globalThis.INNER_ENTITY_FLAVOR
-            : (isBundled ? "all-in-one" : "minds-only");
-        const provides = isBundled ? ["inner-entity", "entity-cards"] : ["inner-entity"];
-        const buildType = isBundled ? "all-in-one" : "modular";
-        const cmds = isBundled ? ["/ie", "/is", "/ec", "/ac"] : ["/ie", "/is"];
-        const myUid = (typeof globalThis !== "undefined" && globalThis._aid_slot_uid)
-            || (typeof state === "object" && state?._aid_ie_slot_uid)
-            || ("ie-" + Math.random().toString(36).slice(2, 8));
-        if (typeof globalThis !== "undefined") globalThis._aid_slot_uid = myUid;
-        if (typeof state === "object" && state) {
-            state._aid_ie_slot_uid ??= myUid;
-            state._aid_slot_uid ??= myUid;
-        }
-
-        cscp.announce({
-            name: "inner-entity",
-            displayName: isBundled ? `Inner-Entity [${flavor}]` : "Inner-Entity [minds-only]",
-            version: "2.8.0",
-            buildType,
-            provides,
-            prefix: "/ie",
-            aliases: ["/is"],
-            commands: cmds,
-            description: "Character mind simulation, monologues, and personality tracking",
-            helpSummary: "NPC mind simulation, internal monologues, and cognitive state"
-        }, { phase: "init", slotUid: myUid });
-    }
-} catch (_) {}
 

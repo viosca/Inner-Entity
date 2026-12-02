@@ -1,14 +1,11 @@
 {
   "name": "inner-entity",
-  "version": "2.8.0",
-  "description": "Inner Entity: Inner Self character cognition with Named Entity Recognition (Entity Cards) and Optimized Context prompt caching for AI Dungeon",
+  "version": "3.0.0",
+  "description": "Inner Entity: Modular Inner Self character cognition with Optimized Context prompt caching for AI Dungeon",
+  "main": "src/library.js",
   "scripts": {
-    "build": "node scripts/build.js --ec",
-    "build:classic": "node scripts/build.js --ac",
-    "build:minds": "node scripts/build.js --minds",
-    "build:all": "node scripts/build.js --all",
-    "submodule:update": "git submodule update --remote --merge",
-    "test": "node unittest/test_lifecycle.js && node unittest/test_card_content.js && node unittest/test_double_engine.js && node unittest/test_cscp_inner_entity.js",
+    "build": "node scripts/build.js",
+    "test": "node scripts/build.js && node unittest/test_lifecycle.js && node unittest/test_cscp_inner_entity.js && node unittest/test_waterfall_matrix.js",
     "test:openrouter": "node unittest/test_openrouter.js"
   },
   "keywords": [

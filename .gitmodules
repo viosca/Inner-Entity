@@ -1,7 +1,3 @@
-[submodule "submodules/Entity-Cards"]
-	path = submodules/Entity-Cards
-	url = https://github.com/viosca/Entity-Cards.git
-	branch = main
 [submodule "submodules/aid-getopt"]
 	path = submodules/aid-getopt
 	url = https://github.com/viosca/aid-getopt.git

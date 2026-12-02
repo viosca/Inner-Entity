@@ -1,8 +1,8 @@
 ---
 title: "Inner Entity (Minds)"
-short_description: "Autonomous character minds, private goals, secrets, and thought simulation with CSCP multi-slot coordination and card generation thought suppression (v2.8.0)"
+short_description: "Pure modular autonomous character minds, SysConfig/SysTask isolation, 6B NPC backup recovery, and CSCP v1.2 coordination (v3.0.0)"
 tags: ["utility", "script", "npc", "minds", "cognition", "inner-self", "cscp"]
-version: "2.8.0-IE"
+version: "3.0.0-IE"
 ---
 
 # Inner Entity 🎭
@@ -21,8 +21,8 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 * **Optimized Context Support:** Fully compatible with AI Dungeon's prompt caching via dynamic task cards for fast generation and token efficiency.
 * **Smart Trigger Scoring:** Dialogue and narration mentions are intelligently weighted so off-scene characters do not think out of turn.
 * **Cross-Slot Coordination Protocol (CSCP):** Coordinates seamlessly with upstream **Entity Cards** and **AID-Modules** in multi-slot setups. Dynamically yields card generation capabilities to avoid double-engine collisions.
-* **Cross-VM Thought Suppression:** Inhibits background NPC thoughts while upstream Entity-Cards is conducting multi-turn card generation, preventing corrupted story cards.
-* **Modular Engine Flavors:** Available as **All-in-One Flagship** (Minds + Entity Cards) or **Minds-Only** (ideal for multi-slot pairing with standalone Entity-Cards). Classic Auto-Cards mode is also toggleable anytime in-game via the configuration card or `/ec -m classic`.
+* **Cross-VM Thought Suppression:** Inhibits background NPC thoughts while standalone Entity-Cards is conducting multi-turn card generation, preventing corrupted story cards.
+* **Clean `SysConfig` & `SysTask` Categories:** Uses `"Inner Entity [ON|OFF]"` (`type: "SysConfig"`) and `"Inner Entity Task — do not edit"` (`type: "SysTask"`), auto-cleans UI duplicate copies, and restores your configured NPC list if accidentally deleted mid-adventure.
 
 ---
 
@@ -30,13 +30,19 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 * `/ie -s`, `--status`, `--list` — Lists active simulated character minds and current reflections.
 * `/ie -c`, `--characters` — Lists configured scenario NPCs.
 * `/ie -i`, `--info`, `--diag` — Displays cognitive engine diagnostics and cache status.
-* `/ie -v`, `--version` — Displays script build version, git hash, and engine flavor.
+* `/ie -v`, `--version` — Displays script build version (`Ver.3_0_0-IE [minds]`) and git hash.
 * `/ie -h`, `--help` — Displays command help and usage syntax.
 
 ---
 
-### Configuration Cards
-* **"Configure Inner Entity" Card:** Add character first names (e.g. `Molly` or `Joe`) to give them minds, configure thought frequency, and adjust simulation thresholds.
+### Recommended Slot Setup (Pure Modular)
+* **Solo (Character Minds only):** Add **Inner Entity (Minds)** by itself — runs 100% standalone with zero extra scripts required.
+* **Multi-Script Stack (with Entity Cards or other CSCP scripts):** Place **AID-Modules (`v1.2.0`)** in **Slot 1**, and place **Entity Cards (`v3.0.0`)** and **Inner Entity (Minds `v3.0.0`)** in **Slots 2 & 3** (in either order). No separate `AID-Getopt` slot is needed.
+
+---
+
+### Configuration Cards (`SysConfig`)
+* **`Inner Entity [ON|OFF]` Card:** Add character first names (e.g. `Molly` or `Joe`) to give them minds, configure thought frequency, and adjust simulation thresholds. Automatically displays `[Disabled]` if deactivated in Script Manager alongside `AID-Modules`.
 
 ---
 

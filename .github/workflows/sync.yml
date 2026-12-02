@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - inner-entity
+      - feat/cscp-v1.2-modular
     paths:
       - 'src/core.js'
       - 'scripts/build.js'
@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       update_submodule:
-        description: 'Update Entity-Cards submodule to latest remote commit'
+        description: 'Update aid-getopt submodule to latest remote commit'
         type: boolean
         default: true
   schedule:
@@ -43,17 +43,17 @@ jobs:
         run: |
           git submodule update --remote --merge
 
-      - name: Build all distribution targets (EC, AC, Minds-Only)
-        run: node scripts/build.js --all
+      - name: Build Pure Modular artifact (src/library.js)
+        run: npm run build
 
       - name: Run automated unit tests
-        run: node unittest/test_lifecycle.js
+        run: npm test
 
       - name: Commit and push changes if any
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add src/library.js dist/inner-entity.js dist/inner-self-classic.js dist/inner-self-minds-only.js submodules/Entity-Cards
+          git add src/library.js submodules/aid-getopt
           if git diff --staged --quiet; then
             echo "No changes to commit. Everything is up-to-date."
           else

@@ -1,168 +1,70 @@
 # Inner Entity Ecosystem: Configuration Matrix & Architecture Guide 🧭
 
-This document provides a comprehensive guide to the builds, deployment topologies, dependencies, and configuration options across **Inner Entity (IE)**, **Entity Cards (EC)**, **Auto-Cards (AC)**, and **AID-Getopt**.
+This document describes the **Pure Modular v3.0.0** builds, deployment topologies, and cross-slot mechanics across **Inner Entity (IE)**, **Entity Cards (EC)**, **AID-Modules (AM)**, and **AID-Getopt**.
 
 ---
 
 ## 1. Component Glossary
 
-* **IE (Inner Entity / Inner Self):** Simulates autonomous non-player character (NPC) minds, personal goals, secrets, internal monologues, and reflection badges (`🎭`).
-* **EC (Entity Cards):** Automated Named Entity Recognition (NER) engine generating structured, token-calibrated YAML/Lorebook cards for People (with MBTI profiles), Locations, Organizations, Things, and Events.
-* **AC (Auto-Cards):** LewdLeah’s original, lightweight prose-based story card generator that synthesizes narrative summary paragraphs based on keyword appearance.
-* **AID-Getopt:** POSIX/GNU command-line parser (`-s`, `-v`, `--help`) with an input unwrap engine for 3rd-person roleplay, authoring preambles, and action wrappers.
-* **AID-Modules (AMS):** Cross-slot discovery and lifecycle registry for AI Dungeon scripts, exposing `/aid-modules`.
+* **IE (Inner Entity / Inner Self):** Pure modular NPC cognition engine (`v3.0.0`). Simulates autonomous character minds, personal goals, secrets, internal monologues, and `🎭` reflection badges with clean `SysConfig`/`SysTask` cards and `6B` NPC list auto-respawn.
+* **EC (Entity Cards):** Automated Named Entity Recognition (NER) + Classic Auto-Cards lore engine (`v3.0.0`). Generates token-calibrated YAML cards (`Person` with MBTI, `Location`, `Organization`, `Thing`, `Event`), supports `--manual`/`--scan`/`--next`, and switches to Classic prose mode via `/ec -m classic`.
+* **AM (`AID-Modules`):** Cross-slot coordination kernel (`v1.2.0`) providing the CSCP v1.2 data bus (`System Modules [ON]` in `SysConfig`), cross-VM Turn Arbitration (`claimCommand` / `claimTask`), UI duplicate cleanup, `[Disabled]` badge reconciliation, and `/aid-modules`.
+* **AID-Getopt:** POSIX/GNU CLI parser (`v1.2.0`, powered by `ungetopt`) with 3rd-person & author-mode unwrapping. **Bundled directly inside both IE and EC** — no separate runtime Script Manager slot is needed (`Ka2D5sBoDFnn` is a developer library only).
 
 ---
 
-## 2. Builds & Distributions Matrix
+## 2. Active Artifacts Matrix
 
-| Build / Artifact | Bundled Components | Footprint | Primary Target Slot | Embedded Getopt? | Best For |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| **`inner-entity.js`**<br>*(Flagship All-in-One)* | **IE + EC**<br>*(Minds + NER Cards)* | ~550 KB<br>(~11,000 lines) | Single Slot (Slot 0 or 1) | **Yes**<br>*(Embedded in EC & IE)* | **All-in-one convenience.** Players wanting living NPC minds and structured lorebook cards in a single script slot without managing multi-slot dependencies. |
-| **`inner-self-minds-only.js`**<br>*(Minds-Only / Plain)* | **IE Only**<br>*(Pure Cognition)* | ~150 KB<br>(~3,000 lines) | Slot 2 (Modular)<br>or Single Slot | **Yes**<br>*(Embedded in Core)* | **Thinkers only or modular setups.** Players who only want character thoughts and zero card generation, OR who pair it with a separate card engine in Slot 1. |
-| **`inner-self-classic.js`**<br>*(Inner Self Classic)* | **IE + Classic AC**<br>*(Minds + Prose Cards)* | ~220 KB<br>(~4,500 lines) | Single Slot | **Yes**<br>*(Embedded in Core)* | **Vintage narrative play.** Character minds paired with LewdLeah’s classic paragraph card generation instead of YAML/NER schemas. |
-| **`Entity-Cards/src/library.js`**<br>*(Entity Cards Standalone)* | **EC + AC Modes**<br>*(NER + Prose Cards)* | ~400 KB<br>(~8,000 lines) | Slot 1 (Modular)<br>or Single Slot | **Yes**<br>*(Embedded `getoptLong`)* | **Dedicated lore tracking.** Worldbuilding and entity logging without NPC thought simulation. Switchable between NER and Classic modes via config card. |
-| **`Auto-Cards v1.1.3`**<br>*(Classic Upstream)* | **Classic AC Only**<br>*(Prose Paragraphs)* | ~75 KB<br>(~1,500 lines) | Single Slot or Slot 1 | **No**<br>*(Regex only)* | **Ultra-lightweight play.** Minimalist prose card generator with minimal QuickJS memory footprint. |
-| **`library-aid-getopt.js`**<br>*(AID-Getopt Library)* | **Getopts Option Parser** | ~40 KB<br>(~1,100 lines) | Optional Developer Slot | **Native**<br>*(Full Engine)* | **Developer utility.** Standard POSIX/GNU flag parser and tokenizer for scenario creators building custom script commands. *(Note: `examples/library-sandbox.js` is an example demo scenario, not a required runtime slot).* |
-| **`library-aid-modules.js`**<br>*(AID-Modules Registry)* | **AMS Registry & Discovery** | ~20 KB<br>(~500 lines) | Optional Utility Slot | **No**<br>*(Registry only)* | **Module inspector.** Optional utility exposing `/aid-modules` to list and verify all installed scripts across turns. |
+| Build / Artifact | Role & Contents | Runtime Slot? | Notes |
+| :--- | :--- | :---: | :--- |
+| **`AID-Modules/library-aid-modules.js`** (`jHwEbn7_bYGC`, `v1.2.0`) | CSCP v1.2 Bus, Turn Arbitration, `[Disabled]` Reconciler, `/aid-modules` | **Slot 1** *(when stacking)* | Recommended at the top whenever running 2+ CSCP scripts. |
+| **`Entity-Cards/src/library.js`** (`05_w3s9zrrvt`, `v3.0.0`) | EC (NER + Classic AC) + bundled `aid-getopt` `v1.2.0` + `loadCSCP()` | **Solo** *or* **Slot 2/3** | 100% standalone; zero external dependencies. |
+| **`Inner-Entity/src/library.js`** (`bL_qS9DsI5wI`, `v3.0.0`) | Pure Modular Minds engine + bundled `aid-getopt` `v1.2.0` + `loadCSCP()` | **Solo** *or* **Slot 2/3** | 100% standalone (~187 KB); legacy All-in-One/Classic bundles retired in v3.0.0 in favor of pairing with EC cleanly. |
+| **`aid-getopt/library-aid-getopt.js`** (`Ka2D5sBoDFnn`, `v1.2.0`) | Standalone POSIX/GNU Option Parser Library | **No (Dev Library Only)** | Bundled inside EC and IE; only needed by scenario authors building custom slash commands. |
 
 ---
 
-## 3. Topologies & Top-Level Architectures
+## 3. Recommended Topologies
 
-### Topology A: The Single-Slot "All-in-One" Powerhouse
-A single script slot containing `dist/inner-entity.js`.
+### Topology A: The 3-Slot CSCP Modular Stack *(Full Experience)*
+Recommended when running both character minds and world lore together:
 
 ```mermaid
-flowchart TD
-    Player["Player Action / Prompt"] --> Slot0["Slot 0: Inner Entity (Flagship All-in-One)"]
-    Slot0 --> Minds["Character Minds & Thoughts (IE)"]
-    Slot0 --> NER["Named Entity Recognition & Story Cards (EC)"]
-    Slot0 --> Cards["Story Cards List"]
+flowchart LR
+    S1["Slot 1: AID-Modules v1.2.0<br/>(CSCP v1.2 Bus)"] --> S2["Slot 2: Entity Cards v3.0.0<br/>(NER + Classic AC + Getopt)"]
+    S2 --> S3["Slot 3: Inner Entity v3.0.0<br/>(Character Minds + Getopt)"]
 ```
 
-* **Pros:**
-  * Maximum convenience: 1 script slot to install, update, or disable.
-  * Generates both `Configure Inner Self` and `Configure Auto-Cards` automatically.
-  * Zero cross-slot script coordination required.
-* **Cons:**
-  * Largest script footprint (~11,000 lines).
-  * Updating card logic requires re-pasting or re-attaching the entire bundle.
-  * In-game command output (e.g. `/ie help`) is processed within normal game text unless intercepted by an upstream router.
-* **Dependencies:**
-  * None. Completely self-contained with embedded getopt and card engine.
+* **Slot 1:** `AID-Modules` (`jHwEbn7_bYGC`)
+* **Slots 2 & 3 (in either order):** `Entity Cards` (`05_w3s9zrrvt`) + `Inner Entity (Minds)` (`bL_qS9DsI5wI`)
+* **No `AID-Getopt` slot required.**
+* **Benefits:** Cross-VM CSCP Turn Arbitration prevents NPC thoughts and card generations from colliding during the same turn; `[Disabled]` card badges update automatically if either slot is switched off in Script Manager; EC and IE update independently on separate release cycles.
+
+### Topology B: The 2-Slot Pair (`Entity Cards` + `Inner Entity`)
+* **Slot 1 & 2 (either order):** `Entity Cards` + `Inner Entity (Minds)`.
+* **When to use:** Players who want minds + cards with minimal slots and don't need `/aid-modules` diagnostics or `[Disabled]` badge updates when toggling scripts. Both scripts fall back safely on `storyCards` / `stop` guards without crashing.
+
+### Topology C: Solo Thinkers (`Inner Entity` Only)
+* **1 Slot:** `Inner Entity` (`bL_qS9DsI5wI` / `Inner-Entity/src/library.js`).
+* NPC minds, private goals, secrets, and `🎭` badges while keeping Story Cards free of automated lore cards. Full `/ie` command parsing runs via bundled `aid-getopt`.
+
+### Topology D: Solo Worldbuilder (`Entity Cards` Only)
+* **1 Slot:** `Entity Cards` (`05_w3s9zrrvt` / `Entity-Cards/src/library.js`).
+* Full 5-type NER schemas (with MBTI), `--manual` / `--scan` / `--next` mode, and Classic Auto-Cards fallback via `/ec -m classic`. Full `/ec` command parsing runs via bundled `aid-getopt`.
 
 ---
 
-### Topology B: The Modular Two-Slot Pair (Standard Modular Setup)
-The recommended setup when a player or creator wants to keep worldbuilding and character cognition in separate slots for independent updating.
+## 4. Isolated QuickJS VMs & Cross-Slot Waterfall Mechanics
 
-```mermaid
-flowchart TD
-    Player["Player Action / Prompt"] --> S1["Slot 1: Entity Cards (NER & Story Cards)"]
-    S1 -->|"globalThis.AutoCards available"| S2["Slot 2: Inner Entity (Minds-Only)"]
-    S2 -->|"Calls getAutoCards()"| S1
-```
+In AI Dungeon, each Script Manager slot executes in its own **isolated QuickJS VM instance** per hook phase (`onInput`, `onModelContext`, `onOutput`). Globals set inside Slot 1's `globalThis` and keys inside Slot 1's `state` are **not** visible to Slot 2's VM.
 
-* **Slot 1:** `Entity Cards (NER)` (Scenario: `05_w3s9zrrvt` / `Entity-Cards/src/library.js`)
-* **Slot 2:** `Inner Entity (Minds)` (Scenario: `bL_qS9DsI5wI` / `dist/inner-self-minds-only.js`)
-
-* **Pros:**
-  * **Zero middleware required:** No need for a separate router or sandbox slot. Both scripts have `aid-getopt` embedded directly inside them.
-  * **Full 3rd-person & authoring support:** Both `/ec` and `/ie` unwrap character prefixes (`> Jonathon /ie -s`) and authoring prompts independently.
-  * **Independent upgradability:** You can update or tune Entity Cards without touching character mind simulation, or vice-versa.
-  * **Clean separation of concerns:** Slot 1 owns lore, NER, and story cards; Slot 2 owns character brains, reflection, and thought simulation.
-* **Cons:**
-  * Requires managing two script slots in the adventure's Script Manager instead of one.
-* **Dependencies:**
-  * Slot 2 calls Slot 1 via `globalThis.AutoCards`.
-  * Neither script has any external dependencies on `aid-getopt` or `aid-modules`—all option parsing and unwrapping is built right in.
-
----
-
-### Topology C: The Optional Developer / Inspector Utilities (Add-Ons)
-Scenarios like `AID-Modules` or `AID-Getopt` can be added optionally as slot add-ons:
-
-* **`AID-Modules` (Scenario: `jHwEbn7_bYGC` / `library-aid-modules.js`):**
-  * An optional module manager. If added, exposes `/aid-modules` to discover and report versions, git hashes, and health across all attached scripts.
-* **`AID-Getopt` (Scenario: `library-aid-getopt.js`):**
-  * A standalone developer library for script creators building their own custom slash commands (e.g. `/roll`, `/inventory`, `/stat`).
-* **`AID-Getopt Example Sandbox` (`examples/library-sandbox.js`):**
-  * A showcase demo scenario illustrating how developers can write custom RPG slash commands with getopt routing and output sandboxing. **Not required for standard gameplay.**
-
----
-
-### Topology C: The "Thinkers Only" Setup
-A single script slot containing `dist/inner-self-minds-only.js`.
-
-* **Pros:**
-  * Ultra-lightweight character cognition engine (~3,000 lines).
-  * NPCs have inner thoughts, private goals, secrets, and reflection badges (`🎭`).
-  * Leaves the player's Story Cards list 100% clean—no automatic lore or entity cards are created.
-* **Cons:**
-  * No automated world lore or NPC background card generation.
-* **Dependencies:**
-  * None. Standalone with embedded getopt parser in core.
-
----
-
-### Topology D: The "Worldbuilders Only" Setup
-A single script slot containing `Entity-Cards/src/library.js`.
-
-* **Pros:**
-  * Complete Named Entity Recognition (People, Locations, Factions, Items, Events).
-  * Generates structured YAML/Lorebook cards and MBTI profiles automatically.
-  * Supports toggling between NER mode and Classic Auto-Cards prose mode.
-* **Cons:**
-  * Characters do not simulate inner thoughts, private goals, or reflection badges.
-* **Dependencies:**
-  * None. Completely self-contained with embedded `getoptLong`.
-
----
-
-## 4. Getopt Dependencies: Embedded vs. External
-
-### Does IE (Minds-Only) or the All-in-One Bundle need an Embedded Getopt?
-
-**Yes.** Here is why:
-
-1. **Standalone Resilience:**
-   If a user plays with `inner-self-minds-only.js` or `inner-entity.js` without `AID-Getopt Router` in Slot 0, any player command typed in 3rd-person mode (e.g. `> Jonathon /ie -s`) or with authoring preambles (`[AI, polish...] Author as Jonathon /ie -s`) would fail to match if relying solely on basic regex.
-   
-2. **Hard vs. Soft Dependencies:**
-   * **Hard Dependency (Avoided):** Requiring `AID-Getopt` in Slot 0 to run at all. If the router were absent, commands would crash or silently fail.
-   * **Soft Dependency / Progressive Enhancement (Implemented):**
-     * `src/core.js` embeds a compact tokenizer, `unwrapCommandInput()` helper, and POSIX/GNU flag parser directly in the script.
-     * When running standalone, `/ie` commands parse cleanly with full 3rd-person, author mode, and quote handling.
-     * When `AID-Getopt Router` is present in Slot 0, `core.js` detects `globalThis.AIDGetopt` and delegates command output trapping to the master sandbox to save context tokens.
-
----
-
-## 5. Cross-Script Waterfall Mechanics
-
-In AI Dungeon, each turn executes scripts sequentially within the **same QuickJS JavaScript runtime context**:
-
-```
-Hook: onInput
-  Slot 0: AID-Getopt Router (normalizes command, unwraps text)
-    ↓
-  Slot 1: Entity Cards (initializes globalThis.AutoCards)
-    ↓
-  Slot 2: Inner Entity (reads globalThis.AutoCards, calls getAutoCards())
-```
-
-### Key Execution Rules:
-1. **Downstream CAN call Upstream (Slot 2 $\rightarrow$ Slot 1):**
-   Because Slot 1 executes before Slot 2, any objects attached to `globalThis` by Slot 1 (`globalThis.AutoCards`, `globalThis.EntityCards`) are already in memory when Slot 2 executes. Slot 2 can call Slot 1 JS functions directly.
-2. **Upstream CANNOT call Downstream (Slot 0 $\rightarrow$ Slot 2 in the same turn):**
-   When Slot 0 executes, Slot 1 and Slot 2 have not run yet for that turn.
-3. **`globalThis` vs. `state` Persistence:**
-   * `globalThis` is completely reset on every turn by QuickJS.
-   * `state` is the **only** object serialized and persisted across turns in the database.
-   * To allow Slot 0's `/aid-modules` command to discover Slot 1 and Slot 2, downstream modules register their manifest into `state._aid_modules`. Slot 0 reads `state._aid_modules` on subsequent turns, achieving full two-way discovery across the ecosystem.
+Instead, Pure Modular v3.0.0 slots coordinate safely across isolated VMs using two shared channels:
+1. **`storyCards` (`SysConfig` & `SysTask`):** `AID-Modules` publishes CSCP v1.2 into `System Modules [ON]` (`SysConfig`), hydrated on demand by downstream slots via Variation-Selector steganography (`loadCSCP()`), and coordinates active turn/task locks cleanly.
+2. **`text` & `stop` Waterfall:** Each hook pipes `[text, stop]` sequentially from Slot 1 $\to$ Slot 2 $\to$ Slot 3. Downstream slots yield gracefully when an upstream command banner or `stop === true` signal arrives.
 
 ---
 
 > 🔄 **Related Guides:**
-> * [Standalone vs. All-in-One Combinations Matrix](STANDALONE_VS_ALL_IN_ONE_MATRIX.md): Comprehensive analysis of all 16 possible component combinations.
-> * [Execution Flow & Lifecycle Guide](EXECUTION_FLOW.md): Granular phase-by-phase state diagrams and edge conditionals across Input, Context, Inference, and Output hooks.
+> * [Modular Combinations Matrix](STANDALONE_VS_ALL_IN_ONE_MATRIX.md): Comparison of all Pure Modular slot combinations.
+> * [Dynamic Slot Management Guide](DYNAMIC_SLOT_MANAGEMENT_GUIDE.md): Behavior when slots are toggled on/off or reordered mid-adventure.
+> * [Execution Flow & Lifecycle Guide](EXECUTION_FLOW.md): Step-by-step diagrams across Input, Context, Inference, and Output hooks.

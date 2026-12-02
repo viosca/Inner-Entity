@@ -50,116 +50,63 @@ function runSuite(suiteName, filePath, assertions) {
     console.log(`==================================================================`);
 
     if (!fs.existsSync(filePath)) {
-        throw new Error(`Target file not found: ${filePath}. Run 'npm run build:all' first.`);
+        throw new Error(`Target file not found: ${filePath}. Run 'npm run build' first.`);
     }
 
     const code = fs.readFileSync(filePath, "utf8");
     const initialConfigCard = {
-        type: "class",
-        title: "Configure \nInner Entity",
-        keys: "qm`x/`hetofdno/bnl.qsnghmd.MdveMd`i".replace(/./g, c => String.fromCharCode(c.charCodeAt()^1)),
+        type: "SysConfig",
+        title: "Inner Entity [ON]",
+        keys: "qm`x/`hetofdno/bnl.qsnghmd.MdveMd`i".replace(/./g, c => String.fromCharCode(c.charCodeAt() ^ 1)),
         entry: `> Inner Entity grants story characters persistent minds.
 > Enable Inner Self: true
-> Predetermined player character name: Player
-> Adventure PoV: 2
-> Thought chance: 100
-> Half thought chance: false
-> Look back distance: 5
-> Brain size percent: 30
-> Visual indicator: 🎭
-> Brain card notes format: human
-> Task output debug mode: false
-> Pin this config card: false
-> Install Entity Cards / Auto-Cards: true
-> Character names:`,
+> First name of player character: "Player"
+> Adventure in 1st, 2nd, or 3rd person: 2
+> Max brain size relative to story context: 30%
+> Recent turns searched for name triggers: 5
+> Visual indicator of current NPC triggers: "🎭"
+> Thought formation chance per turn: 100%
+> Half thought chance for Do/Say/Story: false
+> Brain card notes store brains as JSON: false
+> Enable debug mode to see model tasks: false
+> Pin this config card near the top: false`,
         description: `Hakari
 Karane`
     };
 
     const { sandbox, ctx } = createMockAIDContext([initialConfigCard]);
-
-    // 1. Script load & compilation
     vm.runInContext(code, ctx);
     console.log("   ✔ Script parsed and evaluated cleanly");
-
-    // Run custom assertions
     assertions(sandbox, ctx);
 }
 
 // ----------------------------------------------------------------------------
-// SUITE 1: Flagship Inner Entity (src/library.js)
+// SUITE 1: Pure Modular Inner Entity (src/library.js)
 // ----------------------------------------------------------------------------
-runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT_DIR, "src", "library.js"), (s, ctx) => {
-    // Check exports
+runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR, "src", "library.js"), (s, ctx) => {
     if (typeof s.InnerEntity !== "function") throw new Error("Missing InnerEntity export");
     if (typeof s.InnerSelf !== "function") throw new Error("Missing InnerSelf export");
-    if (typeof s.AutoCards !== "function") throw new Error("Missing AutoCards export");
-    if (typeof s.EntityCards !== "function") throw new Error("Missing EntityCards export");
-    console.log("   ✔ All globals and backward-compatibility aliases verified");
-
-    const clean = (s) => (typeof s === "string" ? s.replace(/\u200D\u200B\u200C\u200B\u200D/g, "") : "");
-
-    // Input hook: /ec -P lite preset switch
-    s.text = "/ec -P lite";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ec -P lite") throw new Error(`/ec -P lite failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("preset -> Set to Lite")) throw new Error("/ec -P lite failed to switch preset on output");
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ec -P lite (preset switch)");
-
-    // Input hook: /ec -v / --version command
-    s.text = "/ec -v";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ec -v") throw new Error(`/ec -v failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("version -> Inner Entity")) throw new Error("/ec -v failed to return version information on output");
-    if (!s.text.includes("git:")) throw new Error("/ec -v missing git hash");
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ec -v");
-
-    // Input hook: /ec -h / --help command
-    s.text = "/ec -h";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ec -h") throw new Error(`/ec -h failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("help -> Entity Cards Commands:")) throw new Error("/ec -h failed to return help listing on output");
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ec -h");
-
-    // Input hook: /ec -i / --info diagnostics command
-    s.text = "/ec -i";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ec -i") throw new Error(`/ec -i failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("INNER ENTITY / AUTO-CARDS DIAGNOSTICS")) throw new Error("/ec -i failed to return diagnostics report on output");
-    if (!s.text.includes("Story Model:") || !s.text.includes("Optimize Context:")) throw new Error("/ec -i missing environment section");
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ec -i");
-
-    // Input hook: /ec -a / --abort / cancel command
-    s.text = "/ec -a";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ec -a") throw new Error(`/ec -a failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("/EC abort -> No card generation")) throw new Error(`/ec -a failed on output: got '${s.text}'`);
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ec -a (abort)");
+    if (typeof s.AutoCards !== "undefined" || typeof s.EntityCards !== "undefined") {
+        throw new Error("Pure modular Inner-Entity must NOT export AutoCards/EntityCards");
+    }
+    console.log("   ✔ Verified Pure Modular exports (InnerEntity & InnerSelf only)");
 
     // Input hook: /ie -v command
     s.text = "/ie -v";
     s.InnerEntity("input");
-    if (clean(s.text) !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
+    if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity")) throw new Error(`/ie -v failed on output: got '${s.text}'`);
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_0_0-IE [minds]")) {
+        throw new Error(`/ie -v failed on output: got '${s.text}'`);
+    }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ie -v");
+    console.log("   ✔ Input hook preserved prompt and output hook delivered /ie -v [minds]");
 
     // Input hook: /ie -h command
     s.text = "/ie -h";
     s.InnerEntity("input");
-    if (clean(s.text) !== "/ie -h") throw new Error(`/ie -h failed to preserve prompt: got '${s.text}'`);
+    if (s.text !== "/ie -h") throw new Error(`/ie -h failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
     if (!s.text.includes("/IE help -> Inner Entity Commands:")) throw new Error(`/ie -h failed on output: got '${s.text}'`);
@@ -168,7 +115,7 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
     // Input hook: /ie -i diagnostics command
     s.text = "/ie -i";
     s.InnerEntity("input");
-    if (clean(s.text) !== "/ie -i") throw new Error(`/ie -i failed to preserve prompt: got '${s.text}'`);
+    if (s.text !== "/ie -i") throw new Error(`/ie -i failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
     if (!s.text.includes("/IE info -> Inner Entity Diagnostics:")) throw new Error(`/ie -i failed on output: got '${s.text}'`);
@@ -176,7 +123,7 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
     if (!s.text.includes("Lookback Distance: 5 turns")) throw new Error(`/ie -i invalid Lookback Distance: got '${s.text}'`);
     console.log("   ✔ Input hook preserved prompt and output hook delivered /ie -i");
 
-    // Input hook: verify Do mode and smart dashes for /ie
+    // Do/Say mode, smart dashes, and trailing punctuation for /ie
     const ieVariants = [
         { text: "> You /ie -i.", expected: "/IE info -> Inner Entity Diagnostics:" },
         { text: "> You /ie -you.", expected: "/IE info -> Inner Entity Diagnostics:" },
@@ -194,7 +141,7 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
     for (const v of ieVariants) {
         s.text = v.text;
         s.InnerEntity("input");
-        if (clean(s.text) !== v.text) {
+        if (s.text !== v.text) {
             throw new Error(`Variant '${v.text}' failed to preserve prompt: got '${s.text}'`);
         }
         s.text = "";
@@ -203,92 +150,110 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
             throw new Error(`Variant '${v.text}' failed on output: expected '${v.expected}', got '${s.text}'`);
         }
     }
-    console.log("   ✔ Handled Do/Say mode, smart dashes (–, —, −), and trailing punctuation for /ie commands with clean prompt & output delivery");
+    console.log("   ✔ Handled Do/Say mode, smart dashes, and punctuation for /ie commands");
 
-    // Input hook: /ie -c characters command
+    // /ie -c, /ie -s, /is -v
     s.text = "/ie -c";
     s.InnerEntity("input");
-    if (clean(s.text) !== "/ie -c") throw new Error(`/ie -c failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE characters -> Configured Scenario NPCs: Hakari, Karane")) throw new Error(`/ie -c failed: got '${s.text}'`);
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ie -c");
+    if (!s.text.includes("/IE characters -> Configured Scenario NPCs: Hakari, Karane")) {
+        throw new Error(`/ie -c failed: got '${s.text}'`);
+    }
 
-    // Input hook: /ie -s status command
-    s.text = "/ie -s";
-    s.InnerEntity("input");
-    if (clean(s.text) !== "/ie -s") throw new Error(`/ie -s failed to preserve prompt: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("/IE status -> Active Minds")) throw new Error(`/ie -s failed: got '${s.text}'`);
-    console.log("   ✔ Input hook preserved prompt and output hook delivered /ie -s");
-
-    // Input hook: /is -v alias
     s.text = "/is -v";
     s.InnerEntity("input");
-    if (clean(s.text) !== "/is -v") throw new Error(`/is -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity")) throw new Error(`/is -v failed: got '${s.text}'`);
-    console.log("   ✔ Input hook preserved prompt and output hook delivered legacy /is alias");
+    if (!s.text.includes("/IE version -> Inner Entity")) {
+        throw new Error(`/is -v failed: got '${s.text}'`);
+    }
 
-    // Input hook: verify bareword "Info" generates card rather than triggering diagnostics
-    s.text = "/ec Info";
-    s.InnerEntity("input");
-    if (s.text.includes("DIAGNOSTICS")) throw new Error("/ec Info mistakenly triggered diagnostics");
-    const infoPending = s.state.AutoCards?.generation?.pending;
-    if (!infoPending?.some(c => c.title === "Info")) throw new Error("Expected pending card titled 'Info'");
-    console.log("   ✔ Verified bareword 'Info' generates story card without command collision");
+    // SysConfig check (type, title badge, no Install Auto-Cards line)
+    const cfgCard = s.storyCards.find(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || ""));
+    if (!cfgCard) throw new Error("Missing SysConfig card 'Inner Entity [ON]'");
+    if (cfgCard.title !== "Inner Entity [ON]") throw new Error(`Expected 'Inner Entity [ON]', got '${cfgCard.title}'`);
+    if (cfgCard.entry.includes("Install Entity Cards")) throw new Error("Modular SysConfig card must NOT include dead Auto-Cards install toggle");
 
-    // Input hook: /ec with -<type> flag & single-branch prompt verification
-    s.text = "/ec Futaba -p";
-    s.InnerEntity("input");
-    const pending = s.state.AutoCards?.generation?.pending;
-    if (!pending || pending.length === 0) throw new Error("Expected pending card from /ec Futaba -p");
-    const futabaCard = pending[pending.length - 1];
-    if (futabaCard.title !== "Futaba") throw new Error(`Expected title 'Futaba', got '${futabaCard.title}'`);
-    if (futabaCard.type !== "Person") throw new Error(`Expected type 'Person', got '${futabaCard.type}'`);
-    if (futabaCard.prompt.includes("type: Location")) throw new Error("Prompt should NOT contain Location branch when -p is specified!");
-    if (!futabaCard.prompt.includes("type: Person")) throw new Error("Prompt must contain Person branch!");
-    console.log(`   ✔ Verified -<type> flag parsing and single-branch prompt optimization (${futabaCard.prompt.length} chars)`);
+    // Lore collision guard + UI duplication cleanup + /ie -s exclusion
+    s.storyCards.push({
+        type: "Organization",
+        title: "Inner Entity",
+        keys: "inner entity",
+        entry: "A clandestine scholarly order in Valdor.",
+        description: ""
+    });
+    // Simulate duplicate SysConfig created via AID Story Card Copy UI
+    s.storyCards.push({
+        type: cfgCard.type,
+        title: cfgCard.title,
+        keys: cfgCard.keys,
+        entry: cfgCard.entry,
+        description: cfgCard.description
+    });
 
     // Context hook: standard mode
     s.text = "Recent Story:\nHakari smiled warmly at Karane.";
     s.InnerEntity("context");
-    console.log("   ✔ Context hook executed (standard mode)");
+    const sysCfgCount = s.storyCards.filter(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || "")).length;
+    if (sysCfgCount !== 1) throw new Error(`Expected exactly 1 SysConfig card after duplicate cleanup, got ${sysCfgCount}`);
+    const loreCard = s.storyCards.find(c => c.type === "Organization" && c.title === "Inner Entity");
+    if (!loreCard || !loreCard.entry.includes("clandestine scholarly order")) {
+        throw new Error("Ordinary Lore card named 'Inner Entity' was corrupted or removed!");
+    }
+    console.log("   ✔ SysConfig duplicate cleanup & lore collision guard verified");
 
-    // Context hook: Optimized Context mode (useCacheEfficient = true)
+    // Context hook: Optimized Context mode -> creates SysTask card without emoji
     s.info.useCacheEfficient = true;
     s.history.push({ text: "Hakari turned to the window, lost in thought.", type: "story" });
     s.text = "Recent Story:\nHakari turned to the window, lost in thought.";
     s.InnerEntity("context");
-    console.log("   ✔ Context hook executed (Optimized Context mode)");
+    const taskCard = s.storyCards.find(c => c.type === "SysTask" && c.title === "Inner Entity Task — do not edit");
+    if (!taskCard) throw new Error("Expected SysTask card 'Inner Entity Task — do not edit' in OC mode");
+    console.log("   ✔ SysTask thought card verified in Optimized Context mode");
 
-    // Output hook
+    // [OFF] badge toggle & 6B deleted-card auto-respawn preserving NPCs
+    const activeCfgCard = s.storyCards.find(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || ""));
+    activeCfgCard.entry = activeCfgCard.entry.replace("> Enable Inner Self: true", "> Enable Inner Self: false");
+    s.text = "Recent Story:\nKarane checked the desk.";
+    s.InnerEntity("context");
+    if (activeCfgCard.title !== "Inner Entity [OFF]") {
+        throw new Error(`Expected 'Inner Entity [OFF]' after disable, got '${activeCfgCard.title}'`);
+    }
+
+    // Re-enable to [ON], run turn to update backup, then delete SysConfig card completely (6B)
+    activeCfgCard.entry = activeCfgCard.entry.replace("> Enable Inner Self: false", "> Enable Inner Self: true");
+    s.text = "Recent Story:\nHakari returned.";
+    s.InnerEntity("context");
+    if (activeCfgCard.title !== "Inner Entity [ON]") throw new Error(`Expected 'Inner Entity [ON]', got '${activeCfgCard.title}'`);
+
+    const delIdx = s.storyCards.indexOf(activeCfgCard);
+    s.removeStoryCard(delIdx);
+    s.text = "Recent Story:\nHakari spoke again.";
+    s.InnerEntity("context");
+    const respawned = s.storyCards.find(c => c.type === "SysConfig" && c.title === "Inner Entity [ON]");
+    if (!respawned) throw new Error("Deleted Inner Entity [ON] card failed to auto-respawn (6B)");
+    if (!respawned.description.includes("Hakari") || !respawned.description.includes("Karane")) {
+        throw new Error(`6B respawned card lost configured NPCs:\n${respawned.description}`);
+    }
+    console.log("   ✔ [ON]/[OFF] badge toggle and 6B auto-respawn (preserving NPC list) verified");
+
+    // Output hook + /ie -s excluding SysConfig/SysTask
     s.text = "Hakari pondered what to say next.";
     s.InnerEntity("output");
-    console.log("   ✔ Output hook executed");
+    s.text = "/ie -s";
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes("/IE status -> Active Minds")) throw new Error(`/ie -s failed: got '${s.text}'`);
+    if (s.text.includes("Inner Entity Task")) throw new Error("/ie -s must exclude SysTask card");
 
-    // Output hook: System command output passthrough (e.g. AID-Getopt / AID-Modules)
+    // Output hook: System command output passthrough
     const systemHelp = [
         "==================================================================",
         "  ⚙️ /aid-getopt Command Manual",
         "==================================================================",
         "Usage: /aid-getopt [options] [diag|test|version|help]",
-        "Aliases: /aid-getopts",
-        "Options:",
-        "  --diag, -d     Run comprehensive runtime & state diagnostics",
-        "  --test, -t     Run in-engine automated self-diagnostic test suite",
-        "  --version, -v  Display engine build version, git commit, and runtime",
-        "  --help, -h     Display this manual",
-        "Diagnostics Options (use with --diag):",
-        "  -c, --context  Inspect model context payload received",
-        "  -m, --memory   Inspect state.memory structure",
-        "  -s, --state    Inspect active state keys and types",
-        "  -i, --info     Inspect info object (model settings, maxChars)",
-        "  -a, --all      Full diagnostic dump of state and environment",
-        "Self-Test Options (use with --test):",
-        "  --verbose      Display detailed individual test descriptions",
         "=================================================================="
     ].join("\n");
 
@@ -298,7 +263,6 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
     if (s.text !== systemHelp) {
         throw new Error("InnerEntity modified upstream system command output (isCommandOutput flag)!");
     }
-
     delete s.state.GetoptSandbox;
     s.text = systemHelp;
     s.InnerEntity("output");
@@ -307,7 +271,8 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
     }
     console.log("   ✔ Output hook safely passes upstream system command outputs untouched");
 
-    // Verify backward compatibility: calling InnerSelf directly
+    // Backward compatibility: calling InnerSelf directly
+    s.text = "Hakari nodded.";
     s.InnerSelf("input");
     s.InnerSelf("context");
     s.InnerSelf("output");
@@ -315,68 +280,21 @@ runSuite("SUITE 1: Flagship Inner Entity (Minds + Entity Cards)", path.join(ROOT
 });
 
 // ----------------------------------------------------------------------------
-// SUITE 2: Classic Inner Self (dist/inner-self-classic.js)
-// ----------------------------------------------------------------------------
-runSuite("SUITE 2: Classic Inner Self (Minds + Classic Auto-Cards)", path.join(ROOT_DIR, "dist", "inner-self-classic.js"), (s, ctx) => {
-    if (typeof s.InnerSelf !== "function") throw new Error("Missing InnerSelf export");
-    if (typeof s.InnerEntity !== "function") throw new Error("Missing InnerEntity export");
-    if (typeof s.AutoCards !== "function") throw new Error("Missing AutoCards export");
-    console.log("   ✔ Classic exports verified");
-
-    s.text = "Hakari greeted Karane.";
-    s.InnerEntity("input");
-    s.InnerEntity("context");
-    s.InnerEntity("output");
-    console.log("   ✔ Full lifecycle hooks executed for classic build");
-});
-
-// ----------------------------------------------------------------------------
-// SUITE 3: Mind-Only Inner Self (dist/inner-self-minds-only.js)
-// ----------------------------------------------------------------------------
-runSuite("SUITE 3: Mind-Only Inner Self (Pure Cognition, Zero Card Engine)", path.join(ROOT_DIR, "dist", "inner-self-minds-only.js"), (s, ctx) => {
-    if (typeof s.InnerSelf !== "function") throw new Error("Missing InnerSelf export");
-    if (typeof s.InnerEntity !== "function") throw new Error("Missing InnerEntity export");
-    if (typeof s.AutoCards !== "undefined") throw new Error("AutoCards should NOT be defined in minds-only build");
-    console.log("   ✔ Verified standalone isolation (AutoCards is undefined)");
-
-    s.text = "Recent Story:\nHakari smiled warmly at Karane.";
-    s.InnerEntity("input");
-    s.InnerEntity("context");
-    s.InnerEntity("output");
-    console.log("   ✔ Pure character cognition executed cleanly without card engine");
-
-    // In minds-only mode, /ie commands still function cleanly!
-    s.text = "/ie -v";
-    s.InnerEntity("input");
-    if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt in minds-only: got '${s.text}'`);
-    s.text = "";
-    s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity") || !s.text.includes("[minds-only]")) {
-        throw new Error(`/ie -v failed on output in minds-only: got '${s.text}'`);
-    }
-    console.log("   ✔ In-game /ie commands function with output delivery in standalone minds-only build");
-});
-
-// ----------------------------------------------------------------------------
-// SUITE 4: Scoped MainSettings Overrides
+// SUITE 2: Scoped MainSettings Overrides
 // ----------------------------------------------------------------------------
 console.log(`\n==================================================================`);
-console.log(`  SUITE 4: Scoped MainSettings Configuration`);
+console.log(`  SUITE 2: Scoped MainSettings Configuration`);
 console.log(`==================================================================`);
 {
     const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
     const mainSettingsCode = `
     globalThis.MainSettings = class MainSettings {
         static InnerEntity = {
             THOUGHT_FORMATION_CHANCE_PER_TURN: 42
         };
-        static EntityCards = {
-            DEFAULT_DO_AC: true,
-            DEFAULT_OPERATING_MODE: "classic",
-            DEFAULT_CARD_CREATION_COOLDOWN: 14
-        };
         static InnerSelf = MainSettings.InnerEntity;
-        static AC = MainSettings.EntityCards;
         #config;
         constructor(...scripts) {
             for (const item of scripts) {
@@ -392,16 +310,16 @@ console.log(`==================================================================`
     };
     `;
     vm.runInContext(mainSettingsCode, ctx);
-    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
-    vm.runInContext(libCode, ctx);
 
     s.text = "A new adventure begins...";
     s.InnerEntity("input");
     s.InnerEntity("context");
 
-    const acCard = s.storyCards.find(c => c.title && c.title.includes("Configure"));
-    console.log("   ✔ MainSettings evaluated without conflicts");
-    console.log("   ✔ Configuration story card dynamically auto-created from MainSettings");
+    const ieCard = s.storyCards.find(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || ""));
+    if (!ieCard || !ieCard.entry.includes("42%")) {
+        throw new Error("MainSettings override (THOUGHT_FORMATION_CHANCE_PER_TURN: 42) not reflected in SysConfig card");
+    }
+    console.log("   ✔ MainSettings.InnerEntity / InnerSelf evaluated and reflected in SysConfig card");
 }
 
 console.log(`\n==================================================================`);

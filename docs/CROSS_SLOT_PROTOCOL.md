@@ -247,58 +247,55 @@ stateDiagram-v2
 
 | Player Action Mid-Adventure | Protocol Behavior | Resulting State |
 | :--- | :--- | :--- |
-| **1. Installs Standalone EC (Slot 1) + All-in-One IE (Slot 2)** | Slot 1 stamps `(turnKey, phase, u: slot1, c: 0)`. Slot 2 sees `u != slot2`, sets `c: 1`, and bypasses its bundled card engine. | Slot 1 handles cards; Slot 2 runs character minds only. Both `/ec -i` and `/ie -i` show a helpful warning. |
-| **2. Drags Slot 2 above Slot 1 (Reorders slots live)** | On the very next turn (`turnKey` increments), the new top slot (All-in-One IE) sees no stamp for the new `turnKey`, clears its bypass flag, claims Primary (`u: slotIE`), and runs. The new bottom slot (Standalone EC) sees `u: slotIE` and yields. | Seamless handoff of card engine ownership to whichever slot executes first, with zero duplicate cards created. |
-| **3. Deletes duplicate slot (or replaces All-in-One with `minds-only`)** | On the next turn, only one card engine runs. It sees no competing stamp (`c: 0`), deletes `state._aid_double_engine_detected`, and resumes normal operation. | Self-healing: warnings automatically disappear from `/ec -i` and `/ie -i` on the next turn. |
-| **4. Installs Standalone EC + Minds-Only IE (Any order)** | `minds-only` has no embedded `AutoCards` engine, so it never stamps or conflicts. It reads `hasExternalAutoCardsCard()` / waterfall banners to confirm linkage. | `Auto-Cards Linked: Yes`, zero collision warnings, full modular cooperation. |
+| **1. Runs `AID-Modules` (Slot 1) + `Entity-Cards` & `Inner-Entity` (Slots 2–3, any order)** | `Inner-Entity` declares `provides: ["inner-entity"]` (no duplicate card engine); `Entity-Cards` handles cards while `Inner-Entity` respects `claimTask` / `claimCommand` turn locks. | Full modular cooperation with zero double-engine collisions (`Auto-Cards Linked: Yes`). |
+| **2. Toggles `Entity-Cards` or `Inner-Entity` OFF in Script Manager** | On the next turn, Slot 1 (`AID-Modules`) detects the pruned slot and flips its `SysConfig` card badge (`Auto-Cards` / `Entity Cards` / `Inner Entity`) to `[Disabled]`, preserving all card settings & NPC lists. | Clear UI status in `SysConfig`; re-enabling restores `[ON]` / `[OFF]` immediately. |
+| **3. Installs two copies of `Inner-Entity`** | First slot to announce `"inner-entity"` owns cognition; second slot sees `res.yielded` containing `"inner-entity"` and skips duplicate mind/thought turns cleanly. | No duplicate `🎭` reflections or conflicting Brain card edits. |
+| **4. Disables or omits `AID-Modules` (Solo or 2-Slot `EC + IE`)** | `loadCSCP()` returns `null` safely. `Entity-Cards` and `Inner-Entity` fall back to direct `storyCards` inspection (`Auto-Cards Task — do not edit` / `stop` / command banners). | Zero crashes; 100% core gameplay continuity via bundled `aid-getopt`. |
 
 ---
 
-## 8. CSCP v1.1.0 Integration & Dynamic StoryCard DLL Hydration
+## 8. CSCP v1.2 Integration & Dynamic StoryCard DLL Hydration
 
-Starting with version 2.8.0, `Inner-Entity` natively implements the **Cross-Slot Coordination Protocol (CSCP v1.1.0)** standard. While Channel A and Channel B provide lightweight direct collision detection between card engines, CSCP establishes an ecosystem-wide capability negotiation bus across all installed AI Dungeon scripts.
+Starting in `v3.0.0`, `Inner-Entity` runs as a **Pure Modular** Minds engine with native **CSCP v1.2** support (`claimCommand` / `claimTask` Turn Arbitration, `SysConfig`/`SysTask` card hygiene, and `[Disabled]` reconciler hooks).
 
 ### 8.1 Dynamic DLL Hydration via `loadCSCP()`
 
-Rather than bundling redundant full client implementations, `Inner-Entity` discovers and hydrates the official CSCP client exported into `storyCards` by `aid-modules` (or peer infrastructure modules):
+Rather than bundling redundant full client implementations, `Inner-Entity` discovers and hydrates the official CSCP client exported into `storyCards` by `aid-modules`:
 
-1. **Carrier Card Scan:** `loadCSCP()` searches `storyCards` for cards with delimiter `\u200D\uFE00\u200D` ... `\u200D\uFE0F\u200D` (preferring dedicated carrier `Configure \nSystem Modules`).
+1. **Carrier Card Scan:** `loadCSCP()` searches `storyCards` for cards with delimiter `\u200D\uFE00\u200D` ... `\u200D\uFE0F\u200D` (preferring dedicated `SysConfig` carrier `System Modules [ON]`).
 2. **16 Variation Selector Unpacking:** Decodes nibbles encoded in `\uFE00` through `\uFE0F` back into JavaScript source code.
 3. **Indirect Eval Execution:** Executes via `(0, eval)(code)` to safely evaluate into `globalThis.AID_CSCP` in QuickJS / `<isolated-vm>` contexts.
 
-### 8.2 Inner-Entity Capability Registration
+### 8.2 Inner-Entity Capability & Card Registration
 
-`Inner-Entity` announces to CSCP both at startup (`init`) and at the head of every lifecycle hook (`InnerEntity(hook)`):
+`Inner-Entity` announces to CSCP during hook execution, including its `cardRegistry` metadata for automatic `[Disabled]` badge reconciliation if its slot is toggled OFF in Script Manager:
 
 ```javascript
 const res = cscp.announce({
     name: "inner-entity",
-    displayName: isBundled ? `Inner-Entity [${flavor}]` : "Inner-Entity [minds-only]",
-    version: "2.8.0",
-    buildType: isBundled ? "all-in-one" : "modular",
-    provides: isBundled ? ["inner-entity", "entity-cards"] : ["inner-entity"],
+    displayName: "Inner-Entity [minds]",
+    version: "3.0.0",
+    buildType: "modular",
+    provides: ["inner-entity"],
     prefix: "/ie",
     aliases: ["/is"],
-    commands: isBundled ? ["/ie", "/is", "/ec", "/ac"] : ["/ie", "/is"],
+    commands: ["/ie", "/is"],
     description: "Character mind simulation, monologues, and personality tracking",
-    helpSummary: "NPC mind simulation, internal monologues, and cognitive state"
+    helpSummary: "NPC mind simulation, internal monologues, and cognitive state",
+    cardRegistry: [/* SysConfig basePrefix: "Inner Entity", mode: ... */]
 }, { phase: hookPhase, slotUid: myUid });
 ```
 
-### 8.3 Automated Capability Yielding
+### 8.3 Turn Arbitration & Automated Capability Yielding
 
-- **Standalone Minds-Only:** Declares `provides: ["inner-entity"]`. Never collides with upstream or downstream card engines (`Entity-Cards`), ensuring guaranteed 0-collision coexistence.
-- **Flagship All-in-One:** Declares `provides: ["inner-entity", "entity-cards"]`.
-  - When running as sole card engine: Claims ownership of both capabilities.
-  - When standalone `Entity-Cards` runs in an upstream slot: `res.yielded` contains `"entity-cards"`. `Inner-Entity` sets `_AID_DOUBLE_ENGINE_DETECTED = true`, bypasses its bundled card engine (`getAutoCards()._isBypassed = true`), but keeps **100% active character mind simulation**.
-  - When running upstream of standalone `Entity-Cards`: Standalone `Entity-Cards` detects that `inner-entity` already owns `"entity-cards"` and yields cleanly.
-- **Unified `/help` Directory:** Upstream routers (such as `aid-getopt`) automatically aggregate `/ie`, `/is`, `/ec`, and `/aid-modules` into a single, cohesive command directory for the player.
+- **Duplicate Minds Protection:** `Inner-Entity` declares `provides: ["inner-entity"]`. If two Minds slots are active, whichever announces first claims ownership and the secondary yields cleanly via `res.yielded`.
+- **Turn Arbitration (`claimCommand` / `claimTask`):** `/ie` commands claim `cscp.claimCommand("/ie")` in `onInput`, and active reflection scheduling claims `cscp.claimTask("npc-thought", { priority: 10 })` in `onModelContext`.
+- **Self-Contained CLI Parsing:** `aid-getopt` (`v1.2.0`) is bundled directly inside `Inner-Entity` — no external router or `AID-Getopt` Script Manager slot is needed, and no bare `/help` squatting occurs.
 
 ### 8.4 Cross-Slot Task Synchronization & Thought Suppression
 
 During active card generation or memory compression (whether single-turn or multi-turn continuation):
-1. **Thought Task Suppression:** `Entity-Cards` clears the trigger keys and entry of `Inner-Entity`'s thought task card (`🧠 Inner Entity Task — do not edit`) to ensure that NPC thoughts are not requested from the model while an entity is being generated.
-2. **Event Stamping (`[AC_EVENT_ACTIVE]`):** `Entity-Cards` stamps `[AC_EVENT_ACTIVE]` into shared `storyCards` (on `🗂️ Auto-Cards Task — do not edit`).
-3. **VM Coordination:** When `Inner-Entity` runs its `onModelContext` and `onOutput` hooks in its own isolated VM, `isExternalACEventActive()` inspects `storyCards` for the active event stamp and suppresses NPC thought generation and output replacements for that turn.
-4. **Clean Narration Continuity:** Character monologue and narrative story prose are cleanly prevented from bleeding into `Continue` clicks during multi-turn YAML construction until the card reaches 100% completion.
+1. **CSCP Lock + Fallback Suppression:** `Entity-Cards` claims `cscp.claimTask("card-generation", { priority: 20 })` (or `10` for spontaneous triggers) and clears/masks transient thought tasks while compiling an entity card.
+2. **Event Stamping (`[AC_EVENT_ACTIVE]`):** For 2-slot mode without `AID-Modules`, `Entity-Cards` stamps `[AC_EVENT_ACTIVE]` on `Auto-Cards Task — do not edit` (`SysTask`).
+3. **VM Coordination:** When `Inner-Entity` runs `onModelContext` or `onOutput`, it checks `cscp.isForeignCommand(myUid)`, `cscp.isForeignTask(myUid)`, `isExternalACEventActive()`, and upstream `stop === true` so background NPC monologues never bleed into a `Continue` card generation click.
 

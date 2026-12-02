@@ -1,24 +1,22 @@
 # Modular Ecosystem Execution Flow & Lifecycle Guide 🔄
 
-This document details the turn lifecycle, state transitions, and execution waterfall across the 4-slot modular architecture in AI Dungeon:
+This document details the turn lifecycle, state transitions, and execution waterfall across the **3-Slot Pure Modular CSCP v1.2** architecture in AI Dungeon:
 
-```
-Slot 0: AID-Modules (jHwEbn7_bYGC)
+```text
+Slot 1: AID-Modules   (jHwEbn7_bYGC, v1.2.0 — CSCP Bus & Slot Reconciler)
   ↓
-Slot 1: AID-Getopt (Ka2D5sBoDFnn)
+Slot 2: Entity-Cards  (05_w3s9zrrvt, v3.0.0 — NER/Classic Cards + Built-in aid-getopt)
   ↓
-Slot 2: Entity-Cards (05_w3s9zrrvt)
-  ↓
-Slot 3: Inner-Entity (bL_qS9DsI5wI)
+Slot 3: Inner-Entity  (bL_qS9DsI5wI, v3.0.0 — Pure Minds + Built-in aid-getopt)
 ```
 
-By breaking each execution phase into its own dedicated diagram, the decision branches, edge conditionals, and cross-slot handoffs can be clearly traced.
+> Each Script Manager slot runs in its own **isolated QuickJS VM** per hook (`onInput`, `onModelContext`, `onOutput`). Slots 2 & 3 can sit in either order, and both work standalone in 1-slot Solo mode with `aid-getopt` `v1.2.0` built in—no `AID-Getopt` slot is needed.
 
 ---
 
 ## 1. High-Level Turn Lifecycle
 
-AI Dungeon executes scripts in four sequential phases per turn:
+AI Dungeon executes scripts sequentially across slots in four phases per turn:
 
 ```mermaid
 stateDiagram-v2
@@ -26,17 +24,18 @@ stateDiagram-v2
 
     state "Phase 1: Input Hook" as InputPhase {
         Idle --> InputRouting : Player Action (Do / Say / Story / Author)
-        InputRouting --> CommandTrapped : [Slash command matched]
+        InputRouting --> CommandHandled : [Slash command matched & CSCP claimCommand()]
         InputRouting --> StoryInputAccepted : [Standard story prose]
     }
 
     state "Phase 2: Context Hook" as ContextPhase {
-        StoryInputAccepted --> ContextAssembly : Build model context
-        ContextAssembly --> EntityTaskPrimed : [Entity detected & cooldown met]
-        ContextAssembly --> ThoughtTaskPrimed : [NPC trigger >= threshold]
+        CommandHandled --> PromptReady : [Short-circuit via stop/message if applicable]
+        StoryInputAccepted --> CheckLocks : Inspect CSCP Turn Arbitration (claimTask)
+        CheckLocks --> EntityTaskPrimed : [EC claims card-generation]
+        CheckLocks --> ThoughtTaskPrimed : [IE claims npc-thought, no foreign lock]
         EntityTaskPrimed --> PromptReady
         ThoughtTaskPrimed --> PromptReady
-        ContextAssembly --> PromptReady : [No tasks active]
+        CheckLocks --> PromptReady : [No tasks active]
     }
 
     state "Phase 3: Model Inference" as InferencePhase {
@@ -45,162 +44,51 @@ stateDiagram-v2
     }
 
     state "Phase 4: Output Hook" as OutputPhase {
-        RawOutputReceived --> LoreCardParsing : Extract YAML lore cards
-        LoreCardParsing --> BrainCardParsing : Extract NPC internal monologues
+        RawOutputReceived --> LoreCardParsing : [EC processes YAML/AC if active & unlocked]
+        LoreCardParsing --> BrainCardParsing : [IE processes NPC thought if unlocked]
         BrainCardParsing --> StoryRendered : Narration & badges prepared
     }
 
-    CommandTrapped --> CommandDelivered : [Skip inference to save tokens]
     StoryRendered --> Idle : Output displayed to player
-    CommandDelivered --> Idle : Diagnostics / manual displayed
 ```
 
 ---
 
-## 2. Phase 1: Input Hook & Slash Command Routing
+## 2. Phase 1: Input Hook & Bundled Getopt Routing
 
-In Phase 1, each slot inspects the raw player input. If an input matches a slash command, it is unwrapped (stripping 3rd-person character names and author tags), parsed, written to `state.message`, and flagged with `state._aid_system_command = true` so the AI model is not invoked.
+In Phase 1, each slot inspects the raw player input in its own VM:
+- **Slot 1 (`AID-Modules`):** Hydrates CSCP v1.2 into `System Modules [ON]` (`SysConfig`), runs `[Disabled]` slot reconciliation on Turn 1 / slot toggles, and handles `/aid-modules` commands (`cscp.claimCommand("/aid-modules")`).
+- **Slot 2 (`Entity-Cards`):** Uses bundled `aid-getopt` `v1.2.0` (`ungetopt`) to unwrap 3rd-person quotes (`> You say, "/ec -vh"`) and parse `/ec` / `/ac` commands (`cscp.claimCommand("/ec")`). Sets `state.message` and passes banner text downstream.
+- **Slot 3 (`Inner-Entity`):** Uses bundled `aid-getopt` `v1.2.0` to unwrap quotes and parse `/ie` / `/is` commands (`cscp.claimCommand("/ie")`), ignoring upstream `/ec` or `/aid-modules` banners safely.
 
-```mermaid
-flowchart TD
-    Start(["Player submits input (Do / Say / Story / Author Mode)"]) --> S0_Input["Slot 0: AID-Modules"]
-
-    %% SLOT 0
-    S0_Input --> CheckMod{"Input matches /aid-modules or /ams?"}
-    CheckMod -- "Yes" --> ExecMod["Read state._aid_modules manifest<br/>Format installed modules, versions & git commits<br/>Write table to state.message"]
-    ExecMod --> SetFlag["Set state._aid_system_command = true"]
-
-    CheckMod -- "No" --> S0_Sync["Sync manifest to state._aid_modules"]
-    S0_Sync --> S1_Input["Slot 1: AID-Getopt"]
-
-    %% SLOT 1
-    S1_Input --> CheckGetopt{"Input matches /aid-getopt or /aid-getopts?"}
-    CheckGetopt -- "Yes" --> ExecGetopt["unwrapCommandInput() strips 3rd person & author tags<br/>Parse sub-flags: --diag, --test, --version, --help<br/>Write manual or test results to state.message"]
-    ExecGetopt --> SetFlag
-
-    CheckGetopt -- "No" --> S1_Init["Initialize globalThis.AIDGetopt"]
-    S1_Init --> S2_Input["Slot 2: Entity-Cards (NER)"]
-
-    %% SLOT 2
-    S2_Input --> CheckEC{"Input matches /ec or /ac?"}
-    CheckEC -- "Yes" --> ExecEC["getoptLong parses flags: -P, -v, -i, -h, or title<br/>Execute card command or switch preset<br/>Write confirmation to state.message"]
-    ExecEC --> SetFlag
-
-    CheckEC -- "No" --> S2_Init["Expose globalThis.AutoCards & globalThis.EntityCards"]
-    S2_Init --> S3_Input["Slot 3: Inner-Entity (Minds)"]
-
-    %% SLOT 3
-    S3_Input --> CheckIE{"Input matches /ie or /is?"}
-    CheckIE -- "Yes" --> ExecIE["AIDGetopt unwraps 3rd person & author tags<br/>Parse flags: -s, -i, -c, -v, -h<br/>Verify hasAutoCards() is true from Slot 2<br/>Write cognition diagnostics to state.message"]
-    ExecIE --> SetFlag
-
-    CheckIE -- "No" --> S3_Normal["Normalize whitespace & punctuation"]
-    
-    %% EXIT
-    SetFlag --> ShortCircuit["Trap Turn: Suppress Model Inference<br/>(Zero token waste)"]
-    S3_Normal --> NextPhase["Proceed to Phase 2 (Context Hook)"]
-```
+*(No script claims bare `/help`, avoiding collisions with third-party scenario commands.)*
 
 ---
 
-## 3. Phase 2: Context Hook & Task Injection
+## 3. Phase 2: Context Hook & CSCP v1.2 Turn Arbitration
 
-When normal story input is received, Phase 2 builds the context window sent to the AI story model. Slots 2 and 3 scan the narrative text to determine whether an entity card or an NPC thought should be generated.
-
-```mermaid
-flowchart TD
-    StartContext["Enter Context Hook Waterfall"] --> S0_S1["Slots 0 & 1: Passthrough"]
-    S0_S1 --> S2_Context["Slot 2: Entity-Cards (NER)"]
-
-    %% SLOT 2
-    S2_Context --> CheckECCooldown{"Turns since last card >= cooldown (e.g. 28)<br/>AND new entity recognized in recent story?"}
-    CheckECCooldown -- "Yes" --> EC_Inject["Prime YAML entity generation task (%@GEN@%)<br/>Select schema template (Standard / Lite / Authoring)<br/>Append schema lead-in to context prompt"]
-    CheckECCooldown -- "No" --> EC_Pass["Pass story context unchanged"]
-
-    EC_Inject --> S3_Context["Slot 3: Inner-Entity (Minds)"]
-    EC_Pass --> S3_Context
-
-    %% SLOT 3
-    S3_Context --> CheckMindTrigger{"NPC trigger score >= threshold?<br/>(Narration mentions weighted 3:1 over dialogue)"}
-    
-    CheckMindTrigger -- "Yes" --> CheckSlot2Link{"hasAutoCards() is true?<br/>(Slot 2 loaded upstream)"}
-    
-    CheckSlot2Link -- "Yes: Slot 2 present" --> CallSlot2["Call Slot 2 getAutoCards()('context', text, stop)<br/>Notify Card Engine of active character reflection"]
-    CheckSlot2Link -- "No: Standalone" --> SimStandalone["Run cognitive loop independently"]
-    
-    CallSlot2 --> IE_InjectThought["Format NPC thought prompt / task card<br/>Inject personality, goals & private secrets<br/>Request internal monologue from model"]
-    SimStandalone --> IE_InjectThought
-
-    CheckMindTrigger -- "No" --> IE_Pass["Preserve story context unchanged"]
-
-    IE_InjectThought --> ContextReady(["Context Ready for Inference"])
-    IE_Pass --> ContextReady
-```
+When normal story input enters `onModelContext(text, stop)`:
+1. If an upstream third-party script already set `stop === true`, downstream slots respect `stop` and defer background generation.
+2. **Entity-Cards** scans for pending card continuations/manual `/ec` requests (priority `20`) or cooldown `0` candidates (priority `10` in `auto` mode; skipped in `manual` mode until `/ec --next`). It claims the turn lock with `cscp.claimTask("card-generation", { slotUid, moduleName: "entity-cards", priority })`.
+3. **Inner-Entity** checks `cscp.isForeignCommand(myUid)` and `cscp.isForeignTask(myUid)` (plus fallback `[AC_EVENT_ACTIVE]` / task-card checks when `AID-Modules` isn't loaded). If another slot holds the turn lock, Inner-Entity suppresses NPC thought generation for that turn cleanly so background monologues never corrupt a card workpiece.
+4. Otherwise, Inner-Entity scores NPC mentions (`3:1` narration-to-dialogue weight), claims `cscp.claimTask("npc-thought", { priority: 10 })`, and primes its `SysTask` card (`Inner Entity Task — do not edit`) when Optimized Context prompt caching is active.
 
 ---
 
-## 4. Phase 3: Model Inference & Sandboxing
+## 4. Phase 4: Output Hook & `SysConfig`/`SysTask` Persistence
 
-Phase 3 handles the handoff between scripted system commands and AI model generation:
-
-```mermaid
-flowchart TD
-    ContextReady["Context / Command Output Ready"] --> CheckSysFlag{"state._aid_system_command === true?"}
-
-    CheckSysFlag -- "Yes: Command Active" --> SuppressModel["Bypass Model Generation<br/>• Model inference is halted<br/>• LLM context tokens are preserved<br/>• Zero AI generation quota consumed"]
-    SuppressModel --> DeliverCommand["Extract response from state.message"]
-
-    CheckSysFlag -- "No: Normal Turn" --> SendToModel["Send assembled context to story model<br/>(DeepSeek / Gemma / Wayfarer / Muse)"]
-    SendToModel --> ModelInference["Model generates continuation, YAML entity card, or NPC thought"]
-
-    DeliverCommand --> OutputPhase(["Enter Phase 4 (Output Hook)"])
-    ModelInference --> OutputPhase
-```
+In `onOutput(text)`:
+- If another slot claimed the command or task lock on the current `turnKey` (`cscp.isForeignCommand` / `cscp.isForeignTask`), or if an upstream slash-command banner is present, the yielded slot returns `text` untouched.
+- Otherwise, `Entity-Cards` extracts generated YAML (`Person`, `Location`, `Organization`, `Thing`, `Event`) and updates Story Cards, while `Inner-Entity` parses generated NPC reflections into Brain cards and formats `🎭` thought badges.
+- Any `SysConfig` card accidentally deleted mid-adventure is automatically respawned on the next turn from saved state (including templates/triggers and Inner-Entity's configured NPC list).
 
 ---
 
-## 5. Phase 4: Output Hook & Card Persistence
+## 5. Cross-Slot Shared Surfaces (Isolated VMs)
 
-In Phase 4, the model's raw completion is intercepted. If an entity card or character thought was generated, it is parsed, stored in the player's Story Cards list, and cleaned from the story text.
-
-```mermaid
-flowchart TD
-    StartOutput["Enter Output Hook Waterfall"] --> S0_S1["Slots 0 & 1: Output Passthrough"]
-    S0_S1 --> S2_Output["Slot 2: Entity-Cards (NER)"]
-
-    %% SLOT 2
-    S2_Output --> CheckECGen{"Was an entity card generated this turn?<br/>(Contains %@GEN@% or YAML sentinel)"}
-    CheckECGen -- "Yes" --> ParseYAML["Extract YAML entity payload<br/>Create or update Story Card (Person, Place, Org, etc.)<br/>Strip task delimiters and sentinels from story narration"]
-    CheckECGen -- "No" --> EC_OutPass["Pass story text unchanged"]
-
-    ParseYAML --> S3_Output["Slot 3: Inner-Entity (Minds)"]
-    EC_OutPass --> S3_Output
-
-    %% SLOT 3
-    S3_Output --> CheckIEGen{"Was an NPC thought simulated this turn?<br/>(Contains internal monologue delimiters)"}
-    CheckIEGen -- "Yes" --> ParseBrain["Extract internal monologue & goal adjustments<br/>Update NPC brain story card notes<br/>Append reflection badge (🎭) to story text"]
-    CheckIEGen -- "No" --> IE_OutPass["Format story spacing (prespace continue/story)"]
-
-    ParseBrain --> CheckSysOut{"state._aid_system_command === true?"}
-    IE_OutPass --> CheckSysOut
-
-    %% DELIVER
-    CheckSysOut -- "Yes" --> ShowCmd["Display formatted command menu / diagnostics to player"]
-    CheckSysOut -- "No" --> ShowStory["Display updated story narration & reflection badges to player"]
-
-    ShowCmd --> EndTurn(["Turn Complete"])
-    ShowStory --> EndTurn
-```
-
----
-
-## 6. Summary of Cross-Slot State & Globals
-
-| Variable | Scope | Set By | Read By | Purpose |
-| :--- | :---: | :---: | :---: | :--- |
-| **`state._aid_modules`** | Persistent (`state`) | Slots 0, 1, 2, 3 | Slot 0 (`aid-modules`) | Cross-turn module discovery registry, tracking names, versions, and git commits. |
-| **`state._aid_system_command`** | Turn-only (`state`) | Any matching slot | Phase 3 Sandbox & Phase 4 | Signals that a slash command was processed, halting LLM generation to save tokens. |
-| **`state.message`** | Turn-only (`state`) | Any matching slot | Player UI | In-game notification banner used to display manuals and diagnostics. |
-| **`globalThis.AIDGetopt`** | Turn-only (`globalThis`) | Slot 1 (`aid-getopt`) | Slots 2 & 3 | Standard POSIX/GNU flag parser and `unwrapCommandInput()` helper. |
-| **`globalThis.AutoCards`** | Turn-only (`globalThis`) | Slot 2 (`Entity-Cards`) | Slot 3 (`Inner-Entity`) | Exposes the card engine API so Slot 3 can trigger entity generation via `getAutoCards()`. |
-| **`hasAutoCards()`** | Function | Slot 3 (`Inner-Entity`) | Slot 3 (`Inner-Entity`) | Dynamic check (`typeof globalThis.AutoCards === "function"`) verifying Slot 2 is present. |
+| Surface / Channel | Scope | Managed By | Purpose |
+| :--- | :---: | :--- | :--- |
+| **`System Modules [ON]` (`SysConfig`)** | Persistent (`storyCards`) | Slot 1 (`aid-modules`) | Hosts CSCP v1.2 DLL frame + shared slot registry, turn locks, and `[Disabled]` reconciler state. |
+| **CSCP Turn Arbitration (`packet.cmd` / `packet.task`)** | Turn-scoped (`turnKey`) | CSCP v1.2 clients | Prevents concurrent VMs from fighting over `/commands`, card generation, or NPC thoughts on the same turn. |
+| **`storyCards` (`SysConfig` & `SysTask`)** | Persistent (`storyCards`) | Slots 1, 2, 3 | Keeps settings (`[ON]`/`[OFF]`/`[Disabled]`) and transient prompt-cache tasks clean and isolated from lore tabs. |
+| **`text` & `stop` Waterfall** | Per-hook (`input`/`context`/`output`) | AI Dungeon Host | Passes command banners and upstream `stop` signals sequentially across isolated VMs. |

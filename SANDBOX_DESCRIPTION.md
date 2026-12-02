@@ -21,10 +21,10 @@ Inner Entity unifies two powerful AI Dungeon systems into a single seamless expe
 ## How to Play in This Sandbox
 
 ### 1. Give an NPC a Mind
-Open the **"Configure Inner Entity"** story card notes. At the bottom, add the first name of any character in your story (e.g. `Molly` or `Joe`). Whenever they are mentioned in narration or dialogue, they will begin forming their own private mental reflections!
+Open the **`"Inner Entity [ON]"`** story card (in the `SysConfig` category). At the bottom of Notes, add the first name of any character in your story (e.g. `Molly` or `Joe`). Whenever they are mentioned in narration or dialogue, they will begin forming their own private mental reflections! *(Even if deleted mid-adventure, it auto-respawns with your NPC list intact.)*
 
-### 2. Generate Structured Lore Cards
-Type an `/ec` command into the input bar for any person, place, or faction:
+### 2. Stack With Entity Cards & AID-Modules (No `AID-Getopt` Slot Needed)
+In **v3.0.0**, Inner Entity is **Pure Modular** — load **AID-Modules** (`Slot 1`), **Entity Cards** (`Slot 2`), and **Inner Entity** (`Slot 3`) in Script Manager (`aid-getopt` is built into EC and IE directly) to type `/ec` commands alongside NPC minds:
 * `/ec Molly Millions -p` *(or `/ec -p Molly Millions`)*
 * `/ec Neo-Tokyo -loc`
 * `/ec -org Arasaka Corporation`
@@ -37,12 +37,13 @@ Interact naturally in Do, Say, or Story mode. NPCs will remember past interactio
 
 ## Testing Different Modes in This Sandbox
 
-You don't need separate scenarios to test individual features! You can isolate any mode directly using the in-game configuration cards:
+You can toggle or test individual subsystems directly from **Script Manager** or `SysConfig` story cards (`Auto-Cards [OFF|ON]`, `Inner Entity [ON|OFF]`, `System Modules [ON]`):
 
-* **Full Inner Entity (Default):** NPC brains and Entity Cards active together.
-* **Minds Only:** In the *Configure Inner Entity* card, set `> Install Entity Cards / Auto-Cards: false`.
-* **Entity Cards Only:** In the *Configure Inner Entity* card, set `> Is Inner Self enabled by default: false` (or leave the character list empty).
-* **Classic Auto-Cards:** In the *Configure Auto-Cards* card, set `> Operating Mode: Classic Auto-Cards` for LewdLeah's classic prose lore.
+* **Full Modular Stack (Default):** `AID-Modules` (`Slot 1`) + `Entity Cards` + `Inner Entity`. NPC brains and Entity Cards coordinate cleanly via CSCP v1.2.
+* **Minds Only:** Toggle `Entity Cards` OFF in Script Manager (or run `Inner Entity` Solo). `AID-Modules` flips `Auto-Cards` / `Entity Cards` badges to `[Disabled]` while preserving settings.
+* **Entity Cards Only:** In the `Inner Entity [ON]` card, set `> Is Inner Self enabled by default: false` (or toggle `Inner Entity` OFF in Script Manager).
+* **Classic Auto-Cards:** In `Auto-Cards [OFF|ON]`, switch `> Operating Mode: Classic Auto-Cards` (or run `/ec -m classic`).
+* **Manual Lore Trigger:** Run `/ec --manual` to pause automatic card creation while scoring candidates for `/ec --scan` and `/ec --next`.
 
 ---
 

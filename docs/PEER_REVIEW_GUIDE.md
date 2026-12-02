@@ -1,5 +1,7 @@
 # Inner Entity & Entity Cards: Architecture & Peer Review Guide
 
+> **Historical Note (Pre-v3.0.0):** This peer-review brief documents the v2.8 transition when `Entity-Cards` was still bundled inside `Inner-Entity` via submodule (`dist/inner-entity.js` / `inner-self-classic.js` / `inner-self-minds-only.js`). As of **v3.0.0**, `Inner-Entity` uses a **Pure Modular** single Minds build ([`src/library.js`](../src/library.js)) paired natively with standalone `Entity-Cards` (`v3.0.0`) and `AID-Modules` (`v1.2.0`) via Script Manager (with `aid-getopt` bundled directly inside EC and IE — no separate `AID-Getopt` slot required).
+
 **To:** LewdLeah  
 **From:** Randy Viosca ([@Random_Variable on AI Dungeon](https://play.aidungeon.com/profile/Random_Variable))  
 **Topic:** Architectural modularization, Named Entity Recognition (NER), and prompt cache optimization in Inner Self  
