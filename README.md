@@ -119,11 +119,16 @@ When your adventure begins, Inner Entity creates:
 *(For automated story card generation alongside Inner Entity, pair with standalone **Entity-Cards** and **AID-Modules** in AI Dungeon's Script Manager.)*
 
 ### Slash Commands (`/ie` or `/is`)
+- `/ie -a "<name>" [-t]`, `/ie --add "<name>" [--think]`: Add an NPC to Inner Entity (requires an existing Story Card for that character). With `-t` / `--think`, also initializes their Brain card immediately and cues thought formation on the next turn.
+- `/ie -t "<name>"`, `/ie --think "<name>"`: Cue immediate thought formation for an already-configured NPC on the next turn (bypassing mention lookback and chance roll).
+- `/ie --cancel`, `/ie --abort`: Cancel a queued `--think` request before the next turn.
 - `/ie -s`, `/ie --status`, `/ie --list`: Display all simulated character minds, recent thoughts, and cognitive state.
 - `/ie -i`, `/ie --info`, `/ie --diag`: Output complete cognitive engine diagnostics (active NPCs, thought chance, trigger lookback distance, visual indicator, prompt caching tier, Entity-Cards link status).
 - `/ie -c`, `/ie --characters`: List configured scenario NPCs registered to develop minds.
 - `/ie -v`, `/ie --version`: Display script build version (`Ver.3_0_0-IE [minds]`) and git commit hash.
 - `/ie -h`, `/ie --help`: Display the in-game command help listing.
+
+*(Prior `/ie` / `/is` commands and `/IE ->` responses are automatically scrubbed from `Recent Story:` in `context` so the story LLM never reacts to them.)*
 
 ---
 

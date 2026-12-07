@@ -27,6 +27,9 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 ---
 
 ### In-Game Commands
+* `/ie -a "<name>" [-t]`, `--add "<name>" [--think]` — Adds an NPC to Inner Entity (requires an existing Story Card); `-t`/`--think` initializes their Brain card and cues a thought on the next turn.
+* `/ie -t "<name>"`, `--think "<name>"` — Cues immediate thought formation for a configured NPC on the next turn.
+* `/ie --cancel`, `--abort` — Cancels a queued `--think` request.
 * `/ie -s`, `--status`, `--list` — Lists active simulated character minds and current reflections.
 * `/ie -c`, `--characters` — Lists configured scenario NPCs.
 * `/ie -i`, `--info`, `--diag` — Displays cognitive engine diagnostics and cache status.
