@@ -73,3 +73,21 @@ Major updates are now live across **AID-Modules (`v1.2.0`)**, **Entity Cards (`v
 • https://github.com/viosca/Entity-Cards
 • https://github.com/viosca/Inner-Entity
 ```
+
+---
+
+## Part 4: Latest Release Update (`/ie --add`, `--think`, `--cancel`)
+
+```markdown
+🎭 **Inner Entity (`Ver.3_0_0-IE [minds]`) — Quick-Add & Thought Queuing Update**
+
+A new update is live on AI Dungeon and GitHub!
+
+### 🌟 What's New:
+• **Register NPCs In-Game (`/ie -a`, `--add`):** Run `/ie -a "Charlie"` (or `/is`) to add an existing Story Card character straight to `Inner Entity [ON]` without editing the config card manually (requires an existing Story Card for that character).
+• **Cue Immediate Thinking (`-t`, `--think`):** Run `/ie -a "Charlie" --think` or `/ie --think "Charlie"` to initialize their `Brain` card right away and queue a forced thought on the very next turn (bypassing mention lookback and chance rolls).
+• **Cancel Queued Thoughts (`--cancel`, `--abort`):** Run `/ie --cancel` (or `--abort`) if you change your mind before the next turn.
+• **Clean Story Context & `stop` Fix:** Fixed `stop is not defined` on `/ie` command turns in `context`, and `/ie` commands/outputs are now automatically scrubbed from `Recent Story:` so the story LLM never reacts to them.
+
+🔗 **GitHub:** https://github.com/viosca/Inner-Entity
+```
