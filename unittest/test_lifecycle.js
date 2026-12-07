@@ -322,6 +322,146 @@ console.log(`==================================================================`
     console.log("   ✔ MainSettings.InnerEntity / InnerSelf evaluated and reflected in SysConfig card");
 }
 
+// ----------------------------------------------------------------------------
+// SUITE 3: /ie -a/--add, -t/--think, and --cancel/--abort Commands
+// ----------------------------------------------------------------------------
+console.log(`\n==================================================================`);
+console.log(`  SUITE 3: /ie --add, --think, and --cancel`);
+console.log(`==================================================================`);
+{
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+
+    // Initialize SysConfig with 0% thought chance so only forced --think triggers
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 0
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            for (const item of scripts) {
+                if (typeof item === "string" && MainSettings.hasOwnProperty(item)) {
+                    this.#config = MainSettings[item];
+                    break;
+                }
+            }
+        }
+        merge(target) {
+            if (this.#config) Object.assign(target, this.#config);
+        }
+    };
+    `, ctx);
+
+    const runCmd = (cmd) => {
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+
+    // 1. --add gated on existing Story Card
+    let out = runCmd('/ie -a "Charlie"');
+    if (!out.includes('/IE add -> No Story Card found for "Charlie"')) {
+        throw new Error(`Expected missing Story Card refusal, got: ${out}`);
+    }
+
+    // 2. Missing arg / flag-swallowing guard
+    out = runCmd("/ie -a");
+    if (!out.includes("Missing character name")) throw new Error(`Expected missing name error for '/ie -a', got: ${out}`);
+    out = runCmd("/ie -a --think");
+    if (!out.includes("Missing character name")) throw new Error(`Expected missing name error for '/ie -a --think', got: ${out}`);
+
+    // 3. Add Charlie when Story Card exists (lazy Brain card)
+    s.storyCards.push({
+        type: "Person",
+        title: "Charlie",
+        keys: "charlie",
+        entry: "A streetwise bard in Valdor.",
+        description: ""
+    });
+    out = runCmd('/ie --add "Charlie"');
+    if (!out.includes('/IE add -> Added "Charlie" to Inner Entity.')) {
+        throw new Error(`Expected Charlie added, got: ${out}`);
+    }
+    const charlieBrainBefore = s.storyCards.find(c => String(c.type).toLowerCase() === "brain");
+    if (charlieBrainBefore) throw new Error("Expected lazy Brain card (none yet) for --add without --think");
+
+    // 4. Case-insensitive --add "charlie" --think reuses canonical "Charlie" and initializes Brain card
+    out = runCmd('/ie --add "charlie" --think');
+    if (!out.includes('"Charlie" is already in Inner Entity') || !out.includes("Thought queued for next turn")) {
+        throw new Error(`Expected canonical Charlie + queued thought, got: ${out}`);
+    }
+    const brainCards = s.storyCards.filter(c => String(c.type).toLowerCase() === "brain");
+    if (brainCards.length !== 1) throw new Error(`Expected exactly 1 Brain card, got ${brainCards.length}`);
+    if (s.state.InnerSelf.forceAgent !== "Charlie") {
+        throw new Error(`Expected IS.forceAgent === 'Charlie', got '${s.state.InnerSelf.forceAgent}'`);
+    }
+
+    // 5. --cancel and --abort
+    out = runCmd("/ie --cancel");
+    if (!out.includes('Cancelled queued thought for "Charlie"')) {
+        throw new Error(`Expected cancel confirmation, got: ${out}`);
+    }
+    if (s.state.InnerSelf.forceAgent !== "") throw new Error("Expected IS.forceAgent cleared after --cancel");
+    out = runCmd("/ie --abort");
+    if (!out.includes("No queued thought is pending")) {
+        throw new Error(`Expected idle abort message, got: ${out}`);
+    }
+
+    // 6. --think "Charlie" queues and fires on Turn T+1 even with 0% chance and no mention in history
+    out = runCmd('/ie --think "Charlie"');
+    if (!out.includes('/IE think -> Thought queued for "Charlie" on next turn.')) {
+        throw new Error(`Expected think queued, got: ${out}`);
+    }
+    // Simulate Turn T+1 context (history has NO mention of Charlie, chance is 0%, and Recent Story contains prior /ie command)
+    s.history.push({ text: "The tavern was quiet tonight.", type: "story" });
+    s.text = 'Recent Story:\nThe tavern was quiet tonight.\n> You /ie --think "Charlie".\n/IE think -> Thought queued for "Charlie" on next turn.';
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Charlie") {
+        throw new Error(`Expected Turn T+1 to activate 'Charlie', got '${s.state.InnerSelf.agent}'`);
+    }
+    if (s.state.InnerSelf.forceAgent !== "") {
+        throw new Error("Expected IS.forceAgent consumed after Turn T+1 context");
+    }
+    if (s.state.InnerSelf.triggers !== "forced:Charlie") {
+        throw new Error(`Expected IS.triggers === 'forced:Charlie', got '${s.state.InnerSelf.triggers}'`);
+    }
+    if (!s.text.includes("Charlie")) {
+        throw new Error("Expected Charlie thought prompt injected into context");
+    }
+    if (s.text.includes("/IE think ->") || s.text.includes('/ie --think "Charlie"')) {
+        throw new Error("Expected prior /ie command and /IE think output scrubbed from context");
+    }
+
+    // 7. --think for unknown character refuses
+    out = runCmd('/ie --think "Unknown"');
+    if (!out.includes('"Unknown" is not in Inner Entity')) {
+        throw new Error(`Expected refusal for unconfigured character, got: ${out}`);
+    }
+
+    // 8. [OFF] mode: --add works, --think refuses
+    s.storyCards.push({ type: "Person", title: "Alice", keys: "alice", entry: "An alchemist.", description: "" });
+    const ieCfg = s.storyCards.find(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || ""));
+    ieCfg.entry = ieCfg.entry.replace("> Enable Inner Self: true", "> Enable Inner Self: false");
+    out = runCmd('/ie -a "Alice"');
+    if (!out.includes('Added "Alice" to Inner Entity.')) {
+        throw new Error(`Expected --add to work when [OFF], got: ${out}`);
+    }
+    out = runCmd('/ie --think "Alice"');
+    if (!out.includes("currently OFF")) {
+        throw new Error(`Expected --think refusal when [OFF], got: ${out}`);
+    }
+    if (s.state.InnerSelf.forceAgent !== "") {
+        throw new Error("Expected IS.forceAgent to remain empty when [OFF]");
+    }
+    console.log("   ✔ /ie --add, --add --think, --think, --cancel/--abort, and [OFF] guards verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);
