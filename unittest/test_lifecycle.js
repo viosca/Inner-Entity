@@ -418,9 +418,9 @@ console.log(`==================================================================`
     if (!out.includes('/IE think -> Thought queued for "Charlie" on next turn.')) {
         throw new Error(`Expected think queued, got: ${out}`);
     }
-    // Simulate Turn T+1 context (history has NO mention of Charlie, chance is 0%, and Recent Story contains prior /ie command)
+    // Simulate Turn T+1 context (history has NO mention of Charlie, chance is 0%, and Recent Story contains prior /ie commands in Do and inline Story mode)
     s.history.push({ text: "The tavern was quiet tonight.", type: "story" });
-    s.text = 'Recent Story:\nThe tavern was quiet tonight.\n> You /ie --think "Charlie".\n/IE think -> Thought queued for "Charlie" on next turn.';
+    s.text = 'Recent Story:\nThe tavern was quiet tonight. /ie -v\n>>> /IE version -> Inner Entity Ver.3_0_0-IE [minds]\n> You /ie --think "Charlie".\n>>> /IE think -> Thought queued for "Charlie" on next turn.';
     s.InnerEntity("context");
     if (s.state.InnerSelf.agent !== "Charlie") {
         throw new Error(`Expected Turn T+1 to activate 'Charlie', got '${s.state.InnerSelf.agent}'`);
@@ -434,8 +434,8 @@ console.log(`==================================================================`
     if (!s.text.includes("Charlie")) {
         throw new Error("Expected Charlie thought prompt injected into context");
     }
-    if (s.text.includes("/IE think ->") || s.text.includes('/ie --think "Charlie"')) {
-        throw new Error("Expected prior /ie command and /IE think output scrubbed from context");
+    if (s.text.includes("/IE think ->") || s.text.includes("/IE version ->") || s.text.includes('/ie --think "Charlie"') || s.text.includes("/ie -v")) {
+        throw new Error("Expected prior /ie commands and >>> /IE outputs scrubbed from context");
     }
 
     // 7. --think for unknown character refuses

@@ -1376,7 +1376,8 @@ function InnerSelf(hook) {
         if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
             text = text
                 .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
-                .replace(/(?:^|\n)\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
+                .replace(/(?:^|\s)"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
+                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
@@ -2382,7 +2383,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
         delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
         delete state._aid_foreign_slash;
-        text = cmdOut ? `${cmdOut.trim()}\n` : "\n";
+        text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
         return;
     } else if (
         hadForeignSlash ||

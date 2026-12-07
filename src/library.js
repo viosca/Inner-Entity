@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-07 05:15:59 UTC
-//   Git Commit:       a780aae
+//   Build Generation: 2026-12-07 16:11:36 UTC
+//   Git Commit:       0e33e7f
 //   Submodules:       AID-Getopt: 171f4d9
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -39,10 +39,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-07 05:15:59 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-07 16:11:36 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "a780aae";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (a780aae)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "a780aae", buildTime: "2026-12-07 05:15:59 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "0e33e7f";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (0e33e7f)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "0e33e7f", buildTime: "2026-12-07 16:11:36 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -1385,7 +1385,8 @@ function InnerSelf(hook) {
         if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
             text = text
                 .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
-                .replace(/(?:^|\n)\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
+                .replace(/(?:^|\s)"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
+                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
@@ -2391,7 +2392,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
         delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
         delete state._aid_foreign_slash;
-        text = cmdOut ? `${cmdOut.trim()}\n` : "\n";
+        text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
         return;
     } else if (
         hadForeignSlash ||
