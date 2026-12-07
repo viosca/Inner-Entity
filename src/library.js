@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-02 07:08:31 UTC
-//   Git Commit:       ff95b2f
+//   Build Generation: 2026-12-07 05:15:59 UTC
+//   Git Commit:       a780aae
 //   Submodules:       AID-Getopt: 171f4d9
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -23,14 +23,26 @@
 
 // Your "Library" tab should look like this
 
+// Shared command help text used by both `/ie -h` and AID_MODULES registration
+const IE_HELP_TEXT =
+    "Inner Entity Commands:\n" +
+    "  /ie -a, --add <name> [-t]   Add NPC (requires Story Card); -t/--think cues thought\n" +
+    "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
+    "  /ie --cancel, --abort       Cancel a queued --think request\n" +
+    "  /ie -s, --status, --list    List active simulated character minds & thoughts\n" +
+    "  /ie -i, --info, --diag      Display cognitive engine diagnostics\n" +
+    "  /ie -c, --characters        List configured scenario NPCs\n" +
+    "  /ie -v, --version           Show script build version & git hash\n" +
+    "  /ie -h, --help              Show command help";
+
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-02 07:08:31 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-07 05:15:59 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "ff95b2f";
-try { const _helpText = "Inner Entity Commands:\n  /ie -s, --status, --list    List active simulated character minds & thoughts\n  /ie -i, --info, --diag      Display cognitive engine diagnostics\n  /ie -c, --characters        List configured scenario NPCs\n  /ie -v, --version           Show script build version & git hash\n  /ie -h, --help              Show command help"; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (ff95b2f)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "ff95b2f", buildTime: "2026-12-02 07:08:31 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "a780aae";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (a780aae)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "a780aae", buildTime: "2026-12-07 05:15:59 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -369,6 +381,8 @@ function InnerSelf(hook) {
         encoding: "",
         // Currently triggered agent name (empty string = none)
         agent: "",
+        // One-shot agent name queued by /ie --think (or --add --think) for next context turn
+        forceAgent: "",
         // Monotonically increasing thought label counter
         label: 0,
         // Hash of recent history to detect retry or erase + continue turns
@@ -568,6 +582,57 @@ function InnerSelf(hook) {
      * @property {string[]} agents - All agent names, ordered from highest to lowest trigger priority
      */
     /**
+     * Cleans up an agent name by removing commas and zero-width chars
+     * Also normalizes whitespace because players are messy ;P
+     * @param {string} agent - Raw agent name
+     * @returns {string} Cleaned agent name
+     */
+    const cleanAgent = (agent = "") => String(agent).replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
+    /**
+     * Finds an existing lore Story Card matching a character name (case-insensitive)
+     * Excludes Inner Entity config/task/brain cards and Auto-Cards/Entity-Cards config cards
+     * @param {string} name - Character name to match
+     * @returns {Object|null} Matching Story Card or null
+     */
+    const findLoreStoryCard = (name = "") => {
+        const cleanName = cleanAgent(name);
+        if (!cleanName || typeof storyCards === "undefined" || !Array.isArray(storyCards)) {
+            return null;
+        }
+        const lowerName = cleanName.toLowerCase();
+        for (const card of storyCards) {
+            if (!card) continue;
+            const cardType = String(card.type || "").trim();
+            const lowerType = cardType.toLowerCase();
+            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || lowerType === "brain") {
+                continue;
+            }
+            if (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:")) {
+                continue;
+            }
+            if (typeof card.keys === "string" && (card.keys.includes("\"agent\"") || card.keys.includes(u))) {
+                continue;
+            }
+            const rawTitle = String(card.title || "")
+                .replace(/^[^\u200B]*\u200B\s*/, "")
+                .trim();
+            if (/^(?:Configure\s+(?:Auto-Cards|Entity Cards)|Inner Entity\s*\[|Inner Self)/i.test(rawTitle)) {
+                continue;
+            }
+            if (rawTitle.toLowerCase() === lowerName) {
+                return card;
+            }
+            for (const field of [card.entry, card.description]) {
+                if (typeof field !== "string") continue;
+                const containerMatch = field.match(/^\{title:\s*([^}\n]+)\}/im);
+                if (containerMatch && cleanAgent(containerMatch[1]).toLowerCase() === lowerName) {
+                    return card;
+                }
+            }
+        }
+        return null;
+    };
+    /**
      * Config class - Manages the Inner Self configuration card
      * Handles building, finding, parsing, and validating all settings
      * @class
@@ -614,13 +679,6 @@ function InnerSelf(hook) {
          * @returns {string} Simplified string
          */
         const simplify = (s = "") => s.toLowerCase().replace(/[^a-z]+/g, "");
-        /**
-         * Cleans up an agent name by removing commas and zero-width chars
-         * Also normalizes whitespace because players are messy ;P
-         * @param {string} agent - Raw agent name
-         * @returns {string} Cleaned agent name
-         */
-        const cleanAgent = (agent = "") => agent.replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
         /**
          * Factory function that creates builder/setter pairs for config fields
          * Handles both boolean and integer settings with validation
@@ -974,8 +1032,20 @@ function InnerSelf(hook) {
             );
             cfg.setter?.(extractedVal, true);
         }));
-        // Merge all discovered agents: config, brain card metadata, and "@" pending
-        config.agents = [...new Set([...(config.agents ?? fallback.agents), ...agents, ...pending])];
+        // Merge all discovered agents: config, brain card metadata, and "@" pending (cleaned & case-deduped)
+        const cleanPending = [...pending].map(a => cleanAgent(a)).filter(Boolean);
+        const seenAgentsLower = new Set();
+        const mergedAgents = [];
+        for (const a of [...(config.agents ?? fallback.agents), ...agents, ...cleanPending]) {
+            const cleaned = cleanAgent(a);
+            if (!cleaned) continue;
+            const lower = cleaned.toLowerCase();
+            if (!seenAgentsLower.has(lower)) {
+                seenAgentsLower.add(lower);
+                mergedAgents.push(cleaned);
+            }
+        }
+        config.agents = mergedAgents;
         // Update the card with the canonical SysConfig format so it sticks after the hook ends
         config.card.type = SYS_CONFIG_TYPE;
         config.card.title = config.allow ? "Inner Entity [ON]" : "Inner Entity [OFF]";
@@ -1309,6 +1379,16 @@ function InnerSelf(hook) {
                     + "Inactive. Only used while AI Dungeon's Optimized Context setting is on. Safe to delete.";
             } catch (error) { /* bookkeeping must never break the turn */ }
         }
+        // Ensure stop variable exists before any early return (the AID script sandbox is silly)
+        globalThis.stop ??= false;
+        // Scrub prior /ie & /is command turns and /IE -> output blocks from context so the story LLM never responds to them
+        if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
+            text = text
+                .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
+                .replace(/(?:^|\n)\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim();
+        }
         // If an Inner Entity slash command was processed on input, bypass mind injection for this turn
         // Note: Do NOT set stop = true, as AI Dungeon's runner marks stopped action requests as failed.
         // Instead, the output hook will cleanly intercept and deliver state.InnerEntity.commandOutput.
@@ -1318,8 +1398,6 @@ function InnerSelf(hook) {
         }
         // Calculate the player's context limit with a small buffer
         const limit = Math.max((Math.min(text.length, info.maxChars) - 10), 4500);
-        // Ensure stop variable exists (the AID script sandbox is silly)
-        globalThis.stop ??= false;
         // Reset agent trigger for this turn
         IS.agent = "";
         /** @type {config} */
@@ -1353,6 +1431,7 @@ function InnerSelf(hook) {
         }
         if (!config.allow) {
             // Early exit if Inner Self is disabled
+            IS.forceAgent = "";
             deactivateThoughtCard();
             IS.encoding = "";
             text ||= " ";
@@ -1371,6 +1450,7 @@ function InnerSelf(hook) {
         };
         if (config.agents.length === 0) {
             // No agents are configured
+            IS.forceAgent = "";
             deactivateThoughtCard();
             deindicateAll();
             unzero();
@@ -1430,6 +1510,18 @@ function InnerSelf(hook) {
         // Do it all without using ANY RegEx because I'm extra like that :3
         // (this block is blazingly fast)
         const possibilities = [];
+        let forcedAgent = "";
+        if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
+            const lowerForce = cleanAgent(IS.forceAgent).toLowerCase();
+            const canonical = config.agents.find(a => cleanAgent(a).toLowerCase() === lowerForce);
+            if (canonical) {
+                forcedAgent = canonical;
+                possibilities.push(canonical);
+                IS.triggers = `forced:${canonical}`;
+            } else {
+                IS.forceAgent = "";
+            }
+        }
         for (
             let [i, remaining] = [history.length - 1, config.distance];
             ((0 < remaining) && (-1 < i) && (possibilities.length === 0));
@@ -1748,7 +1840,7 @@ function InnerSelf(hook) {
             `\n\n# ${ownership(agent.name)} brain and inner self: [\n${joined}\n]\n\n`
         );
         // Check if the current turn is a retry or erase + continue following a previous task completion
-        if (IS.hash === historyHash()) {
+        if (!forcedAgent && (IS.hash === historyHash())) {
             // Same history, just inject the contextualized brain without a new task
             deactivateThoughtCard();
             text = `${nondirective()}${bindSelf(mind
@@ -1933,10 +2025,12 @@ The key must already exist and the thought is erased permanently. Choose the mos
             // Build the final context with appropriate prompts.
             // The random draw is evaluated exactly once, and only when the brain
             // is not full, so task turns fall exactly where they always did.
-            let skipTask = !full && ((config.chance / ((config.half && [
-                // config.half -> reduce task chance after Do/Say/Story actions (player is driving)
-                "do", "say", "story"
-            ].includes(getPrevAction()?.type)) ? 200 : 100)) < Math.random());
+            let skipTask = forcedAgent
+                ? false
+                : (!full && ((config.chance / ((config.half && [
+                    // config.half -> reduce task chance after Do/Say/Story actions (player is driving)
+                    "do", "say", "story"
+                ].includes(getPrevAction()?.type)) ? 200 : 100)) < Math.random()));
             if (!skipTask && cscp && typeof cscp.claimTask === "function") {
                 try {
                     const claim = cscp.claimTask("npc-thought", {
@@ -1948,6 +2042,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
                         skipTask = true;
                     }
                 } catch (_) {}
+            }
+            if (forcedAgent) {
+                // Only consume forceAgent once the task is actually granted; preserve if CSCP denied it
+                IS.forceAgent = skipTask ? forcedAgent : "";
             }
             if (skipTask) {
                 // Side effect on IS.agent, exactly as before
@@ -2116,6 +2214,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
+                "add|a": { type: "string", description: "Add NPC to Inner Entity (requires existing Story Card)" },
+                "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
+                "cancel|abort": { type: "boolean", description: "Cancel a queued --think request" },
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
                 "info|i|diag|you": { type: "boolean", description: "Display cognitive engine diagnostics" },
                 "characters|c": { type: "boolean", description: "List configured scenario NPCs" },
@@ -2129,8 +2230,84 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     ? globalThis.GetoptAID.getopt(argsStr, ieSpec)
                     : null;
 
+            const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
+            const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
+            const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
+
             let cmdOutput = "";
-            if (cli ? cli.hasFlag("version") : /^(?:[-—–−]{1,2}v|version)\b/i.test(argsStr)) {
+            if (hasCancel) {
+                if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
+                    const cancelled = IS.forceAgent;
+                    IS.forceAgent = "";
+                    cmdOutput = `/IE cancel -> Cancelled queued thought for "${cancelled}".`;
+                } else {
+                    cmdOutput = `/IE cancel -> No queued thought is pending.`;
+                }
+            } else if (hasAdd) {
+                let rawAdd = "";
+                let extraTarget = "";
+                if (cli) {
+                    rawAdd = typeof cli.flags.add === "string" ? cli.flags.add : "";
+                    extraTarget = cli.target || "";
+                } else {
+                    const addMatch = argsStr.match(/(?:^|\s)(?:[-]{1,2}(?:a|add)|add)\s+(?:"([^"]+)"|'([^']+)'|(\S+))/i);
+                    rawAdd = addMatch ? (addMatch[1] ?? addMatch[2] ?? addMatch[3] ?? "") : "";
+                }
+                const cleanName = cleanAgent(rawAdd);
+                if ((cli && cli.errors.length > 0 && !cleanName) || !cleanName) {
+                    cmdOutput = `/IE add -> Missing character name. Usage: /ie -a "<character>" [--think]`;
+                } else if (extraTarget) {
+                    const combined = cleanAgent(`${cleanName} ${extraTarget}`);
+                    cmdOutput = `/IE add -> Unexpected extra text "${extraTarget}". Wrap multi-word names in quotes: /ie -a "${combined}"${hasThink ? " --think" : ""}`;
+                } else {
+                    const loreCard = findLoreStoryCard(cleanName);
+                    if (!loreCard) {
+                        cmdOutput = `/IE add -> No Story Card found for "${cleanName}". Create one first, then run /ie -a "${cleanName}".`;
+                    } else {
+                        const existingCanonical = agents.find(a => cleanAgent(a).toLowerCase() === cleanName.toLowerCase());
+                        const canonicalName = existingCanonical || cleanName;
+                        if (!existingCanonical) {
+                            Config.get(new Set([canonicalName]));
+                        }
+                        if (hasThink) {
+                            if (!config.allow) {
+                                cmdOutput = `/IE add -> ${existingCanonical ? `"${canonicalName}" is already in Inner Entity` : `Added "${canonicalName}" to Inner Entity`}, but Inner Entity is currently OFF. Enable it on the control card to cue thinking.`;
+                            } else {
+                                new Agent(canonicalName).card;
+                                IS.forceAgent = canonicalName;
+                                cmdOutput = `/IE add -> ${existingCanonical ? `"${canonicalName}" is already in Inner Entity` : `Added "${canonicalName}" to Inner Entity`} & initialized Brain card. Thought queued for next turn.`;
+                            }
+                        } else {
+                            cmdOutput = existingCanonical
+                                ? `/IE add -> "${canonicalName}" is already in Inner Entity.`
+                                : `/IE add -> Added "${canonicalName}" to Inner Entity.`;
+                        }
+                    }
+                }
+            } else if (hasThink) {
+                let rawThink = "";
+                if (cli) {
+                    rawThink = cli.target || "";
+                } else {
+                    const thinkMatch = argsStr.match(/(?:^|\s)(?:[-]{1,2}(?:t|think)|think)\s+(.+)$/i);
+                    rawThink = thinkMatch ? thinkMatch[1].replace(/^["']|["']$/g, "") : "";
+                }
+                const cleanName = cleanAgent(rawThink);
+                if (!cleanName) {
+                    cmdOutput = `/IE think -> Missing character name. Usage: /ie --think "<character>"`;
+                } else if (!config.allow) {
+                    cmdOutput = `/IE think -> Inner Entity is currently OFF. Enable it on the control card first.`;
+                } else {
+                    const canonicalName = agents.find(a => cleanAgent(a).toLowerCase() === cleanName.toLowerCase());
+                    if (!canonicalName) {
+                        cmdOutput = `/IE think -> "${cleanName}" is not in Inner Entity. Run /ie -a "${cleanName}" --think to add and cue thinking.`;
+                    } else {
+                        new Agent(canonicalName).card;
+                        IS.forceAgent = canonicalName;
+                        cmdOutput = `/IE think -> Thought queued for "${canonicalName}" on next turn.`;
+                    }
+                }
+            } else if (cli ? cli.hasFlag("version") : /^(?:[-—–−]{1,2}v|version)\b/i.test(argsStr)) {
                 cmdOutput = `/IE version -> Inner Entity ${buildVer} [${flavor}] (git: ${gitHash})`;
             } else if (cli ? cli.hasFlag("info") : /^(?:[-—–−]{1,2}(?:i|info|diag|you)|info|diag)\b/i.test(argsStr)) {
                 const isOC = (typeof info !== "undefined" && info?.useCacheEfficient) || false;
@@ -2172,12 +2349,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 }
                 cmdOutput = `/IE status -> ${statusLines}`;
             } else {
-                cmdOutput = `/IE help -> Inner Entity Commands:\n` +
-                       `  /ie -s, --status, --list    List active simulated character minds & thoughts\n` +
-                       `  /ie -i, --info, --diag      Display cognitive engine diagnostics\n` +
-                       `  /ie -c, --characters        List configured scenario NPCs\n` +
-                       `  /ie -v, --version           Show script build version & git hash\n` +
-                       `  /ie -h, --help              Show command help`;
+                cmdOutput = `/IE help -> ${IE_HELP_TEXT}`;
             }
 
             try {
