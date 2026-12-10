@@ -4,8 +4,9 @@
 .env.*
 *.env
 
-# Dependencies
+# Dependencies & testbed state
 node_modules/
+.testbed-state*.json
 
 # Logs
 logs/

@@ -6,7 +6,12 @@
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node scripts/build.js && node unittest/test_lifecycle.js && node unittest/test_cscp_inner_entity.js && node unittest/test_waterfall_matrix.js",
+    "test:live": "node unittest/live/run.js",
     "test:openrouter": "node unittest/test_openrouter.js"
+  },
+  "devDependencies": {
+    "aid-connector": "^0.2.0",
+    "aid-testlib": "^0.1.0"
   },
   "keywords": [
     "ai-dungeon",

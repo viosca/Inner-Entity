@@ -4,43 +4,28 @@
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { createSlotVM } = require("aid-testlib/unit");
 
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 function createMockAIDContext(initialCards = []) {
-    const cards = [...initialCards];
-    const sandbox = {
+    return createSlotVM({
+        storyCards: [...initialCards],
         log: (...args) => console.log("   [AID LOG]:", ...args),
         console: { log: (...args) => console.log("   [CONSOLE]:", ...args), error: console.error },
-        Math, String, Array, Object, Number, RegExp, Set, Map, JSON,
-        parseInt, parseFloat, isNaN, isFinite, Date,
         text: "The guildmaster of the Silver Syndicate arrived in the grand city of Valdor.",
-        stop: false,
         history: [
             { text: "Karane said, \"Hakari's probably in the classroom.\"", type: "say" },
             { text: "Hakari stepped into the room and greeted Karane.", type: "story" }
         ],
-        storyCards: cards,
         info: {
             maxChars: 64000,
             actionCount: 2,
             useCacheEfficient: false,
             storyModel: { name: "DeepSeek", version: "v3" }
         },
-        state: {},
-        addStoryCard(...args) {
-            let card = (args.length === 1)
-                ? { title: args[0], entry: "", keys: "", type: "class", description: "" }
-                : { keys: args[0], entry: args[1], type: args[2], title: args[3], description: args[4] };
-            cards.push(card);
-            return card;
-        },
-        removeStoryCard(index) {
-            cards.splice(index, 1);
-        }
-    };
-    sandbox.globalThis = sandbox;
-    return { sandbox, ctx: vm.createContext(sandbox) };
+        state: {}
+    });
 }
 
 function runSuite(suiteName, filePath, assertions) {
