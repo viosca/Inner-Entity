@@ -383,8 +383,6 @@ function InnerSelf(hook) {
         agent: "",
         // One-shot agent name queued by /ie --think (or --add --think) for next context turn
         forceAgent: "",
-        // Last toast string written by Inner Entity (for state.message coexistence)
-        lastToast: "",
         // Monotonically increasing thought label counter
         label: 0,
         // Hash of recent history to detect retry or erase + continue turns
@@ -2421,7 +2419,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
                 }
                 state.message = cmdOutput;
-                IS.lastToast = cmdOutput;
+                if (typeof info === "object" && info && Number.isFinite(info.actionCount)) {
+                    state._aid_toast_turn = info.actionCount;
+                }
+                state._aid_toast_last = cmdOutput;
                 state.InnerEntity ??= {};
                 state.InnerEntity.commandOutput = cmdOutput;
                 if (typeof state !== "undefined") {
@@ -3153,13 +3154,20 @@ I hope you will have lots of fun!
             .map(item => `IE::${item.op}::${agent.name}::${item.payload}`);
         if (toastLines.length > 0) {
             const toastText = toastLines.join("\n");
+            const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
             const existingMsg = (typeof state.message === "string") ? state.message : "";
-            if (existingMsg.trim() !== "" && existingMsg !== IS.lastToast) {
-                state.message = `${existingMsg.trimEnd()}\n${toastText}`;
+            const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
+            const hasForeign = existingMsg.trim() !== "" && (sameTurn || existingMsg !== state._aid_toast_last);
+            if (hasForeign) {
+                const newLines = toastLines.filter(l => !existingMsg.includes(l));
+                if (newLines.length > 0) {
+                    state.message = `${existingMsg.trimEnd()}\n${newLines.join("\n")}`;
+                }
             } else {
                 state.message = toastText;
             }
-            IS.lastToast = state.message;
+            if (turn !== -1) state._aid_toast_turn = turn;
+            state._aid_toast_last = state.message;
         }
     }
     text ||= "\u200B";
