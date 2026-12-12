@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-07 16:11:36 UTC
-//   Git Commit:       0e33e7f
+//   Build Generation: 2026-12-11 20:28:40 UTC
+//   Git Commit:       ead44ed
 //   Submodules:       AID-Getopt: 171f4d9
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -29,6 +29,7 @@ const IE_HELP_TEXT =
     "  /ie -a, --add <name> [-t]   Add NPC (requires Story Card); -t/--think cues thought\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
+    "  /ie --toast [ops]           Set/toggle brain-op toast (off|thought|rename|forget|all)\n" +
     "  /ie -s, --status, --list    List active simulated character minds & thoughts\n" +
     "  /ie -i, --info, --diag      Display cognitive engine diagnostics\n" +
     "  /ie -c, --characters        List configured scenario NPCs\n" +
@@ -39,10 +40,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-07 16:11:36 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-11 20:28:40 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "0e33e7f";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (0e33e7f)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "0e33e7f", buildTime: "2026-12-07 16:11:36 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "ead44ed";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (ead44ed)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "ead44ed", buildTime: "2026-12-11 20:28:40 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -145,6 +146,10 @@ globalThis.MainSettings = (class MainSettings {
     // Is the "Inner Entity [ON|OFF]" story card pinned near the top of the in-game list?
     IS_CONFIG_CARD_PINNED_BY_DEFAULT: false
     // (true or false)
+    ,
+    // Which brain operations emit IE::<OP>::<character>::<payload> toasts? ("off", "thought", "rename", "forget", "all", or comma-separated)
+    TOAST_BRAIN_OPERATIONS: "off"
+    // ("off", "thought", "rename", "forget", "all")
     ,
     }; //——————————————————————————————————————————————————————————————————————————————
 
@@ -328,6 +333,10 @@ function InnerSelf(hook) {
     IS_CONFIG_CARD_PINNED_BY_DEFAULT: false
     // (true or false)
     ,
+    // Which brain operations emit IE::<OP>::<character>::<payload> toasts? ("off", "thought", "rename", "forget", "all", or comma-separated)
+    TOAST_BRAIN_OPERATIONS: "off"
+    // ("off", "thought", "rename", "forget", "all")
+    ,
     }; //——————————————————————————————————————————————————————————————————————————————
 
     const version = "v1.0.2";
@@ -383,6 +392,8 @@ function InnerSelf(hook) {
         agent: "",
         // One-shot agent name queued by /ie --think (or --add --think) for next context turn
         forceAgent: "",
+        // Last toast string written by Inner Entity (for state.message coexistence)
+        lastToast: "",
         // Monotonically increasing thought label counter
         label: 0,
         // Hash of recent history to detect retry or erase + continue turns
@@ -581,6 +592,30 @@ function InnerSelf(hook) {
      * @property {boolean} auto - Is Auto-Cards enabled?
      * @property {string[]} agents - All agent names, ordered from highest to lowest trigger priority
      */
+    /**
+     * Normalizes a brain-op toast setting into "off", "all", or comma-separated ops ("thought", "rename", "forget")
+     * @param {*} value - Raw setting value
+     * @returns {string} Normalized toast ops string
+     */
+    const normalizeToastOps = (value = "") => {
+        if (value === true) return "all";
+        if (value === false || value === null || value === undefined) return "off";
+        const tokens = String(value).toLowerCase().split(/[\s,;|]+/).map(t => t.trim()).filter(Boolean);
+        if (tokens.length === 0 || tokens.includes("off") || tokens.includes("none") || tokens.includes("false")) {
+            return "off";
+        }
+        if (tokens.includes("all") || tokens.includes("true")) {
+            return "all";
+        }
+        const canonical = new Set();
+        for (const t of tokens) {
+            if (t === "thought" || t === "thoughts" || t === "assign") canonical.add("thought");
+            else if (t === "rename" || t === "renames") canonical.add("rename");
+            else if (t === "forget" || t === "forgets" || t === "delete" || t === "deletes") canonical.add("forget");
+        }
+        const ordered = ["thought", "rename", "forget"].filter(op => canonical.has(op));
+        return ordered.length === 3 ? "all" : (ordered.length > 0 ? ordered.join(", ") : "off");
+    };
     /**
      * Cleans up an agent name by removing commas and zero-width chars
      * Also normalizes whitespace because players are messy ;P
@@ -821,6 +856,20 @@ function InnerSelf(hook) {
                     "pin", S.IS_CONFIG_CARD_PINNED_BY_DEFAULT
                 ) },
                 {
+                    message: "Toast brain operations:",
+                    builder: (cfg = {}) => ` ${config.toastOps ?? cfg.setter?.(S.TOAST_BRAIN_OPERATIONS)}`,
+                    setter: (value = null, fallible = false) => {
+                        if (typeof value === "string" || typeof value === "boolean") {
+                            config.toastOps = normalizeToastOps(value);
+                        } else if (fallible) {
+                            return;
+                        } else {
+                            config.toastOps = normalizeToastOps(S.TOAST_BRAIN_OPERATIONS);
+                        }
+                        return config.toastOps;
+                    }
+                },
+                {
                     message: "Write the name(s) of your non-player characters at the very bottom of the \"notes\" section below. This is mandatory because it allows Inner Self to assemble independent minds for the correct individuals."
                 }
             ],
@@ -980,7 +1029,7 @@ function InnerSelf(hook) {
         );
         if (config.card === null) {
             if (IS.configBackup && typeof IS.configBackup === "object") {
-                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin"]) {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps"]) {
                     if (IS.configBackup[key] !== undefined) {
                         config[key] = IS.configBackup[key];
                     }
@@ -1073,6 +1122,7 @@ function InnerSelf(hook) {
             json: config.json,
             debug: config.debug,
             pin: config.pin,
+            toastOps: config.toastOps,
             agents: Array.isArray(config.agents) ? [...config.agents] : []
         };
         return config;
@@ -2218,6 +2268,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 "add|a": { type: "string", description: "Add NPC to Inner Entity (requires existing Story Card)" },
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
                 "cancel|abort": { type: "boolean", description: "Cancel a queued --think request" },
+                "toast": { type: "string", optionalArg: true, description: "Set/toggle brain-op toast (off|thought|rename|forget|all)" },
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
                 "info|i|diag|you": { type: "boolean", description: "Display cognitive engine diagnostics" },
                 "characters|c": { type: "boolean", description: "List configured scenario NPCs" },
@@ -2234,6 +2285,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
+            const hasToast = cli ? cli.isPresent("toast") : /(?:^|\s)(?:[-]{1,2}toast)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
             if (hasCancel) {
@@ -2319,8 +2371,28 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Thought Chance: ${config.chance ?? S.THOUGHT_FORMATION_CHANCE_PER_TURN}%\n` +
                        `  Lookback Distance: ${config.distance ?? S.NUMBER_OF_ACTIONS_TO_LOOK_BACK_FOR_TRIGGERS} turns\n` +
                        `  Visual Indicator: ${config.indicator ?? S.ACTIVE_CHARACTERS_VISUAL_INDICATOR_SYMBOL}\n` +
+                       `  Toast Brain Ops: ${config.toastOps ?? normalizeToastOps(S.TOAST_BRAIN_OPERATIONS)}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
                        `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}`;
+            } else if (hasToast) {
+                const rawToastArg = cli
+                    ? (typeof cli.flags.toast === "string"
+                        ? [cli.flags.toast, ...(cli.operands || [])].join(" ").trim()
+                        : (cli.target || ""))
+                    : (argsStr.match(/(?:^|\s)[-]{1,2}toast(?:\s+(.+))?$/i)?.[1] || "");
+                const currentOps = config.toastOps ?? normalizeToastOps(S.TOAST_BRAIN_OPERATIONS);
+                const nextOps = rawToastArg
+                    ? normalizeToastOps(rawToastArg)
+                    : (currentOps === "off" ? "thought" : "off");
+                if (config.card && typeof config.card.entry === "string") {
+                    if (/^>\s*Toast brain operations:/im.test(config.card.entry)) {
+                        config.card.entry = config.card.entry.replace(/^(>\s*Toast brain operations:\s*)[^\n]*/im, `$1${nextOps}`);
+                    } else {
+                        config.card.entry += `\n> Toast brain operations: ${nextOps}`;
+                    }
+                    Config.get();
+                }
+                cmdOutput = `/IE toast -> Brain operation toasts set to: ${nextOps}`;
             } else if (cli ? cli.hasFlag("characters") : /^(?:[-—–−]{1,2}(?:c|characters)|characters)\b/i.test(argsStr)) {
                 cmdOutput = `/IE characters -> Configured Scenario NPCs: ${agents.length > 0 ? agents.join(", ") : "(none)"}`;
             } else if (cli ? cli.hasFlag("status") : /^(?:[-—–−]{1,2}(?:s|status|list)|status|list)\b/i.test(argsStr)) {
@@ -2358,6 +2430,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
                 }
                 state.message = cmdOutput;
+                IS.lastToast = cmdOutput;
                 state.InnerEntity ??= {};
                 state.InnerEntity.commandOutput = cmdOutput;
                 if (typeof state !== "undefined") {
@@ -2727,6 +2800,8 @@ I hope you will have lots of fun!
     })()}.${key}`;
     // Queue of operations to execute
     const operations = [];
+    // Structured brain-op toast entries queued for this turn
+    const toastOps = [];
     // Track which keys have been touched this turn
     const altered = new Set();
     // ==================== BLOCK INTERPRETER ====================
@@ -2817,6 +2892,7 @@ I hope you will have lots of fun!
                     delete agent.brain[delKey];
                     return logDelete(delKey);
                 });
+                toastOps.push({ op: "FORGET", payload: delKey });
                 altered.add(delKey);
             }
             continue;
@@ -2911,6 +2987,7 @@ I hope you will have lots of fun!
                     const p = path();
                     return `${p}.${key} = ${p}.${oldKey};\n${logDelete(oldKey)}`;
                 });
+                toastOps.push({ op: "RENAME", payload: `${oldKey} -> ${key}` });
                 altered.add(key);
                 altered.add(oldKey);
             }
@@ -2949,6 +3026,7 @@ I hope you will have lots of fun!
             }
         }
         // Queue an assign operation
+        toastOps.push({ op: "THOUGHT", payload: thought });
         operations.push(() => {
             // Increment the global label counter
             IS.label++;
@@ -3073,6 +3151,25 @@ I hope you will have lots of fun!
         // Execute the operation (modifies agent.brain) and get the log message
         // Append the message to the agent's brain card entry
         agent.card.entry = `${agent.card.entry}\n\n// operation ${IS.ops}\n${operation()}`.trimStart();
+    }
+    // Emit structured IE::<OP>::<character>::<payload> toasts for configured brain operations
+    const configuredToastOps = config.toastOps ?? normalizeToastOps(S.TOAST_BRAIN_OPERATIONS);
+    if (configuredToastOps !== "off" && toastOps.length > 0) {
+        const allowAll = configuredToastOps === "all";
+        const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
+        const toastLines = toastOps
+            .filter(item => allowAll || allowedSet.has(item.op.toLowerCase()))
+            .map(item => `IE::${item.op}::${agent.name}::${item.payload}`);
+        if (toastLines.length > 0) {
+            const toastText = toastLines.join("\n");
+            const existingMsg = (typeof state.message === "string") ? state.message : "";
+            if (existingMsg.trim() !== "" && existingMsg !== IS.lastToast) {
+                state.message = `${existingMsg.trimEnd()}\n${toastText}`;
+            } else {
+                state.message = toastText;
+            }
+            IS.lastToast = state.message;
+        }
     }
     text ||= "\u200B";
     // Keep the operation log from growing unbounded

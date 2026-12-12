@@ -447,6 +447,104 @@ console.log(`==================================================================`
     console.log("   ✔ /ie --add, --add --think, --think, --cancel/--abort, and [OFF] guards verified");
 }
 
+// ----------------------------------------------------------------------------
+// SUITE 4: Brain Operation Toasts (IE::<OP>::<character>::<payload>)
+// ----------------------------------------------------------------------------
+console.log(`\n==================================================================`);
+console.log(`  SUITE 4: Brain Operation Toasts`);
+console.log(`==================================================================`);
+{
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "Charlie",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 100,
+            IS_THOUGHT_CHANCE_HALF_FOR_DO_SAY_STORY: false
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            for (const item of scripts) {
+                if (typeof item === "string" && MainSettings.hasOwnProperty(item)) {
+                    this.#config = MainSettings[item];
+                    break;
+                }
+            }
+        }
+        merge(target) {
+            if (this.#config) Object.assign(target, this.#config);
+        }
+    };
+    `, ctx);
+
+    const runCmd = (cmd) => {
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+
+    // 1. Default is OFF: thought output should NOT emit IE::THOUGHT:: toast
+    s.history.push({ text: "Charlie looked around the study.", type: "story" });
+    s.text = "Recent Story:\nCharlie looked around the study.";
+    s.InnerEntity("context");
+    s.state.message = "";
+    s.text = 'Charlie stepped back. (old_key: "I suspect Vance is hiding something.")';
+    s.InnerEntity("output");
+    if (String(s.state.message || "").includes("IE::")) {
+        throw new Error(`Expected no IE:: toast when off by default, got: ${s.state.message}`);
+    }
+
+    // 2. /ie --toast toggles off -> thought, and /ie --toast all sets all
+    let out = runCmd("/ie --toast");
+    if (!out.includes("set to: thought")) throw new Error(`Expected toggle to thought, got: ${out}`);
+    out = runCmd("/ie --toast thought, rename");
+    if (!out.includes("set to: thought, rename")) throw new Error(`Expected thought, rename, got: ${out}`);
+    out = runCmd("/ie --toast all");
+    if (!out.includes("set to: all")) throw new Error(`Expected all, got: ${out}`);
+
+    // 3. Emit THOUGHT, RENAME, and FORGET when set to all
+    s.history.push({ text: "Charlie checked the desk.", type: "story" });
+    s.text = "Recent Story:\nCharlie checked the desk.";
+    s.InnerEntity("context");
+    // Simulate another script setting state.message on the same turn
+    s.state.message = "EC::Generating Elena";
+    s.text = 'Charlie frowned. (renamed_key: "old_key") (new_clue: "The ledger is missing a page.")';
+    s.InnerEntity("output");
+    if (!s.state.message.includes("EC::Generating Elena\n")) {
+        throw new Error(`Expected foreign state.message preserved, got: ${s.state.message}`);
+    }
+    if (!s.state.message.includes("IE::RENAME::Charlie::old_key -> renamed_key")) {
+        throw new Error(`Expected IE::RENAME toast, got: ${s.state.message}`);
+    }
+    if (!s.state.message.includes("IE::THOUGHT::Charlie::The ledger is missing a page.")) {
+        throw new Error(`Expected IE::THOUGHT toast, got: ${s.state.message}`);
+    }
+
+    // 4. Filter to only 'forget': THOUGHT should be omitted, FORGET emitted
+    out = runCmd("/ie --toast forget");
+    if (!out.includes("set to: forget")) throw new Error(`Expected forget, got: ${out}`);
+    s.history.push({ text: "Charlie tore up the note.", type: "story" });
+    s.text = "Recent Story:\nCharlie tore up the note.";
+    s.InnerEntity("context");
+    s.state.message = "";
+    s.text = 'Charlie sighed. (forget: new_clue) (next_thought: "I need to leave before dawn.")';
+    s.InnerEntity("output");
+    if (!s.state.message.includes("IE::FORGET::Charlie::new_clue")) {
+        throw new Error(`Expected IE::FORGET toast, got: ${s.state.message}`);
+    }
+    if (s.state.message.includes("IE::THOUGHT::")) {
+        throw new Error(`Expected IE::THOUGHT filtered out when toastOps=forget, got: ${s.state.message}`);
+    }
+
+    console.log("   ✔ IE::<OP>::<character>::<payload> toast filtering, /ie --toast, and coexistence verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);

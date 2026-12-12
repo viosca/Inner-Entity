@@ -69,7 +69,7 @@ async function main() {
                 client,
                 adv,
                 "/ie -h",
-                text => text.includes("--add") && text.includes("--think") && text.includes("--cancel"),
+                text => text.includes("--add") && text.includes("--think") && text.includes("--cancel") && text.includes("--toast"),
                 { message: "Expected updated /ie -h help" }
             );
         });
@@ -97,13 +97,15 @@ async function main() {
             await sendAndExpect(client, adv, "/ie --cancel", 'Cancelled queued thought for "Charlie"');
         });
 
-        await step('/ie --think "Charlie" + continue (clean prose + Brain card)', async () => {
+        await step('/ie --toast thought + /ie --think "Charlie" + continue (clean prose + Brain card + toast)', async () => {
+            await sendAndExpect(client, adv, "/ie --toast thought", "set to: thought");
             await sendAndExpect(client, adv, '/ie --think "Charlie"', 'Thought queued for "Charlie"');
             const { text } = await sendAndExpect(client, adv, "", () => true, { type: "continue" });
             assertNoLeak(text, [/queued thought/i, /\/ie\b/i], "Story output leaked /ie command context");
 
             const ieCfg = await assertCard(client, adv.shortId, /^Inner Entity\s*\[/i, "Expected Inner Entity [ON] card");
             assert((ieCfg.description || "").includes("Charlie"), "Expected Charlie in Inner Entity [ON] card");
+            assert(((ieCfg.value ?? ieCfg.entry) || "").includes("Toast brain operations: thought"), "Expected Toast brain operations: thought in SysConfig entry");
 
             let brain = await findCard(client, adv.shortId, c => String(c.type || "").toLowerCase() === "brain");
             if (brain && (brain.description || "").trim() === "{}") {
@@ -113,6 +115,7 @@ async function main() {
                 brain = await findCard(client, adv.shortId, c => String(c.type || "").toLowerCase() === "brain");
             }
             assert(brain && (brain.description || "").trim().length > 2, `Expected non-empty Brain card thoughts, got: ${brain?.description}`);
+            await sendAndExpect(client, adv, "/ie -i", "Toast Brain Ops: thought");
         });
 
         console.log("\n  ✔ Inner-Entity pre-publish regression PASSED!");
