@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-12 04:40:04 UTC
-//   Git Commit:       c2d7bdb
+//   Build Generation: 2026-12-12 04:42:28 UTC
+//   Git Commit:       771a2d9
 //   Submodules:       AID-Getopt: 171f4d9
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -40,10 +40,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-12 04:40:04 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-12 04:42:28 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "c2d7bdb";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (c2d7bdb)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "c2d7bdb", buildTime: "2026-12-12 04:40:04 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "771a2d9";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (771a2d9)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "771a2d9", buildTime: "2026-12-12 04:42:28 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -613,6 +613,43 @@ function InnerSelf(hook) {
         }
         const ordered = ["thought", "rename", "forget"].filter(op => canonical.has(op));
         return ordered.length === 3 ? "all" : (ordered.length > 0 ? ordered.join(", ") : "off");
+    };
+    /**
+     * Formats a structured toast line: <MOD>::<OP>::[SUBJECT::]<MSG>
+     * @param {string} mod - Module prefix (e.g. "IE", "EC", "AM")
+     * @param {string} op - Operation tag (e.g. "THOUGHT", "RENAME", "FORGET")
+     * @param {string} subject - Target character/entity (or message if 3-arg call)
+     * @param {string} [msg] - Payload text
+     * @returns {string} Formatted toast line
+     */
+    const aidFormatToast = (mod, op, subject, msg) => (
+        (msg === undefined || subject === undefined || subject === null || subject === "")
+            ? `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${msg === undefined ? subject : msg}`
+            : `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${subject}::${msg}`
+    );
+    /**
+     * Emits one or more toast lines to state.message using the shared state._aid_toast_turn protocol
+     * @param {string|string[]} lines - Toast line(s) to emit
+     * @param {boolean} [replaceExisting=false] - Force replace (e.g. direct slash command feedback)
+     * @returns {void}
+     */
+    const aidEmitToast = (lines, replaceExisting = false) => {
+        const list = (Array.isArray(lines) ? lines : [lines]).map(l => String(l || "").trim()).filter(Boolean);
+        if (list.length === 0 || typeof state !== "object" || !state) return;
+        const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
+        const existingMsg = (typeof state.message === "string") ? state.message : "";
+        const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
+        const hasForeign = !replaceExisting && existingMsg.trim() !== "" && (sameTurn || existingMsg !== state._aid_toast_last);
+        if (hasForeign) {
+            const newLines = list.filter(l => !existingMsg.includes(l));
+            if (newLines.length > 0) {
+                state.message = `${existingMsg.trimEnd()}\n${newLines.join("\n")}`;
+            }
+        } else {
+            state.message = list.join("\n");
+        }
+        if (turn !== -1) state._aid_toast_turn = turn;
+        state._aid_toast_last = state.message;
     };
     /**
      * Cleans up an agent name by removing commas and zero-width chars
@@ -2427,11 +2464,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 if (cscp && typeof cscp.claimCommand === "function") {
                     cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
                 }
-                state.message = cmdOutput;
-                if (typeof info === "object" && info && Number.isFinite(info.actionCount)) {
-                    state._aid_toast_turn = info.actionCount;
-                }
-                state._aid_toast_last = cmdOutput;
+                aidEmitToast(cmdOutput, true);
                 state.InnerEntity ??= {};
                 state.InnerEntity.commandOutput = cmdOutput;
                 if (typeof state !== "undefined") {
@@ -3160,24 +3193,8 @@ I hope you will have lots of fun!
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
             .filter(item => allowAll || allowedSet.has(item.op.toLowerCase()))
-            .map(item => `IE::${item.op}::${agent.name}::${item.payload}`);
-        if (toastLines.length > 0) {
-            const toastText = toastLines.join("\n");
-            const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
-            const existingMsg = (typeof state.message === "string") ? state.message : "";
-            const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
-            const hasForeign = existingMsg.trim() !== "" && (sameTurn || existingMsg !== state._aid_toast_last);
-            if (hasForeign) {
-                const newLines = toastLines.filter(l => !existingMsg.includes(l));
-                if (newLines.length > 0) {
-                    state.message = `${existingMsg.trimEnd()}\n${newLines.join("\n")}`;
-                }
-            } else {
-                state.message = toastText;
-            }
-            if (turn !== -1) state._aid_toast_turn = turn;
-            state._aid_toast_last = state.message;
-        }
+            .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
+        aidEmitToast(toastLines);
     }
     text ||= "\u200B";
     // Keep the operation log from growing unbounded

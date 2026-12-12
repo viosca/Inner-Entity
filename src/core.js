@@ -606,6 +606,43 @@ function InnerSelf(hook) {
         return ordered.length === 3 ? "all" : (ordered.length > 0 ? ordered.join(", ") : "off");
     };
     /**
+     * Formats a structured toast line: <MOD>::<OP>::[SUBJECT::]<MSG>
+     * @param {string} mod - Module prefix (e.g. "IE", "EC", "AM")
+     * @param {string} op - Operation tag (e.g. "THOUGHT", "RENAME", "FORGET")
+     * @param {string} subject - Target character/entity (or message if 3-arg call)
+     * @param {string} [msg] - Payload text
+     * @returns {string} Formatted toast line
+     */
+    const aidFormatToast = (mod, op, subject, msg) => (
+        (msg === undefined || subject === undefined || subject === null || subject === "")
+            ? `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${msg === undefined ? subject : msg}`
+            : `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${subject}::${msg}`
+    );
+    /**
+     * Emits one or more toast lines to state.message using the shared state._aid_toast_turn protocol
+     * @param {string|string[]} lines - Toast line(s) to emit
+     * @param {boolean} [replaceExisting=false] - Force replace (e.g. direct slash command feedback)
+     * @returns {void}
+     */
+    const aidEmitToast = (lines, replaceExisting = false) => {
+        const list = (Array.isArray(lines) ? lines : [lines]).map(l => String(l || "").trim()).filter(Boolean);
+        if (list.length === 0 || typeof state !== "object" || !state) return;
+        const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
+        const existingMsg = (typeof state.message === "string") ? state.message : "";
+        const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
+        const hasForeign = !replaceExisting && existingMsg.trim() !== "" && (sameTurn || existingMsg !== state._aid_toast_last);
+        if (hasForeign) {
+            const newLines = list.filter(l => !existingMsg.includes(l));
+            if (newLines.length > 0) {
+                state.message = `${existingMsg.trimEnd()}\n${newLines.join("\n")}`;
+            }
+        } else {
+            state.message = list.join("\n");
+        }
+        if (turn !== -1) state._aid_toast_turn = turn;
+        state._aid_toast_last = state.message;
+    };
+    /**
      * Cleans up an agent name by removing commas and zero-width chars
      * Also normalizes whitespace because players are messy ;P
      * @param {string} agent - Raw agent name
@@ -2418,11 +2455,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 if (cscp && typeof cscp.claimCommand === "function") {
                     cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
                 }
-                state.message = cmdOutput;
-                if (typeof info === "object" && info && Number.isFinite(info.actionCount)) {
-                    state._aid_toast_turn = info.actionCount;
-                }
-                state._aid_toast_last = cmdOutput;
+                aidEmitToast(cmdOutput, true);
                 state.InnerEntity ??= {};
                 state.InnerEntity.commandOutput = cmdOutput;
                 if (typeof state !== "undefined") {
@@ -3151,24 +3184,8 @@ I hope you will have lots of fun!
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
             .filter(item => allowAll || allowedSet.has(item.op.toLowerCase()))
-            .map(item => `IE::${item.op}::${agent.name}::${item.payload}`);
-        if (toastLines.length > 0) {
-            const toastText = toastLines.join("\n");
-            const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
-            const existingMsg = (typeof state.message === "string") ? state.message : "";
-            const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
-            const hasForeign = existingMsg.trim() !== "" && (sameTurn || existingMsg !== state._aid_toast_last);
-            if (hasForeign) {
-                const newLines = toastLines.filter(l => !existingMsg.includes(l));
-                if (newLines.length > 0) {
-                    state.message = `${existingMsg.trimEnd()}\n${newLines.join("\n")}`;
-                }
-            } else {
-                state.message = toastText;
-            }
-            if (turn !== -1) state._aid_toast_turn = turn;
-            state._aid_toast_last = state.message;
-        }
+            .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
+        aidEmitToast(toastLines);
     }
     text ||= "\u200B";
     // Keep the operation log from growing unbounded
