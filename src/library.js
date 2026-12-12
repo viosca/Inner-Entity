@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-12 04:42:28 UTC
-//   Git Commit:       771a2d9
+//   Build Generation: 2026-12-12 04:56:25 UTC
+//   Git Commit:       9ffce79
 //   Submodules:       AID-Getopt: 171f4d9
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -40,10 +40,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-12 04:42:28 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-12 04:56:25 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "771a2d9";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (771a2d9)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "771a2d9", buildTime: "2026-12-12 04:42:28 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "9ffce79";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (9ffce79)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "9ffce79", buildTime: "2026-12-12 04:56:25 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -2926,7 +2926,7 @@ I hope you will have lots of fun!
                     delete agent.brain[delKey];
                     return logDelete(delKey);
                 });
-                toastOps.push({ op: "FORGET", payload: delKey });
+                toastOps.push({ op: "FRGT", configKey: "forget", payload: delKey });
                 altered.add(delKey);
             }
             continue;
@@ -3021,7 +3021,7 @@ I hope you will have lots of fun!
                     const p = path();
                     return `${p}.${key} = ${p}.${oldKey};\n${logDelete(oldKey)}`;
                 });
-                toastOps.push({ op: "RENAME", payload: `${oldKey} -> ${key}` });
+                toastOps.push({ op: "RENM", configKey: "rename", payload: `${oldKey} -> ${key}` });
                 altered.add(key);
                 altered.add(oldKey);
             }
@@ -3060,7 +3060,7 @@ I hope you will have lots of fun!
             }
         }
         // Queue an assign operation
-        toastOps.push({ op: "THOUGHT", payload: thought });
+        toastOps.push({ op: "THGT", configKey: "thought", payload: thought });
         operations.push(() => {
             // Increment the global label counter
             IS.label++;
@@ -3192,7 +3192,7 @@ I hope you will have lots of fun!
         const allowAll = configuredToastOps === "all";
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
-            .filter(item => allowAll || allowedSet.has(item.op.toLowerCase()))
+            .filter(item => allowAll || allowedSet.has(item.configKey))
             .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
         aidEmitToast(toastLines);
     }

@@ -519,11 +519,11 @@ console.log(`==================================================================`
     if (!s.state.message.includes("EC::Generating Elena\n")) {
         throw new Error(`Expected foreign state.message preserved, got: ${s.state.message}`);
     }
-    if (!s.state.message.includes("IE::RENAME::Charlie::old_key -> renamed_key")) {
-        throw new Error(`Expected IE::RENAME toast, got: ${s.state.message}`);
+    if (!s.state.message.includes("IE::RENM::Charlie::old_key -> renamed_key")) {
+        throw new Error(`Expected IE::RENM toast, got: ${s.state.message}`);
     }
-    if (!s.state.message.includes("IE::THOUGHT::Charlie::The ledger is missing a page.")) {
-        throw new Error(`Expected IE::THOUGHT toast, got: ${s.state.message}`);
+    if (!s.state.message.includes("IE::THGT::Charlie::The ledger is missing a page.")) {
+        throw new Error(`Expected IE::THGT toast, got: ${s.state.message}`);
     }
 
     // 4. Filter to only 'forget': THOUGHT should be omitted, FORGET emitted
@@ -535,11 +535,11 @@ console.log(`==================================================================`
     s.state.message = "";
     s.text = 'Charlie sighed. (forget: new_clue) (next_thought: "I need to leave before dawn.")';
     s.InnerEntity("output");
-    if (!s.state.message.includes("IE::FORGET::Charlie::new_clue")) {
-        throw new Error(`Expected IE::FORGET toast, got: ${s.state.message}`);
+    if (!s.state.message.includes("IE::FRGT::Charlie::new_clue")) {
+        throw new Error(`Expected IE::FRGT toast, got: ${s.state.message}`);
     }
-    if (s.state.message.includes("IE::THOUGHT::")) {
-        throw new Error(`Expected IE::THOUGHT filtered out when toastOps=forget, got: ${s.state.message}`);
+    if (s.state.message.includes("IE::THGT::")) {
+        throw new Error(`Expected IE::THGT filtered out when toastOps=forget, got: ${s.state.message}`);
     }
 
     console.log("   ✔ IE::<OP>::<character>::<payload> toast filtering, /ie --toast, and coexistence verified");

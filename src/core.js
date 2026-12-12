@@ -2917,7 +2917,7 @@ I hope you will have lots of fun!
                     delete agent.brain[delKey];
                     return logDelete(delKey);
                 });
-                toastOps.push({ op: "FORGET", payload: delKey });
+                toastOps.push({ op: "FRGT", configKey: "forget", payload: delKey });
                 altered.add(delKey);
             }
             continue;
@@ -3012,7 +3012,7 @@ I hope you will have lots of fun!
                     const p = path();
                     return `${p}.${key} = ${p}.${oldKey};\n${logDelete(oldKey)}`;
                 });
-                toastOps.push({ op: "RENAME", payload: `${oldKey} -> ${key}` });
+                toastOps.push({ op: "RENM", configKey: "rename", payload: `${oldKey} -> ${key}` });
                 altered.add(key);
                 altered.add(oldKey);
             }
@@ -3051,7 +3051,7 @@ I hope you will have lots of fun!
             }
         }
         // Queue an assign operation
-        toastOps.push({ op: "THOUGHT", payload: thought });
+        toastOps.push({ op: "THGT", configKey: "thought", payload: thought });
         operations.push(() => {
             // Increment the global label counter
             IS.label++;
@@ -3183,7 +3183,7 @@ I hope you will have lots of fun!
         const allowAll = configuredToastOps === "all";
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
-            .filter(item => allowAll || allowedSet.has(item.op.toLowerCase()))
+            .filter(item => allowAll || allowedSet.has(item.configKey))
             .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
         aidEmitToast(toastLines);
     }

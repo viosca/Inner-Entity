@@ -13,13 +13,15 @@ This document records the lightweight cross-slot protocol for structured `state.
 
 ### Examples
 - **Inner-Entity (`IE`):**
-  - `IE::THOUGHT::Charlie::I saw the red speck when Detective Miller examined the casing.`
-  - `IE::RENAME::Charlie::old_key -> new_key`
-  - `IE::FORGET::Charlie::old_key`
+  - `IE::THGT::Charlie::I saw the red speck when Detective Miller examined the casing.`
+  - `IE::RENM::Charlie::old_key -> new_key`
+  - `IE::FRGT::Charlie::old_key`
 - **Entity-Cards (`EC`):**
-  - `EC::PROGRESS::Elena::50%`
+  - `EC::PROG::Elena::50%`
+  - `EC::COMP::Elena::Compressed memories`
   - `EC::GEN::Elena::Added (Person)`
-  - `EC::ABORT::Valdor::Aborted`
+  - `EC::ERR::Upstream error`
+  - `EC::INFO::Generating card for "Molly"`
 - **AID-Modules (`AM`):**
   - `AM::CSCP::slot-2::Yielded capability`
 
