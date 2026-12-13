@@ -72,7 +72,7 @@ function main() {
     const timestamp = getTimestamp();
 
     const { wrapped: getoptSection, getoptHash, srcPath: getoptSrcPath } = loadBundledGetopt();
-    console.log(`   Version:    Ver.${verUnderscore}-IE [minds]`);
+    console.log(`   Version:    Ver.${verUnderscore} [minds]`);
     console.log(`   Git Commit: ${gitHash}`);
     console.log(`   AID-Getopt: ${getoptHash} (${path.relative(ROOT_DIR, getoptSrcPath)})`);
     console.log(`   Build Time: ${timestamp}`);
@@ -84,7 +84,7 @@ function main() {
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.${verUnderscore}-IE)
+//                      Inner Entity Minds (Ver.${verUnderscore})
 //
 //   Build Generation: ${timestamp}
 //   Git Commit:       ${gitHash}
@@ -99,14 +99,14 @@ function main() {
 //   Manager to combine character minds with structured Named Entity Recognition.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.${verUnderscore}-IE ===
+//   line reads: === Inner Entity build Ver.${verUnderscore} ===
 //
 // ============================================================================`;
 
     combined = combined.replace(/\/\/\s*={60,}[\s\S]*?\/\/\s*={60,}/, newBanner);
     combined = combined.replace(
         /globalThis\.INNER_ENTITY_BUILD = "[^"]*";/,
-        `globalThis.INNER_ENTITY_BUILD = "Ver.${verUnderscore}-IE";\nglobalThis.INNER_ENTITY_BUILD_TIME = "${timestamp}";\nglobalThis.INNER_ENTITY_FLAVOR = "minds";\nglobalThis.INNER_ENTITY_GIT_HASH = "${gitHash}";\ntry { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.${verUnderscore}-IE [minds] (${gitHash})"; const _iem = { name: "inner-entity", version: "${version}", flavor: "minds", gitHash: "${gitHash}", buildTime: "${timestamp}", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}`
+        `globalThis.INNER_ENTITY_BUILD = "Ver.${verUnderscore}";\nglobalThis.INNER_ENTITY_BUILD_TIME = "${timestamp}";\nglobalThis.INNER_ENTITY_FLAVOR = "minds";\nglobalThis.INNER_ENTITY_GIT_HASH = "${gitHash}";\ntry { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.${verUnderscore} [minds] (${gitHash})"; const _iem = { name: "inner-entity", version: "${version}", flavor: "minds", gitHash: "${gitHash}", buildTime: "${timestamp}", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}`
     );
 
     try {

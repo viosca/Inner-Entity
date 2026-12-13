@@ -82,7 +82,7 @@ runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR
     if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity Ver.3_0_0-IE [minds]")) {
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_1_0 [minds]")) {
         throw new Error(`/ie -v failed on output: got '${s.text}'`);
     }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");
@@ -405,7 +405,7 @@ console.log(`==================================================================`
     }
     // Simulate Turn T+1 context (history has NO mention of Charlie, chance is 0%, and Recent Story contains prior /ie commands in Do and inline Story mode)
     s.history.push({ text: "The tavern was quiet tonight.", type: "story" });
-    s.text = 'Recent Story:\nThe tavern was quiet tonight. /ie -v\n>>> /IE version -> Inner Entity Ver.3_0_0-IE [minds]\n> You /ie --think "Charlie".\n>>> /IE think -> Thought queued for "Charlie" on next turn.';
+    s.text = 'Recent Story:\nThe tavern was quiet tonight. /ie -v\n>>> /IE version -> Inner Entity Ver.3_1_0 [minds]\n> You /ie --think "Charlie".\n>>> /IE think -> Thought queued for "Charlie" on next turn.';
     s.InnerEntity("context");
     if (s.state.InnerSelf.agent !== "Charlie") {
         throw new Error(`Expected Turn T+1 to activate 'Charlie', got '${s.state.InnerSelf.agent}'`);

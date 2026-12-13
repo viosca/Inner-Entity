@@ -2,10 +2,10 @@
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.3_0_0-IE)
+//                      Inner Entity Minds (Ver.3_1_0)
 //
-//   Build Generation: 2026-12-13 05:57:14 UTC
-//   Git Commit:       9357afc
+//   Build Generation: 2026-12-13 06:41:24 UTC
+//   Git Commit:       5136fda
 //   Submodules:       AID-Getopt: 150c7a1
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -17,7 +17,7 @@
 //   Manager to combine character minds with structured Named Entity Recognition.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.3_0_0-IE ===
+//   line reads: === Inner Entity build Ver.3_1_0 ===
 //
 // ============================================================================
 
@@ -39,11 +39,11 @@ const IE_HELP_TEXT =
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-13 05:57:14 UTC";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_1_0";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-13 06:41:24 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "9357afc";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (9357afc)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "9357afc", buildTime: "2026-12-13 05:57:14 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "5136fda";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_1_0 [minds] (5136fda)"; const _iem = { name: "inner-entity", version: "3.1.0", flavor: "minds", gitHash: "5136fda", buildTime: "2026-12-13 06:41:24 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -2298,7 +2298,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     agents = descLines;
                 }
             }
-            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_0_0-IE";
+            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_1_0";
             const gitHash = globalThis.INNER_ENTITY_GIT_HASH || "unknown";
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 

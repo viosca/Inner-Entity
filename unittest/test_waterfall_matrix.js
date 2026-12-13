@@ -309,7 +309,7 @@ function runStaticCase(spec, ocMode) {
     if (hasEC) {
         adv.seedECSpontaneousCandidate("Vaelen");
         const tEcV = adv.runTurn("/ec -v");
-        assert(/3\.0\.0-EC/.test(tEcV.outputText), `${spec.id} [OC=${ocMode}]: /ec -v output missing 3.0.0-EC, got: ${tEcV.outputText}`);
+        assert(/Entity Cards Ver\.3\.1\.0/.test(tEcV.outputText), `${spec.id} [OC=${ocMode}]: /ec -v output missing Ver.3.1.0, got: ${tEcV.outputText}`);
         assert(!hasEcPendingOrActiveGen(adv), `${spec.id} [OC=${ocMode}]: /ec -v must not start Vaelen card gen`);
         if (hasIE) {
             assertCleanContextForCommand(tEcV, ocMode);
@@ -514,7 +514,7 @@ function runDynamicAdventure(ocMode) {
     assert(/\/IE\b/i.test(p7Ie.outputText), `[Dynamic OC=${ocMode}] Phase 7 [EC, IE] /ie -s failed`);
     assert(!hasEcPendingOrActiveGen(adv), `[Dynamic OC=${ocMode}] Phase 7 EC must defer spontaneous card gen on /ie -s after AM removal`);
     const p7Ec = adv.runTurn("/ec -v");
-    assert(/3\.0\.0-EC/.test(p7Ec.outputText), `[Dynamic OC=${ocMode}] Phase 7 /ec -v failed`);
+    assert(/Entity Cards Ver\.3\.1\.0/.test(p7Ec.outputText), `[Dynamic OC=${ocMode}] Phase 7 /ec -v failed`);
     assertCleanContextForCommand(p7Ec, ocMode);
 
     // Phase 8: [AM, EC, IE] (Re-enable AM - Clean CSCP Rejoin)

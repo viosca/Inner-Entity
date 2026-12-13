@@ -58,7 +58,7 @@ console.log("\n--- Part 2: Pure Modular Standalone with CSCP (0 Collisions) ---"
     assert.strictEqual(slot2.sandbox.text, "/ie -v", "Prompt preserved on input");
     slot2.sandbox.text = "";
     slot2.sandbox.InnerEntity("output");
-    assert(slot2.sandbox.text.includes("/IE version -> Inner Entity Ver.3_0_0-IE [minds]"), "Processed /ie -v on output");
+    assert(slot2.sandbox.text.includes("/IE version -> Inner Entity Ver.3_1_0 [minds]"), "Processed /ie -v on output");
 
     const cscpPacket = vm.runInContext("loadCSCP().read()", slot2.ctx);
     assert(cscpPacket, "CSCP packet exists");
@@ -271,7 +271,7 @@ console.log("\n--- Part 6: Pure 3-Slot Modular Waterfall, SysConfig & [Disabled]
         vmMinds.sandbox.InnerEntity("context");
         const cfgMinds = vmMinds.sandbox.storyCards.find(c => c.type === "SysConfig" && c.title === "Inner Entity [ON]");
         assert(cfgMinds, "Must create 'Inner Entity [ON]' SysConfig card");
-        assert.strictEqual(vmMinds.sandbox.INNER_ENTITY_BUILD, "Ver.3_0_0-IE", "Build must be Ver.3_0_0-IE");
+        assert.strictEqual(vmMinds.sandbox.INNER_ENTITY_BUILD, "Ver.3_1_0", "Build must be Ver.3_1_0");
         assert(!cfgMinds.entry.includes("Install Entity Cards / Auto-Cards:"), "Modular Configure card must NOT show dead Auto-Cards install toggle");
     }
 
