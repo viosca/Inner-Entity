@@ -26,12 +26,28 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Inner-Entity
     steps:
-      - name: Checkout repository
+      - name: Checkout Inner-Entity
         uses: actions/checkout@v4
         with:
+          path: Inner-Entity
           submodules: recursive
           fetch-depth: 0
+
+      - name: Checkout sibling aid-modules (for CSCP & waterfall tests)
+        uses: actions/checkout@v4
+        with:
+          repository: viosca/aid-modules
+          path: aid-modules
+
+      - name: Checkout sibling Entity-Cards (for CSCP & waterfall tests)
+        uses: actions/checkout@v4
+        with:
+          repository: viosca/Entity-Cards
+          path: Entity-Cards
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
