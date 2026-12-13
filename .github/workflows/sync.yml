@@ -43,6 +43,12 @@ jobs:
           repository: viosca/aid-modules
           path: aid-modules
 
+      - name: Checkout sibling aid-getopt (for CSCP tests)
+        uses: actions/checkout@v4
+        with:
+          repository: viosca/aid-getopt
+          path: aid-getopt
+
       - name: Checkout sibling Entity-Cards (for CSCP & waterfall tests)
         uses: actions/checkout@v4
         with:
