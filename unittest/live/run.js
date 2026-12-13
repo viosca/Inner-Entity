@@ -97,6 +97,21 @@ async function main() {
             await sendAndExpect(client, adv, "/ie --cancel", 'Cancelled queued thought for "Charlie"');
         });
 
+        await step('Say mode: /ie -think "Elena Vale" (merged trailing quote)', async () => {
+            await client.createStoryCard({
+                shortId: adv.shortId,
+                contentType: "adventure",
+                title: "Elena Vale",
+                keys: "elena vale,elena",
+                value: "A sharp-eyed investigator.",
+                type: "Person",
+                description: ""
+            });
+            await sendAndExpect(client, adv, '/ie -a "Elena Vale"', 'Added "Elena Vale" to Inner Entity', { type: "say" });
+            await sendAndExpect(client, adv, '/ie -think "Elena Vale"', 'Thought queued for "Elena Vale"', { type: "say" });
+            await sendAndExpect(client, adv, "/ie --cancel", 'Cancelled queued thought for "Elena Vale"');
+        });
+
         await step('/ie --toast thought + /ie --think "Charlie" + continue (clean prose + Brain card + toast)', async () => {
             await sendAndExpect(client, adv, "/ie --toast thought", "set to: thought");
             await sendAndExpect(client, adv, '/ie --think "Charlie"', 'Thought queued for "Charlie"');

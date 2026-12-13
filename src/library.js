@@ -4,9 +4,9 @@
 //
 //                      Inner Entity Minds (Ver.3_0_0-IE)
 //
-//   Build Generation: 2026-12-12 04:56:25 UTC
-//   Git Commit:       9ffce79
-//   Submodules:       AID-Getopt: 171f4d9
+//   Build Generation: 2026-12-13 05:57:14 UTC
+//   Git Commit:       9357afc
+//   Submodules:       AID-Getopt: 150c7a1
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
@@ -40,10 +40,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_0_0-IE";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-12 04:56:25 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-13 05:57:14 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "9ffce79";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (9ffce79)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "9ffce79", buildTime: "2026-12-12 04:56:25 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "9357afc";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_0_0-IE [minds] (9357afc)"; const _iem = { name: "inner-entity", version: "3.0.0", flavor: "minds", gitHash: "9357afc", buildTime: "2026-12-13 05:57:14 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -2263,6 +2263,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     const sayMatch = str.match(/(?:^|\n)(?:>\s*)?(?:[^\n"“]+?)\s*(?:says?|asks?|exclaims?|shouts?),?\s*["“]([\s\S]*?)["”][\s.!?]*$/i);
                     if (sayMatch) {
                         str = sayMatch[1].trim();
+                        if (str.startsWith("/") && (str.match(/"/g) || []).length % 2 === 1) {
+                            str += '"';
+                        }
                     } else {
                         const doMatchWithGt = str.match(/^(?:>\s*)(?:[^\n/]+?\s+)?(\/[a-zA-Z][a-zA-Z0-9_-]*(?:[\s\S]*?)?)[.!?,;:)]*$/i);
                         if (doMatchWithGt) {
@@ -3746,8 +3749,8 @@ globalThis.InnerEntity = InnerEntity;
     "use strict";
 
     const VERSION = "1.2.0";
-    const GIT_HASH = "ca96d11";
-    const BUILD_TIME = "2026-12-02 07:06:30 UTC";
+    const GIT_HASH = "dd078ec";
+    const BUILD_TIME = "2026-12-13 05:57:01 UTC";
 
     /**
      * Unwraps player input across Say, Do, and Story modes in AI Dungeon.
@@ -3771,6 +3774,9 @@ globalThis.InnerEntity = InnerEntity;
         const sayMatch = str.match(/(?:^|\n)(?:>\s*)?(?:[^\n"“]+?)\s*(?:says?|asks?|exclaims?|shouts?),?\s*["“]([\s\S]*?)["”][\s.!?]*$/i);
         if (sayMatch) {
             str = sayMatch[1].trim();
+            if (str.startsWith("/") && (str.match(/"/g) || []).length % 2 === 1) {
+                str += '"';
+            }
         } else {
             // 2. Action prefix unpacking (Do mode: e.g. "> You /cmd", "> Jonathon /cmd", "> [AI...] Author as Jonathon /cmd")
             // When input starts with ">", unwrap the actor prefix (which can be any character name / prompt wrapper before the slash command)
