@@ -38,6 +38,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install dependencies
+        run: npm ci
+
       - name: Update submodule if requested
         if: ${{ github.event_name == 'schedule' || github.event.inputs.update_submodule == 'true' }}
         run: |
