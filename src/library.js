@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-14 05:18:19 UTC
-//   Git Commit:       014302e
+//   Build Generation: 2026-12-14 07:09:14 UTC
+//   Git Commit:       0dfc452
 //   Submodules:       AID-Getopt: 150c7a1
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-14 05:18:19 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-14 07:09:14 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "014302e";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (014302e)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "014302e", buildTime: "2026-12-14 05:18:19 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "0dfc452";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (0dfc452)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "0dfc452", buildTime: "2026-12-14 07:09:14 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -82,6 +82,175 @@ function loadCSCP() {
 if (typeof globalThis !== "undefined") {
     globalThis.loadCSCP = loadCSCP;
 }
+
+/**
+ * Generic Interop Port (Ports & Adapters boundary for peer scripts).
+ * Adapters register via globalThis.registerInteropAdapter(adapter) or local
+ * registerInteropAdapter(adapter) and are collected ephemerally per hook.
+ */
+var _interopAdapters = (typeof globalThis !== "undefined" ? (globalThis._ieInteropAdapters ??= []) : []);
+function registerInteropAdapter(adapter) {
+    if (!adapter || typeof adapter.id !== "string" || typeof adapter.collect !== "function") {
+        return false;
+    }
+    const idx = _interopAdapters.findIndex(a => a.id === adapter.id);
+    if (idx !== -1) {
+        _interopAdapters[idx] = adapter;
+    } else {
+        _interopAdapters.push(adapter);
+    }
+    return true;
+}
+if (typeof globalThis !== "undefined") {
+    globalThis.registerInteropAdapter = registerInteropAdapter;
+}
+
+function collectInterop(ctx = {}) {
+    const bundle = {
+        yieldTurn: false,
+        standDown: false,
+        extraAgents: [],
+        mutedAgents: new Set(),
+        retiredAgents: new Set(),
+        frozenAgents: new Set(),
+        promptHints: new Map(),
+        compactPrompt: false,
+        foreignOpMatchers: [],
+        foreignKeepLineMatchers: [],
+        ignoredBrainKeys: [],
+        protectedCardTitleMatchers: [],
+        statusLines: [],
+        onContextTurn: []
+    };
+    const seenExtra = new Set();
+    for (const adapter of _interopAdapters) {
+        let part = null;
+        try {
+            part = adapter.collect(ctx);
+        } catch (err) {
+            try {
+                if (typeof state === "object" && state?.InnerSelf) {
+                    const kept = Array.isArray(state.InnerSelf.hookErrors) ? state.InnerSelf.hookErrors : [];
+                    state.InnerSelf.hookErrors = [...kept, `interop:${adapter.id}: ${err?.message || err}`].slice(-5);
+                }
+            } catch (_) {}
+            continue;
+        }
+        if (!part || typeof part !== "object") continue;
+        if (part.yieldTurn === true) bundle.yieldTurn = true;
+        if (part.standDown === true) bundle.standDown = true;
+        if (part.compactPrompt === true) bundle.compactPrompt = true;
+        if (Array.isArray(part.extraAgents)) {
+            for (const p of part.extraAgents) {
+                const name = String(p?.name || "").trim();
+                const lower = name.toLowerCase();
+                if (!name || seenExtra.has(lower)) continue;
+                seenExtra.add(lower);
+                bundle.extraAgents.push({
+                    name,
+                    aliases: Array.isArray(p.aliases) ? p.aliases.filter(a => typeof a === "string" && a.trim()) : []
+                });
+            }
+        }
+        for (const [src, dst] of [
+            [part.mutedAgents, bundle.mutedAgents],
+            [part.retiredAgents, bundle.retiredAgents],
+            [part.frozenAgents, bundle.frozenAgents]
+        ]) {
+            if (src) {
+                for (const n of src) {
+                    const s = String(n || "").trim().toLowerCase();
+                    if (s) dst.add(s);
+                }
+            }
+        }
+        if (part.promptHints && typeof part.promptHints.forEach === "function") {
+            part.promptHints.forEach((val, key) => {
+                const k = String(key || "").trim().toLowerCase();
+                const v = String(val || "").trim();
+                if (k && v && !bundle.promptHints.has(k)) {
+                    bundle.promptHints.set(k, v.slice(0, 300));
+                }
+            });
+        }
+        if (Array.isArray(part.foreignOpMatchers)) {
+            for (const fn of part.foreignOpMatchers) {
+                if (typeof fn === "function") bundle.foreignOpMatchers.push(fn);
+            }
+        }
+        if (Array.isArray(part.foreignKeepLineMatchers)) {
+            for (const fn of part.foreignKeepLineMatchers) {
+                if (typeof fn === "function") bundle.foreignKeepLineMatchers.push(fn);
+            }
+        }
+        if (Array.isArray(part.ignoredBrainKeys)) {
+            for (const rx of part.ignoredBrainKeys) {
+                if (rx && typeof rx.test === "function") bundle.ignoredBrainKeys.push(rx);
+            }
+        }
+        if (Array.isArray(part.protectedCardTitleMatchers)) {
+            for (const rx of part.protectedCardTitleMatchers) {
+                if (rx && typeof rx.test === "function") bundle.protectedCardTitleMatchers.push(rx);
+            }
+        }
+        if (Array.isArray(part.statusLines)) {
+            for (const s of part.statusLines) {
+                if (typeof s === "string" && s.trim()) bundle.statusLines.push(s.trim());
+            }
+        }
+        if (typeof part.onContextTurn === "function") {
+            bundle.onContextTurn.push(part.onContextTurn);
+        } else if (Array.isArray(part.onContextTurn)) {
+            for (const fn of part.onContextTurn) {
+                if (typeof fn === "function") bundle.onContextTurn.push(fn);
+            }
+        }
+    }
+    return bundle;
+}
+
+registerInteropAdapter({
+    id: "cscp-interop",
+    collect(ctx = {}) {
+        const packet = ctx.cscp && typeof ctx.cscp.read === "function" ? ctx.cscp.read() : null;
+        if (!packet || typeof packet !== "object") return null;
+        const sources = [];
+        if (packet.modules && typeof packet.modules === "object") {
+            for (const [modName, mod] of Object.entries(packet.modules)) {
+                if (mod && mod.interop && typeof mod.interop === "object" && modName !== "inner-entity") {
+                    sources.push(mod.interop);
+                }
+            }
+        }
+        if (packet.slots && typeof packet.slots === "object") {
+            for (const [uid, slot] of Object.entries(packet.slots)) {
+                if (slot && slot.interop && typeof slot.interop === "object" && uid !== ctx.slotUid) {
+                    sources.push(slot.interop);
+                }
+            }
+        }
+        if (sources.length === 0) return null;
+        let yieldTurn = false;
+        const foreignKeepLineMatchers = [];
+        const protectedCardTitleMatchers = [];
+        for (const src of sources) {
+            if (Number.isInteger(src.turnHold) && src.turnHold === ctx.turn) {
+                yieldTurn = true;
+            }
+            if (Array.isArray(src.foreignPatterns)) {
+                for (const rawPat of src.foreignPatterns.slice(0, 16)) {
+                    if (typeof rawPat !== "string" || !rawPat || rawPat.length > 160) continue;
+                    try {
+                        const rx = new RegExp(rawPat, "i");
+                        foreignKeepLineMatchers.push(line => rx.test(String(line || "")));
+                        protectedCardTitleMatchers.push(rx);
+                    } catch (_) {}
+                }
+            }
+        }
+        return { yieldTurn, foreignKeepLineMatchers, protectedCardTitleMatchers };
+    }
+});
 
 /**
  * Main control panel for scenario creator convenience
@@ -1654,17 +1823,68 @@ function InnerSelf(hook) {
             state._aid_foreign_slash ||
             (state._aid_system_command && !state?.InnerEntity?.commandOutput)
         ));
+        const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
+        const interop = collectInterop({
+            phase: "context",
+            turn: curTurn,
+            storyCards: Array.isArray(storyCards) ? storyCards : [],
+            text,
+            cscp,
+            slotUid: myUid
+        });
+        const emitInteropContextTurn = (askedName = null, askedKey = null) => {
+            for (const fn of interop.onContextTurn) {
+                try {
+                    fn({
+                        turn: curTurn,
+                        asked: askedName || null,
+                        key: askedKey || null,
+                        build: String(globalThis.INNER_ENTITY_BUILD || "")
+                    });
+                } catch (_) {}
+            }
+        };
         const shouldHoldTurn = () => {
-            const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
             const seamHold = Number.isInteger(IS?.holdTurn) && IS.holdTurn === curTurn;
-            return Boolean(isExternalACEventActive() || isForeignTurnLock || isStandaloneForeignSlash || (stop === true) || seamHold);
+            return Boolean(
+                isExternalACEventActive()
+                || isForeignTurnLock
+                || isStandaloneForeignSlash
+                || (stop === true)
+                || seamHold
+                || interop.standDown
+                || interop.yieldTurn
+            );
         };
         if (shouldHoldTurn()) {
-            // Pause NPC thought generation while an upstream/downstream CSCP command/task, Auto-Cards task, foreign slash command, or stop=true is active
+            // Pause NPC thought generation while an upstream/downstream CSCP command/task, Auto-Cards task, foreign slash command, interop hold, or stop=true is active
             deactivateThoughtCard();
             IS.agent = "";
+            emitInteropContextTurn(null, null);
             config.allow ? unzero() : ((IS.encoding = ""), (text ||= " "));
             return;
+        }
+        // Merge ephemeral interop cast/aliases/retirements without mutating Config.get() or the config Story Card
+        if (interop.extraAgents.length > 0 || interop.retiredAgents.size > 0) {
+            const baseAgents = Array.isArray(config.agents) ? config.agents : [];
+            const seenLower = new Set();
+            const mergedAgents = [];
+            const mergedAliasMap = Object.assign(Object.create(null), config.aliasMap || {});
+            const addEphemeral = (rawName, extraAliases = []) => {
+                const clean = cleanAgent(rawName);
+                const lower = clean.toLowerCase();
+                if (!clean || interop.retiredAgents.has(lower)) return;
+                if (!seenLower.has(lower)) {
+                    seenLower.add(lower);
+                    mergedAgents.push(clean);
+                }
+                const existing = Array.isArray(mergedAliasMap[lower]) ? mergedAliasMap[lower] : [clean];
+                mergedAliasMap[lower] = [...new Set([...existing, ...extraAliases.map(a => cleanAgent(a)).filter(Boolean)])];
+            };
+            for (const a of baseAgents) addEphemeral(a);
+            for (const p of interop.extraAgents) addEphemeral(p.name, p.aliases);
+            config.agents = mergedAgents;
+            config.aliasMap = mergedAliasMap;
         }
         if (!config.allow) {
             // Early exit if Inner Self is disabled
@@ -1883,7 +2103,7 @@ function InnerSelf(hook) {
             for (let [a, n] = [0, config.agents.length]; a < n; a++) {
                 const agentName = config.agents[a];
                 const canonLower = cleanAgent(agentName).toLowerCase();
-                if (suppressedAgents.has(canonLower)) {
+                if (suppressedAgents.has(canonLower) || interop.mutedAgents.has(canonLower)) {
                     scores.push(0);
                     continue;
                 }
@@ -2305,13 +2525,15 @@ function InnerSelf(hook) {
             // choosing a memorable key became one. The "then a space, then =,
             // then a space" walkthrough went, because the EXACT SHAPE line
             // above it already shows exactly that.
+            const agentHint = interop.promptHints.get(cleanAgent(agent.name).toLowerCase()) || "";
+            const hintLine = agentHint ? `\n- ${agentHint}` : "";
             const taskInstructions = () => `<SYSTEM>
 # OPERATING ENVIRONMENT
 - ${config.player} is the "you" character of the story AND the real player.
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
-- ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.
+- ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}
 
-Write or overwrite a thought (section 1). Use 2 or 3 only when a thought is already stored.
+Write or overwrite a thought (section 1).${interop.compactPrompt ? "" : " Use 2 or 3 only when a thought is already stored."}
 
 ## 1) THOUGHT-WRITING FORMAT
 Start your output **immediately** with:
@@ -2323,7 +2545,7 @@ Start your output **immediately** with:
   - Never repeat, novelty and uniqueness are top priorities.
   - ${ownership(agent.name)} thought must be short. Never hallucinate facts.
 - End the sentence with a period and backtick **inside** the parentheses; close with ".\`)".
-Reusing an existing key overwrites that thought; a new key creates one.
+Reusing an existing key overwrites that thought; a new key creates one.${interop.compactPrompt ? "" : `
 
 ## 2) RENAMING A THOUGHT (KEY CHANGE)
    **(new_key_name = old_key_name)**
@@ -2331,7 +2553,7 @@ Moves the stored thought to the new key; the old key ceases to exist. Never writ
 
 ## 3) DELETING A THOUGHT
    **(delete key_name_to_forget)**
-The key must already exist and the thought is erased permanently. Choose the most useless one, never a core thought.
+The key must already exist and the thought is erased permanently. Choose the most useless one, never a core thought.`}
 
 ## SHARED RULES
 1. THE FIRST CHAR OF THE WHOLE OUTPUT MUST BE "(".
@@ -2419,6 +2641,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 // Side effect on IS.agent, exactly as before
                 IS.agent = " ";
             }
+            emitInteropContextTurn(skipTask ? null : agent.name, null);
             // One set, or no task at all. Nothing chooses between versions of
             // it, because there is only one version of it.
             const taskPrompt = skipTask ? "" : measureInstructions();
@@ -2698,6 +2921,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
             } else if (cli ? cli.hasFlag("info") : /^(?:[-—–−]{1,2}(?:i|info|diag|you)|info|diag)\b/i.test(argsStr)) {
                 const isOC = (typeof info !== "undefined" && info?.useCacheEfficient) || false;
                 const acLinked = hasAutoCards() || hasUpstreamECSlot || hasExternalAutoCardsCard() || Boolean(cscp?.read?.()?.modules?.["entity-cards"]);
+                const curTurnInfo = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
+                const interopInfo = collectInterop({ phase: "input", turn: curTurnInfo, storyCards: Array.isArray(storyCards) ? storyCards : [], text, cscp, slotUid: myUid });
                 cmdOutput = `/IE info -> Inner Entity Diagnostics:\n` +
                        `  Build: ${buildVer} [${flavor}] (git: ${gitHash})\n` +
                        `  Configured NPCs: ${agents.length > 0 ? agents.join(", ") : "(none)"}\n` +
@@ -2710,6 +2935,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Alias Parsing: ${(config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) ? "On" : "Off"}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
                        `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
+                       (interopInfo.statusLines.length > 0 ? `\n  Interop: ${interopInfo.statusLines.join(" | ")}` : "") +
+                       (interopInfo.standDown ? `\n  Interop Status: Standing down (un-bridged peer config detected)` : "") +
                        ((IS.sceneAway && Object.keys(IS.sceneAway).length > 0) ? `\n  Scene Filtered: ${Object.entries(IS.sceneAway).map(([k, v]) => `${k} (${v})`).join(", ")}` : "") +
                        ((Array.isArray(IS.hookErrors) && IS.hookErrors.length > 0) ? `\n  Recent Hook Errors:\n    ${IS.hookErrors.join("\n    ")}` : "");
             } else if (hasScene || hasSanitize || hasAliases) {
@@ -2826,6 +3053,15 @@ The key must already exist and the thought is erased permanently. Choose the mos
     // ==================== OUTPUT HOOK ====================
     // If an Inner Entity slash command was processed on input, deliver its output cleanly
     const hadForeignSlash = Boolean(typeof state !== "undefined" && state?._aid_foreign_slash);
+    const outTurn = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
+    const outInterop = collectInterop({
+        phase: "output",
+        turn: outTurn,
+        storyCards: Array.isArray(storyCards) ? storyCards : [],
+        text,
+        cscp,
+        slotUid: myUid
+    });
     if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
         const cmdOut = state.InnerEntity.commandOutput;
         delete state.InnerEntity.commandOutput;
@@ -2835,6 +3071,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
         return;
     } else if (
         hadForeignSlash ||
+        outInterop.standDown ||
+        outInterop.yieldTurn ||
         isExternalACEventActive() ||
         (cscp && (
             (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
@@ -3017,7 +3255,7 @@ I hope you will have lots of fun!
     // Models sometimes forget their parentheses, the poor dears
     if (!/[()\[\]{}]/.test(text) && ((
         /^\s*(?:del(?:et(?:e[ds]?|ing))?|for(?:get(?:s|ting)?|got(?:ten)?)|remov(?:e[ds]?|ing))(?:[\s_]*(?:key(?:_name)?|thought|memory|unwanted(?:_key)?))?[\s=:]*[a-z0-9A-Z]*_+[a-z0-9A-Z]/i
-    ).test(text) || /^\s*[a-z0-9A-Z_]+\s*=/.test(text))) {
+    ).test(text) || /^\s*[a-z0-9A-Z_]+\s*=/.test(text)) && !outInterop.foreignOpMatchers.some(fn => fn(text.trimStart(), ""))) {
         // (?:del|delete|deleted|deletes|deleting|forget|forgets|forgetting|forgot|forgotten|remove|removed|removes|removing)
         // Fully unenclosed block resembles a known pattern
         // Add an opening parentheses so the block parser can handle it
@@ -3193,6 +3431,11 @@ I hope you will have lots of fun!
     // ==================== BLOCK INTERPRETER ====================
     // Process extracted block and queue appropriate operations
     interpreter: for (const block of blocks) {
+        const blockStart = text.indexOf(block);
+        const lineBeforeBlock = blockStart > 0 ? text.slice(text.lastIndexOf("\n", blockStart - 1) + 1, blockStart) : "";
+        if (outInterop.foreignOpMatchers.some(fn => fn(block, lineBeforeBlock))) {
+            continue;
+        }
         // Remove the block from the output text unless debug mode is enabled
         deblock: {
             let start = text.indexOf(block);
@@ -3305,12 +3548,14 @@ I hope you will have lots of fun!
                 .replace(/(?:_(?:and|or))?_th(?:oughts?|ink(?:ing))$/, "")
             );
         })();
-        if ((key === "") || ((
+        if ((key === "") || (
+            !(key in agent.brain) && outInterop.ignoredBrainKeys.some(rx => rx.test(key))
+        ) || ((
             (60 < key.length)
             || ["thought", "thoughts", "think", "thinking", "any_name", "example_name"].includes(key)
             || ["any_key", "key_name", "example_key"].some(s => key.includes(s))
         ) && !(key in agent.brain))) {
-            // Skip invalid or placeholder keys copied from the task prompts
+            // Skip invalid, foreign, or placeholder keys
             continue;
         }
         // ==================== VALUE EXTRACTION ====================
@@ -3460,10 +3705,26 @@ I hope you will have lots of fun!
     // This removes artifacts, formatting issues, and unwanted patterns
     const preserveMatchers = [];
     const hadOriginalProse = /[\p{L}\p{N}]/u.test(originalOutputText.replace(/[\u200B-\u200D]+/g, ""));
+    const stashedForeignLines = new Map();
+    if (outInterop.foreignKeepLineMatchers.length > 0) {
+        const keepState = Object.create(null);
+        const rawLines = String(text).split("\n");
+        text = rawLines.map((line, idx) => {
+            if (outInterop.foreignKeepLineMatchers.some(fn => fn(line, idx, rawLines, keepState))) {
+                const token = `IEKEEP${idx}TOKEN`;
+                stashedForeignLines.set(token, line);
+                return token;
+            }
+            return line;
+        }).join("\n");
+    }
     text = (simplify(config.debug ? text : text.replaceAll("_", ""))
         .trim()
         .split("\n")
         .filter(line => {
+            if (stashedForeignLines.has(line.trim())) {
+                return true;
+            }
             if (preserveMatchers.some(rx => rx.test(line))) {
                 return true;
             }
@@ -3499,6 +3760,7 @@ I hope you will have lots of fun!
                 || /^[ -]+$/.test(lower)
             );
         })
+        .map(line => (stashedForeignLines.size > 0 && stashedForeignLines.has(line.trim())) ? stashedForeignLines.get(line.trim()) : line)
         .join("\n")
         .trim()
         // Collapse excessive newlines to a maximum of two
@@ -4711,3 +4973,240 @@ globalThis.InnerEntity = InnerEntity;
 
     return api;
 });
+
+
+// ============================================================================
+// BUNDLED INTEROP ADAPTERS
+// ============================================================================
+
+// Adapter: handover-adapter.js
+(function () {
+"use strict";
+/**
+ * Story-Card Hand-over / Hand-out Protocol Adapter
+ *
+ * Bridges external peer scripts using the `Inner Self Hand-over: <Name>` /
+ * `Inner Self Hand-out` Story-Card IPC convention (BONDs, NEMESIS, etc.) and
+ * protects generic `{tag: ...}` / `{none}` / `NEMESIS RECORD` / `(bond = ...)`
+ * output syntax through Inner-Entity's generic Interop Port.
+ */
+const HANDOVER_TITLE_RX = /^\s*Inner Self Hand-over:\s*(.+?)\s*$/i;
+const HANDOUT_TITLE = "Inner Self Hand-out";
+const HANDOUT_KEYS = "innerself_handout";
+const BONDS_CONFIG_RX = /^\s*(?:Inner Self\s*\/\s*)?Bonds Config\s*$/i;
+const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
+
+const FOREIGN_OP_BOND_RX = /^[(\[{]\s*bond\s*=/i;
+const FOREIGN_OP_RECORD_RX = /^[(\[{]\s*(?:name|title|status)\s*:[^)\]}\n]*?[;|]\s*(?:title|status|gives|limits|open)\s*:/i;
+const NEMESIS_FIELD_LINE_RX = /^[\t >*_#-]*(?:status|physical|capabilities|position|relationships|history|drive|return|urgency)\**[\t ]*:/i;
+const KEEP_GENERIC_TAG_RX = /\{\s*(?:bond|bondscene)\s*:|\(\s*bond\s*=|\{\s*[A-Za-z][A-Za-z' -]{0,30}:\s*(?![\x60"'\u201C\u2018])[^{}\n]*\}|\{\s*none\s*\}/i;
+const NEMESIS_BEGIN_RX = /NEMESIS\s+RECORD\s+BEGIN|<<NEMESIS>>/i;
+const NEMESIS_END_RX = /NEMESIS\s+RECORD\s+END|<<\/(?:END)?NEMESIS>>|<<ENDNEMESIS>>/i;
+const IGNORED_BRAIN_KEY_RX = /^(?:bonds?|bond_(?:memory|record|update)|bonds_memory|(?:[a-z0-9_]*_)?gives_way|nemesis(?:_(?:record|update|memory))?|mode|status|physical|capabilities|position|relationships|history|drive|return|urgency|reason)$/;
+
+function stripZWS(s) {
+    return String(s || "").replace(/[\u200B-\u200D]/g, "").trim();
+}
+
+function cleanWordList(arr, max = 64) {
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    for (const item of arr) {
+        if (typeof item !== "string") continue;
+        const clean = stripZWS(item);
+        if (clean && clean.length <= 40) {
+            out.push(clean);
+            if (out.length >= max) break;
+        }
+    }
+    return out;
+}
+
+function parseHandoverJson(rawDesc) {
+    const text = String(rawDesc || "");
+    const first = text.indexOf("{");
+    const last = text.lastIndexOf("}");
+    if (first === -1 || last <= first) return null;
+    try {
+        const parsed = JSON.parse(text.slice(first, last + 1));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+        return parsed;
+    } catch (_) {
+        return null;
+    }
+}
+
+function upsertHandoutCard(cards, snapshot) {
+    if (!Array.isArray(cards)) return;
+    let card = cards.find(c => c && String(c.title || "").trim() === HANDOUT_TITLE) || null;
+    if (!card && typeof addStoryCard === "function") {
+        const made = addStoryCard(HANDOUT_KEYS, "", "class", HANDOUT_TITLE, "");
+        if (made !== false) {
+            card = cards.find(c => c && String(c.title || "").trim() === HANDOUT_TITLE) || null;
+        }
+    }
+    if (!card) {
+        card = {
+            title: HANDOUT_TITLE,
+            keys: HANDOUT_KEYS,
+            entry: "",
+            type: "class",
+            description: ""
+        };
+        cards.push(card);
+    }
+    const payload = {
+        v: 1,
+        from: "Inner Self",
+        turn: Number.isInteger(snapshot.turn) ? snapshot.turn : -1,
+        hook: "context",
+        asked: snapshot.asked || null,
+        key: snapshot.key || null,
+        build: String(snapshot.build || "")
+    };
+    card.keys = HANDOUT_KEYS;
+    card.entry = "";
+    card.type = card.type || "class";
+    card.description = `// Inner Self hand-out v1. Written every context hook; edits are overwritten.\n${JSON.stringify(payload)}`;
+}
+
+if (typeof registerInteropAdapter === "function") {
+    registerInteropAdapter({
+        id: "handover-adapter",
+        collect(ctx = {}) {
+            const cards = Array.isArray(ctx.storyCards) ? ctx.storyCards : [];
+            const now = Number.isInteger(ctx.turn) ? ctx.turn : -1;
+            const handoverCards = [];
+            let hasBondsConfig = false;
+            let hasNemesisConfig = false;
+
+            for (const c of cards) {
+                if (!c || typeof c !== "object") continue;
+                const title = String(c.title || "");
+                if (HANDOVER_TITLE_RX.test(title)) handoverCards.push(c);
+                if (BONDS_CONFIG_RX.test(title)) hasBondsConfig = true;
+                if (NEMESIS_CONFIG_RX.test(title)) hasNemesisConfig = true;
+            }
+
+            const handedNames = [];
+            const extraAgents = [];
+            const seenExtra = new Set();
+            const retiredAgents = [];
+            const mutedAgents = [];
+            const frozenAgents = [];
+            const promptHints = new Map();
+            const statusLines = [];
+            let yieldTurn = false;
+            let compactPrompt = false;
+
+            for (const card of handoverCards) {
+                const match = HANDOVER_TITLE_RX.exec(String(card.title || ""));
+                const from = (match ? match[1] : "peer").slice(0, 40);
+                handedNames.push(from);
+                const o = parseHandoverJson(card.description);
+                if (!o) {
+                    statusLines.push(`${from}: invalid JSON`);
+                    continue;
+                }
+                if (!Number.isInteger(o.v) || o.v < 1) {
+                    statusLines.push(`${from}: unsupported v=${JSON.stringify(o.v)}`);
+                    continue;
+                }
+                if (Array.isArray(o.people)) {
+                    for (const p of o.people.slice(0, 64)) {
+                        if (!p || typeof p.name !== "string") continue;
+                        const name = stripZWS(p.name);
+                        const lower = name.toLowerCase();
+                        if (!name || name.length > 40 || seenExtra.has(lower)) continue;
+                        seenExtra.add(lower);
+                        const aliases = [
+                            ...cleanWordList(p.aliases, 8),
+                            ...cleanWordList(p.caps, 4)
+                        ];
+                        extraAgents.push({ name, aliases });
+                    }
+                }
+                retiredAgents.push(...cleanWordList(o.retired));
+                mutedAgents.push(...cleanWordList(o.quiet));
+                frozenAgents.push(...cleanWordList(o.noGrowth));
+                if (o.lines && typeof o.lines === "object" && !Array.isArray(o.lines)) {
+                    for (const [k, v] of Object.entries(o.lines)) {
+                        if (typeof v !== "string") continue;
+                        const keyLower = String(k).trim().toLowerCase();
+                        const hint = v.replace(/[()[\]{}]/g, "").trim().slice(0, 300);
+                        if (keyLower && hint && !promptHints.has(keyLower)) {
+                            promptHints.set(keyLower, hint);
+                        }
+                    }
+                }
+                if (Number.isInteger(o.holdTurn) && o.holdTurn === now) {
+                    yieldTurn = true;
+                }
+                if (o.compact === true) {
+                    compactPrompt = true;
+                }
+                const fresh = Number.isInteger(o.turn) && (now - o.turn) >= 0 && (now - o.turn) <= 2;
+                const sceneWords = fresh && Array.isArray(o.scene) ? cleanWordList(o.scene, 12) : [];
+                statusLines.push(
+                    `${from}: v${o.v} t${Number.isInteger(o.turn) ? o.turn : "?"}${fresh ? "" : " (old)"}` +
+                    (sceneWords.length > 0 ? ` scene [${sceneWords.join(", ")}]` : "")
+                );
+            }
+
+            const hasHanded = re => handedNames.some(n => re.test(n));
+            const standDown = Boolean(
+                (hasBondsConfig && !hasHanded(/^bonds$/i)) ||
+                (hasNemesisConfig && !hasHanded(/^neme\.?sys$/i))
+            );
+
+            const foreignOpMatchers = [
+                (span, lineBefore) => {
+                    const s = String(span || "");
+                    if (FOREIGN_OP_BOND_RX.test(s) || FOREIGN_OP_RECORD_RX.test(s) || KEEP_GENERIC_TAG_RX.test(s)) return true;
+                    if (hasNemesisConfig && NEMESIS_FIELD_LINE_RX.test(String(lineBefore || ""))) return true;
+                    return false;
+                }
+            ];
+
+            const foreignKeepLineMatchers = [
+                (line, idx, _lines, st) => {
+                    const s = String(line || "");
+                    if (NEMESIS_BEGIN_RX.test(s)) {
+                        st.nemesisOpenLine = idx;
+                    }
+                    const inNemesis = Number.isInteger(st.nemesisOpenLine) && st.nemesisOpenLine >= 0;
+                    const keep = inNemesis || KEEP_GENERIC_TAG_RX.test(s);
+                    if (NEMESIS_END_RX.test(s) || (inNemesis && (idx - st.nemesisOpenLine) >= 40)) {
+                        st.nemesisOpenLine = -1;
+                    }
+                    return keep;
+                }
+            ];
+
+            return {
+                yieldTurn,
+                standDown,
+                extraAgents,
+                mutedAgents,
+                retiredAgents,
+                frozenAgents,
+                promptHints,
+                compactPrompt,
+                foreignOpMatchers,
+                foreignKeepLineMatchers,
+                ignoredBrainKeys: [IGNORED_BRAIN_KEY_RX],
+                protectedCardTitleMatchers: [
+                    HANDOVER_TITLE_RX,
+                    /^\s*Inner Self Hand-out\s*$/i,
+                    BONDS_CONFIG_RX,
+                    NEMESIS_CONFIG_RX
+                ],
+                statusLines,
+                onContextTurn: handoverCards.length > 0
+                    ? snapshot => upsertHandoutCard(cards, snapshot)
+                    : null
+            };
+        }
+    });
+}
+})();

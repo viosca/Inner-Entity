@@ -55,6 +55,31 @@ function loadBundledGetopt() {
     return { wrapped, getoptHash, srcPath };
 }
 
+function loadAdapters() {
+    const adaptersDir = path.join(ROOT_DIR, "src", "adapters");
+    if (!fs.existsSync(adaptersDir)) {
+        return "";
+    }
+    const files = fs.readdirSync(adaptersDir).filter(f => f.endsWith(".js")).sort();
+    if (files.length === 0) {
+        return "";
+    }
+    const parts = [
+        "",
+        "// ============================================================================",
+        "// BUNDLED INTEROP ADAPTERS",
+        "// ============================================================================",
+        ""
+    ];
+    for (const file of files) {
+        const raw = fs.readFileSync(path.join(adaptersDir, file), "utf8").trim();
+        parts.push(`// Adapter: ${file}`);
+        parts.push(`(function () {\n"use strict";\n${raw}\n})();`);
+        parts.push("");
+    }
+    return parts.join("\n");
+}
+
 function main() {
     console.log("==================================================================");
     console.log("  BUILDING Inner-Entity Pure Modular Minds Artifact (src/library.js)");
@@ -108,6 +133,11 @@ function main() {
         /globalThis\.INNER_ENTITY_BUILD = "[^"]*";/,
         `globalThis.INNER_ENTITY_BUILD = "Ver.${verUnderscore}";\nglobalThis.INNER_ENTITY_BUILD_TIME = "${timestamp}";\nglobalThis.INNER_ENTITY_FLAVOR = "minds";\nglobalThis.INNER_ENTITY_GIT_HASH = "${gitHash}";\ntry { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.${verUnderscore} [minds] (${gitHash})"; const _iem = { name: "inner-entity", version: "${version}", flavor: "minds", gitHash: "${gitHash}", buildTime: "${timestamp}", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}`
     );
+
+    const adaptersSection = loadAdapters();
+    if (adaptersSection) {
+        combined = `${combined}\n${adaptersSection}`;
+    }
 
     try {
         new vm.Script(combined);
