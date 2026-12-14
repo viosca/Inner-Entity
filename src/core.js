@@ -1901,6 +1901,7 @@ function InnerSelf(hook) {
             IS.forceAgent = "";
             deactivateThoughtCard();
             deindicateAll();
+            emitInteropContextTurn(null, null);
             unzero();
             return;
         }
