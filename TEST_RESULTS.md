@@ -1,16 +1,17 @@
 # Inner-Entity (IE) — Test Results
 
 - **Status:** PASS
-- **Timestamp:** `2026-12-14T06:04:55.343Z` (started `2026-12-14T06:02:02.171Z`)
-- **Version:** `v3.2.0` | **Branch:** `main` | **Git:** `110a158`
-- **Build:** 2026-12-14 06:01:50 UTC
-- **Runtime:** /IE version -> Inner Entity Ver.3_2_0 [minds] (git: 110a158)
-- **Draft Testbed:** Scenario `TjmtlNhiq34d` / Adventure `Y5fHzctaetuM`
+- **Timestamp:** `2026-12-14T07:16:27.655Z` (started `2026-12-14T07:13:48.195Z`)
+- **Version:** `v3.2.0` | **Branch:** `feat/bonds-nemesis-interop` | **Git:** `69083f6`
+- **Build:** 2026-12-14 07:09:14 UTC
+- **Runtime:** /IE version -> Inner Entity Ver.3_2_0 [minds] (git: 0dfc452)
+- **Draft Testbed:** Scenario `TjmtlNhiq34d` / Adventure `GSTc-gwmWp7o`
 
 ## Unit Suites
 - test_lifecycle.js
 - test_cscp_inner_entity.js
 - test_waterfall_matrix.js
+- test_interop_adapter.js
 
 ## Live Regression Checks
 - ✔ /ie -v (Do mode)
