@@ -2,7 +2,7 @@
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.3_1_0)
+//                      Inner Entity Minds (Ver.3_2_0)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
 //   do not add to it. If an older copy is left anywhere below,
@@ -12,7 +12,7 @@
 //   cognition with Optimized Context prompt caching (XloSky patch) and CSCP v1.2.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.3_1_0 ===
+//   line reads: === Inner Entity build Ver.3_2_0 ===
 //
 // ============================================================================
 
@@ -25,6 +25,9 @@ const IE_HELP_TEXT =
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
     "  /ie --toast [ops]           Set/toggle brain-op toast (off|thought|rename|forget|all)\n" +
+    "  /ie --scene [on|off]        Toggle scene-presence trigger filtering\n" +
+    "  /ie --sanitize [on|off]     Toggle split-thought & prompt-leak output cleanup\n" +
+    "  /ie --aliases [on|off]      Toggle Name (Alias1, Alias2) config parsing\n" +
     "  /ie -s, --status, --list    List active simulated character minds & thoughts\n" +
     "  /ie -i, --info, --diag      Display cognitive engine diagnostics\n" +
     "  /ie -c, --characters        List configured scenario NPCs\n" +
@@ -34,7 +37,7 @@ const IE_HELP_TEXT =
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.3_1_0";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -141,6 +144,22 @@ globalThis.MainSettings = (class MainSettings {
     // Which brain operations emit IE::<OP>::<character>::<payload> toasts? ("off", "thought", "rename", "forget", "all", or comma-separated)
     TOAST_BRAIN_OPERATIONS: "off"
     // ("off", "thought", "rename", "forget", "all")
+    ,
+    // Should Inner Entity filter lookback triggers by physical scene presence (skipping hearsay, notes, and departed NPCs)?
+    SCENE_PRESENCE_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity repair split thoughts and scrub leaked task/prompt headers from model output?
+    SANITIZE_OUTPUT: true
+    // (true or false)
+    ,
+    // Should Inner Entity parse Name (Alias1, Alias2) entries from the config card?
+    ALIAS_PARSING: true
+    // (true or false)
+    ,
+    // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
+    DIAGNOSTIC_ERROR_LIMIT: 5
+    // (0 to 20)
     ,
     }; //——————————————————————————————————————————————————————————————————————————————
 
@@ -327,6 +346,22 @@ function InnerSelf(hook) {
     // Which brain operations emit IE::<OP>::<character>::<payload> toasts? ("off", "thought", "rename", "forget", "all", or comma-separated)
     TOAST_BRAIN_OPERATIONS: "off"
     // ("off", "thought", "rename", "forget", "all")
+    ,
+    // Should Inner Entity filter lookback triggers by physical scene presence?
+    SCENE_PRESENCE_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity repair split thoughts and scrub leaked task/prompt headers from model output?
+    SANITIZE_OUTPUT: true
+    // (true or false)
+    ,
+    // Should Inner Entity parse Name (Alias1, Alias2) entries from the config card?
+    ALIAS_PARSING: true
+    // (true or false)
+    ,
+    // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
+    DIAGNOSTIC_ERROR_LIMIT: 5
+    // (0 to 20)
     ,
     }; //——————————————————————————————————————————————————————————————————————————————
 
@@ -649,6 +684,90 @@ function InnerSelf(hook) {
      * @returns {string} Cleaned agent name
      */
     const cleanAgent = (agent = "") => String(agent).replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
+    const recordHookError = (where = "", error = null, expectedName = "") => {
+        try {
+            if (expectedName && error?.name === expectedName) return;
+            const limit = Math.max(0, Math.min(20, Number((typeof state === "object" && state?.InnerSelf?.diagErrorLimit !== undefined) ? state.InnerSelf.diagErrorLimit : (S.DIAGNOSTIC_ERROR_LIMIT ?? 5)) || 0));
+            const msg = String(error?.message ?? error ?? "Unknown error").slice(0, 240);
+            try { log(`Inner Entity caught -> ${where}: ${msg}`); } catch (_) {}
+            if (limit <= 0) return;
+            const isObj = (typeof state === "object" && state && state.InnerSelf && typeof state.InnerSelf === "object" && !Array.isArray(state.InnerSelf))
+                ? state.InnerSelf
+                : null;
+            if (!isObj) return;
+            const turn = Number.isInteger(info?.actionCount) ? info.actionCount : 0;
+            const kept = Array.isArray(isObj.hookErrors) ? isObj.hookErrors.filter(e => typeof e === "string") : [];
+            isObj.hookErrors = [...kept, `t${turn} ${where}: ${msg}`].slice(-limit);
+        } catch (_) {}
+    };
+    const parseAgentEntries = (raw, playerName = "", enableAliasParsing = true) => {
+        const chunks = [];
+        if (Array.isArray(raw)) {
+            for (const item of raw) {
+                if (typeof item === "string") chunks.push(item);
+            }
+        } else if (typeof raw === "string") {
+            let cur = "";
+            let depth = 0;
+            for (const ch of raw) {
+                if (ch === "\n" || ch === "\r" || (ch === "," && depth === 0)) {
+                    if (cur.trim()) chunks.push(cur);
+                    cur = "";
+                    depth = 0;
+                } else {
+                    if (ch === "(") depth++;
+                    else if (ch === ")") depth = Math.max(0, depth - 1);
+                    cur += ch;
+                }
+            }
+            if (cur.trim()) chunks.push(cur);
+        }
+        const playerLower = cleanAgent(playerName).toLowerCase();
+        const agentsOut = [];
+        const aliasMap = {};
+        const seenCanon = new Set();
+        for (const chunk of chunks) {
+            const line = String(chunk).replace(/[\u200B-\u200D]+/g, "").trim();
+            if (!line) continue;
+            let canonical = "";
+            let rawAliases = "";
+            if (enableAliasParsing) {
+                const m = line.match(/^([^()]*?)\s*\(([^()]*)\)?\s*$/);
+                canonical = cleanAgent((m ? m[1] : line).replace(/[()]/g, ""));
+                rawAliases = m ? m[2] : "";
+            } else {
+                canonical = cleanAgent(line);
+            }
+            if (!canonical) continue;
+            const canonLower = canonical.toLowerCase();
+            if (playerLower && canonLower === playerLower) continue;
+            if (!seenCanon.has(canonLower)) {
+                seenCanon.add(canonLower);
+                agentsOut.push(canonical);
+            }
+            const existing = Array.isArray(aliasMap[canonLower]) ? [...aliasMap[canonLower]] : [canonical];
+            if (enableAliasParsing && rawAliases) {
+                for (const part of rawAliases.split(/[,;/]/)) {
+                    const alias = cleanAgent(part.replace(/[()]/g, ""));
+                    const aliasLower = alias.toLowerCase();
+                    if (!alias || alias.length < 2) continue;
+                    if (playerLower && aliasLower === playerLower) continue;
+                    if (!existing.some(e => e.toLowerCase() === aliasLower)) {
+                        existing.push(alias);
+                    }
+                }
+            }
+            aliasMap[canonLower] = existing;
+        }
+        return { agents: agentsOut, aliasMap };
+    };
+    const formatAgentEntry = (canonical = "", aliasMap = {}, enableAliasParsing = true) => {
+        const clean = cleanAgent(canonical);
+        if (!clean || !enableAliasParsing || !aliasMap || typeof aliasMap !== "object") return clean;
+        const list = Array.isArray(aliasMap[clean.toLowerCase()]) ? aliasMap[clean.toLowerCase()] : [];
+        const extras = list.filter(a => a && a.toLowerCase() !== clean.toLowerCase());
+        return extras.length > 0 ? `${clean} (${extras.join(", ")})` : clean;
+    };
     /**
      * Finds an existing lore Story Card matching a character name (case-insensitive)
      * Excludes Inner Entity config/task/brain cards and Auto-Cards/Entity-Cards config cards
@@ -729,7 +848,13 @@ function InnerSelf(hook) {
             json: false,
             debug: false,
             pin: false,
-            agents: []
+            toastOps: "off",
+            scenePresence: true,
+            sanitizeOutput: true,
+            aliasParsing: true,
+            diagErrorLimit: 5,
+            agents: [],
+            aliasMap: {}
         });
         /** @type {config} */
         const config = { card: null };
@@ -895,6 +1020,19 @@ function InnerSelf(hook) {
                         return config.toastOps;
                     }
                 },
+                { message: "Filter triggers by scene presence:", ...factory(
+                    "scenePresence", S.SCENE_PRESENCE_FILTER
+                ) },
+                { message: "Clean split thoughts and prompt leaks:", ...factory(
+                    "sanitizeOutput", S.SANITIZE_OUTPUT
+                ) },
+                { message: "Parse character aliases in parentheses:", ...factory(
+                    "aliasParsing", S.ALIAS_PARSING
+                ) },
+                { message: "Max hook errors kept for diagnostics:", ...factory(
+                    "diagErrorLimit", S.DIAGNOSTIC_ERROR_LIMIT,
+                    { lower: 0, upper: 20 }
+                ) },
                 {
                     message: "Write the name(s) of your non-player characters at the very bottom of the \"notes\" section below. This is mandatory because it allows Inner Self to assemble independent minds for the correct individuals."
                 }
@@ -910,25 +1048,21 @@ function InnerSelf(hook) {
                 {
                     // This is where players list their NPCs
                     message: "Write the first name of every intelligent story character on separate lines below, listed from highest to lowest trigger priority:",
-                    builder: (cfg = {}) => ["", "", ...(
-                        config.agents ?? cfg.setter?.(S.IMPORTANT_SCENARIO_CHARACTERS)
-                    ), ""].join("\n"),
+                    builder: (cfg = {}) => {
+                        const list = config.agents ?? cfg.setter?.(S.IMPORTANT_SCENARIO_CHARACTERS) ?? [];
+                        const useAliases = config.aliasParsing ?? Boolean(S.ALIAS_PARSING);
+                        return ["", "", ...list.map(a => formatAgentEntry(a, config.aliasMap, useAliases)), ""].join("\n");
+                    },
                     setter: (value = null, fallible = false) => {
-                        // Accept string (from card) or array (from code)
-                        if (typeof value === "string") {
-                            config.agents = value.split(/[,\n]/);
-                        } else if (Array.isArray(value)) {
-                            config.agents = value.filter(agent => (typeof agent === "string"));
-                        } else if (fallible) {
-                            return;
-                        } else {
+                        if (typeof value !== "string" && !Array.isArray(value)) {
+                            if (fallible) return;
+                            config.aliasMap = {};
                             return (config.agents = [...fallback.agents]);
                         }
-                        // Clean, deduplicate, and remove empties
-                        return (config.agents = [...new Set(config.agents
-                            .map(agent => cleanAgent(agent))
-                            .filter(agent => (agent !== ""))
-                        )]);
+                        const useAliases = config.aliasParsing ?? Boolean(S.ALIAS_PARSING);
+                        const parsed = parseAgentEntries(value, config.player ?? S.PREDETERMINED_PLAYER_CHARACTER_NAME, useAliases);
+                        config.aliasMap = parsed.aliasMap;
+                        return (config.agents = parsed.agents);
                     }
                 }
             ]
@@ -1055,13 +1189,16 @@ function InnerSelf(hook) {
         );
         if (config.card === null) {
             if (IS.configBackup && typeof IS.configBackup === "object") {
-                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps"]) {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "diagErrorLimit"]) {
                     if (IS.configBackup[key] !== undefined) {
                         config[key] = IS.configBackup[key];
                     }
                 }
                 if (Array.isArray(IS.configBackup.agents)) {
                     config.agents = [...IS.configBackup.agents];
+                }
+                if (IS.configBackup.aliasMap && typeof IS.configBackup.aliasMap === "object") {
+                    config.aliasMap = { ...IS.configBackup.aliasMap };
                 }
             }
             const initialAllow = (config.allow !== undefined) ? config.allow : Boolean(S.IS_INNER_SELF_ENABLED_BY_DEFAULT);
@@ -1149,8 +1286,14 @@ function InnerSelf(hook) {
             debug: config.debug,
             pin: config.pin,
             toastOps: config.toastOps,
-            agents: Array.isArray(config.agents) ? [...config.agents] : []
+            scenePresence: config.scenePresence,
+            sanitizeOutput: config.sanitizeOutput,
+            aliasParsing: config.aliasParsing,
+            diagErrorLimit: config.diagErrorLimit,
+            agents: Array.isArray(config.agents) ? [...config.agents] : [],
+            aliasMap: (config.aliasMap && typeof config.aliasMap === "object") ? { ...config.aliasMap } : {}
         };
+        IS.diagErrorLimit = config.diagErrorLimit;
         return config;
     } }
     /**
@@ -1487,6 +1630,9 @@ function InnerSelf(hook) {
                 storyCards.unshift(config.card);
             }
         }
+        if (typeof IS === "object" && IS) {
+            IS.sceneAway = {};
+        }
         const unzero = () => ((text = text.replace(/[\u200B-\u200D]+/g, "") || " "), (IS.encoding = ""));
         const isForeignTurnLock = Boolean(cscp && (
             (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
@@ -1499,7 +1645,12 @@ function InnerSelf(hook) {
             state._aid_foreign_slash ||
             (state._aid_system_command && !state?.InnerEntity?.commandOutput)
         ));
-        if (isExternalACEventActive() || isForeignTurnLock || isStandaloneForeignSlash || (stop === true)) {
+        const shouldHoldTurn = () => {
+            const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+            const seamHold = Number.isInteger(IS?.holdTurn) && IS.holdTurn === curTurn;
+            return Boolean(isExternalACEventActive() || isForeignTurnLock || isStandaloneForeignSlash || (stop === true) || seamHold);
+        };
+        if (shouldHoldTurn()) {
             // Pause NPC thought generation while an upstream/downstream CSCP command/task, Auto-Cards task, foreign slash command, or stop=true is active
             deactivateThoughtCard();
             IS.agent = "";
@@ -1599,6 +1750,94 @@ function InnerSelf(hook) {
                 IS.forceAgent = "";
             }
         }
+        const escapeRegExp = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const splitSentences = (raw = "") => String(raw || "")
+            .replace(/\r/g, "")
+            .split(/(?<!\b(?:Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Lt|Sgt|Capt|Gen|Col|Prof)\.)(?<=[.!?]["')\u201d\u2019]*)\s+|\n+/i)
+            .map(s => s.trim())
+            .filter(Boolean);
+        const getAgentTerms = (canonical = "") => {
+            const canonLower = cleanAgent(canonical).toLowerCase();
+            const useAliases = config.aliasParsing ?? Boolean(S.ALIAS_PARSING);
+            const rawList = (useAliases && config.aliasMap && Array.isArray(config.aliasMap[canonLower]))
+                ? config.aliasMap[canonLower]
+                : [canonical];
+            return [...new Set(rawList.map(t => cleanAgent(t).toLowerCase()).filter(Boolean))]
+                .sort((a, b) => b.length - a.length);
+        };
+        const classifySentenceForAliases = (sentence = "", terms = []) => {
+            if (!sentence || terms.length === 0) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
+            const alt = terms.map(escapeRegExp).join("|");
+            const mentionRx = new RegExp(`\\b(?:${alt})\\b`, "i");
+            if (!mentionRx.test(sentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
+            const negated = new RegExp(`\\b(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))\\b`, "i").test(sentence);
+            const almostLeave = /\b(?:almost|nearly|all\s+but|half)\s+(?:rises?|stands?|turns?|starts?|begins?|goes\s+to\s+)?(?:leaves?|left|departs?|departed|exits?|exited|walks?\s+out|walked\s+out)/i.test(sentence);
+            const nonExitLeft = /\bleft\s+(?:you|me|us|him|her|them|it|behind|alone|speechless|stunned|[A-Z][a-z]+\s+(?:alone|speechless|stunned|behind))\b/i.test(sentence);
+            const departed = !almostLeave && !nonExitLeft && new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away)\\b`, "i").test(sentence);
+            const arrived = new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded)\\b`, "i").test(sentence);
+            const hearsay = new RegExp(`\\b(?:says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger)\\b[^.!?\\n]{0,80}\\b(?:${alt})\\b`, "i").test(sentence);
+            return { mentioned: true, hearsay, departed, negated, arrived };
+        };
+        const getSuppressedAgents = () => {
+            const suppressed = new Set();
+            try {
+                if (Array.isArray(IS?.quiet)) {
+                    for (const q of IS.quiet) {
+                        const c = cleanAgent(q).toLowerCase();
+                        if (c) suppressed.add(c);
+                    }
+                }
+            } catch (_) {}
+            return suppressed;
+        };
+        const evaluateScenePresence = () => {
+            const stateMap = {};
+            const awayReasons = {};
+            try {
+                const recent = [];
+                for (let idx = history.length - 1, rem = config.distance; idx >= 0 && rem > 0; idx--) {
+                    const txt = history[idx]?.text ?? history[idx]?.rawText;
+                    if (typeof txt !== "string" || txt.includes(">>>") || !txt.trim()) continue;
+                    recent.push(txt);
+                    rem--;
+                }
+                recent.reverse();
+                for (const agent of config.agents) {
+                    const canonLower = cleanAgent(agent).toLowerCase();
+                    const terms = getAgentTerms(agent);
+                    let status = "unknown";
+                    let reason = "";
+                    for (const txt of recent) {
+                        for (const sent of splitSentences(txt)) {
+                            const cls = classifySentenceForAliases(sent, terms);
+                            if (!cls.mentioned) continue;
+                            if (cls.departed) {
+                                status = "departed";
+                                reason = "departed";
+                            } else if (cls.negated && status !== "present") {
+                                status = "departed";
+                                reason = "not in scene";
+                            } else if (cls.arrived || (!cls.hearsay && !cls.negated && !cls.departed)) {
+                                status = "present";
+                                reason = "";
+                            } else if (cls.hearsay && status === "unknown") {
+                                reason = "hearsay/written";
+                            }
+                        }
+                    }
+                    stateMap[canonLower] = status;
+                    if (status === "departed" || reason) awayReasons[agent] = reason || status;
+                }
+            } catch (err) {
+                recordHookError("evaluateScenePresence", err);
+                return { stateMap: {}, awayReasons: {} };
+            }
+            return { stateMap, awayReasons };
+        };
+        const suppressedAgents = getSuppressedAgents();
+        const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
+        const scenePresenceInfo = useScenePresence ? evaluateScenePresence() : { stateMap: {}, awayReasons: {} };
+        IS.sceneAway = scenePresenceInfo.awayReasons;
         for (
             let [i, remaining] = [history.length - 1, config.distance];
             ((0 < remaining) && (-1 < i) && (possibilities.length === 0));
@@ -1628,26 +1867,69 @@ function InnerSelf(hook) {
             // the mask no longer lines up, so score everything as narration
             // rather than score it wrongly.
             const mask = (lower.length === actionText.length) ? quotedMask(actionText) : null;
+            const sentenceList = useScenePresence ? splitSentences(actionText) : null;
             const scores = [];
             let best = 0;
             // Check each agent in priority order
             for (let [a, n] = [0, config.agents.length]; a < n; a++) {
-                const agentLower = config.agents[a].toLowerCase();
+                const agentName = config.agents[a];
+                const canonLower = cleanAgent(agentName).toLowerCase();
+                if (suppressedAgents.has(canonLower)) {
+                    scores.push(0);
+                    continue;
+                }
+                if (useScenePresence && scenePresenceInfo.stateMap[canonLower] === "departed") {
+                    scores.push(0);
+                    continue;
+                }
+                const terms = getAgentTerms(agentName);
                 let narration = 0;
                 let dialogue = 0;
-                // Scan for all occurrences of agentLower in lower
-                for (
-                    let p = lower.indexOf(agentLower);
-                    (p !== -1);
-                    p = lower.indexOf(agentLower, p + 1)
-                ) {
-                    // Ensure word boundaries (not a-z before or after)
-                    if ([((0 < p) ? lower.charCodeAt(p - 1) : 0), (
-                        ((p + agentLower.length) < lower.length)
-                        ? lower.charCodeAt(p + agentLower.length) : 0
-                    )].every(c => ((c < 97) || (122 < c)))) {
-                        // Found a valid trigger, now weigh where it sits
-                        (mask && mask[p]) ? dialogue++ : narration++;
+                if (useScenePresence && sentenceList) {
+                    let cursor = 0;
+                    for (const sent of sentenceList) {
+                        const sentIdx = actionText.indexOf(sent, cursor);
+                        const baseOffset = sentIdx !== -1 ? sentIdx : cursor;
+                        if (sentIdx !== -1) cursor = sentIdx + sent.length;
+                        const cls = classifySentenceForAliases(sent, terms);
+                        if (!cls.mentioned || cls.departed || cls.negated || (cls.hearsay && !cls.arrived)) {
+                            if (cls.mentioned && !IS.sceneAway[agentName]) {
+                                IS.sceneAway[agentName] = cls.hearsay ? "hearsay/written" : (cls.departed ? "departed" : "not in scene");
+                            }
+                            continue;
+                        }
+                        const sentLower = sent.toLowerCase();
+                        const hitSpans = [];
+                        for (const term of terms) {
+                            for (let p = sentLower.indexOf(term); p !== -1; p = sentLower.indexOf(term, p + 1)) {
+                                const prevC = p > 0 ? sentLower.charCodeAt(p - 1) : 0;
+                                const nextC = (p + term.length) < sentLower.length ? sentLower.charCodeAt(p + term.length) : 0;
+                                if ((prevC < 97 || prevC > 122) && (nextC < 97 || nextC > 122)) {
+                                    const end = p + term.length;
+                                    if (!hitSpans.some(([s, e]) => p < e && end > s)) {
+                                        hitSpans.push([p, end]);
+                                        const absPos = baseOffset + p;
+                                        (mask && mask[absPos]) ? dialogue++ : narration++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    const hitSpans = [];
+                    for (const term of terms) {
+                        for (let p = lower.indexOf(term); p !== -1; p = lower.indexOf(term, p + 1)) {
+                            if ([((0 < p) ? lower.charCodeAt(p - 1) : 0), (
+                                ((p + term.length) < lower.length)
+                                ? lower.charCodeAt(p + term.length) : 0
+                            )].every(c => ((c < 97) || (122 < c)))) {
+                                const end = p + term.length;
+                                if (!hitSpans.some(([s, e]) => p < e && end > s)) {
+                                    hitSpans.push([p, end]);
+                                    (mask && mask[p]) ? dialogue++ : narration++;
+                                }
+                            }
+                        }
                     }
                 }
                 const score = (narration * NARRATION_WEIGHT) + (dialogue * DIALOGUE_WEIGHT);
@@ -2289,7 +2571,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     agents = descLines;
                 }
             }
-            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_1_0";
+            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_2_0";
             const gitHash = globalThis.INNER_ENTITY_GIT_HASH || "unknown";
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
@@ -2298,6 +2580,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
                 "cancel|abort": { type: "boolean", description: "Cancel a queued --think request" },
                 "toast": { type: "string", optionalArg: true, description: "Set/toggle brain-op toast (off|thought|rename|forget|all)" },
+                "scene": { type: "string", optionalArg: true, description: "Set/toggle scene-presence trigger filtering (on|off)" },
+                "sanitize": { type: "string", optionalArg: true, description: "Set/toggle split-thought & prompt-leak cleanup (on|off)" },
+                "aliases": { type: "string", optionalArg: true, description: "Set/toggle Name (Alias) config parsing (on|off)" },
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
                 "info|i|diag|you": { type: "boolean", description: "Display cognitive engine diagnostics" },
                 "characters|c": { type: "boolean", description: "List configured scenario NPCs" },
@@ -2315,6 +2600,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
             const hasToast = cli ? cli.isPresent("toast") : /(?:^|\s)(?:[-]{1,2}toast)(?:\s|$)/i.test(argsStr);
+            const hasScene = cli ? cli.isPresent("scene") : /(?:^|\s)(?:[-]{1,2}scene)(?:\s|$)/i.test(argsStr);
+            const hasSanitize = cli ? cli.isPresent("sanitize") : /(?:^|\s)(?:[-]{1,2}sanitize)(?:\s|$)/i.test(argsStr);
+            const hasAliases = cli ? cli.isPresent("aliases") : /(?:^|\s)(?:[-]{1,2}aliases)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
             if (hasCancel) {
@@ -2380,7 +2668,14 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 } else if (!config.allow) {
                     cmdOutput = `/IE think -> Inner Entity is currently OFF. Enable it on the control card first.`;
                 } else {
-                    const canonicalName = agents.find(a => cleanAgent(a).toLowerCase() === cleanName.toLowerCase());
+                    const cleanLower = cleanName.toLowerCase();
+                    let canonicalName = agents.find(a => cleanAgent(a).toLowerCase() === cleanLower);
+                    if (!canonicalName && (config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) && config.aliasMap) {
+                        canonicalName = agents.find(a => {
+                            const list = config.aliasMap[cleanAgent(a).toLowerCase()];
+                            return Array.isArray(list) && list.some(al => al.toLowerCase() === cleanLower);
+                        });
+                    }
                     if (!canonicalName) {
                         cmdOutput = `/IE think -> "${cleanName}" is not in Inner Entity. Run /ie -a "${cleanName}" --think to add and cue thinking.`;
                     } else {
@@ -2401,8 +2696,42 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Lookback Distance: ${config.distance ?? S.NUMBER_OF_ACTIONS_TO_LOOK_BACK_FOR_TRIGGERS} turns\n` +
                        `  Visual Indicator: ${config.indicator ?? S.ACTIVE_CHARACTERS_VISUAL_INDICATOR_SYMBOL}\n` +
                        `  Toast Brain Ops: ${config.toastOps ?? normalizeToastOps(S.TOAST_BRAIN_OPERATIONS)}\n` +
+                       `  Scene Presence: ${(config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) ? "On" : "Off"}\n` +
+                       `  Output Sanitize: ${(config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT)) ? "On" : "Off"}\n` +
+                       `  Alias Parsing: ${(config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) ? "On" : "Off"}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
-                       `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}`;
+                       `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
+                       ((IS.sceneAway && Object.keys(IS.sceneAway).length > 0) ? `\n  Scene Filtered: ${Object.entries(IS.sceneAway).map(([k, v]) => `${k} (${v})`).join(", ")}` : "") +
+                       ((Array.isArray(IS.hookErrors) && IS.hookErrors.length > 0) ? `\n  Recent Hook Errors:\n    ${IS.hookErrors.join("\n    ")}` : "");
+            } else if (hasScene || hasSanitize || hasAliases) {
+                const modeFlag = hasScene ? "scene" : (hasSanitize ? "sanitize" : "aliases");
+                const rawArg = cli
+                    ? (typeof cli.flags[modeFlag] === "string"
+                        ? [cli.flags[modeFlag], ...(cli.operands || [])].join(" ").trim()
+                        : (cli.target || ""))
+                    : (argsStr.match(new RegExp(`(?:^|\\s)[-]{1,2}${modeFlag}(?:\\s+(.+))?$`, "i"))?.[1] || "");
+                const curVal = hasScene
+                    ? (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER))
+                    : (hasSanitize
+                        ? (config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT))
+                        : (config.aliasParsing ?? Boolean(S.ALIAS_PARSING)));
+                let nextVal = !curVal;
+                const norm = String(rawArg || "").trim().toLowerCase();
+                if (/^(?:true|on|1|yes|enable|enabled)$/i.test(norm)) nextVal = true;
+                else if (/^(?:false|off|0|no|disable|disabled)$/i.test(norm)) nextVal = false;
+                const entryLabel = hasScene
+                    ? "Filter triggers by scene presence"
+                    : (hasSanitize ? "Clean split thoughts and prompt leaks" : "Parse character aliases in parentheses");
+                if (config.card && typeof config.card.entry === "string") {
+                    const rx = new RegExp(`^(>\\s*${entryLabel}:\\s*)[^\\n]*`, "im");
+                    if (rx.test(config.card.entry)) {
+                        config.card.entry = config.card.entry.replace(rx, `$1${nextVal}`);
+                    } else {
+                        config.card.entry += `\n> ${entryLabel}: ${nextVal}`;
+                    }
+                    Config.get();
+                }
+                cmdOutput = `/IE ${modeFlag} -> ${entryLabel}: ${nextVal ? "On" : "Off"}`;
             } else if (hasToast) {
                 const rawToastArg = cli
                     ? (typeof cli.flags.toast === "string"
@@ -2654,7 +2983,27 @@ I hope you will have lots of fun!
         return;
     }
     // Strip zero-width chars from the model output before processing
+    const originalOutputText = text;
     text = text.replace(/[\u200B-\u200D]+/g, "");
+    const useSanitizeOutput = config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT);
+    const mendSplitThoughts = (raw = "") => {
+        try {
+            // Repair split `(key = \`...newline...`thought.\`)` or missing backtick before closing paren
+            return String(raw).replace(
+                /(\(\s*[a-z0-9_]+\s*=\s*`)([^`\n]+)\n+([^`)\n]+`\s*\))/gi,
+                (_m, head, p1, p2) => `${head}${p1.trimEnd()} ${p2.trimStart()}`
+            ).replace(
+                /(\(\s*[a-z0-9_]+\s*=\s*`)([^`\n]+)(\))/gi,
+                (_m, head, body, close) => `${head}${body.trimEnd()}\`${close}`
+            );
+        } catch (err) {
+            recordHookError("mendSplitThoughts", err);
+            return raw;
+        }
+    };
+    if (useSanitizeOutput) {
+        text = mendSplitThoughts(text);
+    }
     // Check if output looks like an unenclosed operation
     // Models sometimes forget their parentheses, the poor dears
     if (!/[()\[\]{}]/.test(text) && ((
@@ -3100,11 +3449,23 @@ I hope you will have lots of fun!
     // ==================== OUTPUT TEXT SANITIZATION ====================
     // Clean up the model's output text before finalizing
     // This removes artifacts, formatting issues, and unwanted patterns
+    const preserveMatchers = [];
+    const hadOriginalProse = /[\p{L}\p{N}]/u.test(originalOutputText.replace(/[\u200B-\u200D]+/g, ""));
     text = (simplify(config.debug ? text : text.replaceAll("_", ""))
         .trim()
         .split("\n")
         .filter(line => {
+            if (preserveMatchers.some(rx => rx.test(line))) {
+                return true;
+            }
             const lower = line.toLowerCase();
+            if (useSanitizeOutput && (
+                /^\s*<\/?SYSTEM>\s*$/i.test(line)
+                || /^\s*THOUGHT FOR\b/i.test(line)
+                || /^\s*#\s+[^\n]+'s\s+brain\s+and\s+inner\s+self:/i.test(line)
+            )) {
+                return false;
+            }
             return !(
                 // The nuclear option
                 /(?:^|[^a-zA-Z])(?:task|output)(?:$|[^a-zA-Z])/.test(lower)
@@ -3137,10 +3498,14 @@ I hope you will have lots of fun!
     // ==================== OUTPUT FINALIZATION ====================
     // Handle empty outputs and ensure proper spacing between actions
     if (text === "") {
+        if (hadOriginalProse && useSanitizeOutput) {
+            IS.storyless = Number.isInteger(info?.actionCount) ? info.actionCount : 0;
+        }
         // AID does not tolerate empty string outputs and "please select continue" messages are cringe
         // Return encoding if available, otherwise a zero-width space placeholder
         text = (IS.encoding === "") ? "\u200B" : IS.encoding;
     } else {
+        if ("storyless" in IS) delete IS.storyless;
         // Prepend the thought label encoding to the output text
         text = `${IS.encoding}${text}`;
         // Ensure all between-action linebreaks are equally spaced

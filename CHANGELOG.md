@@ -2,6 +2,19 @@
 
 All notable changes to **Inner-Entity** are documented in this file.
 
+## [3.2.0] — 2026-12-13
+### Added
+- **Scene-Presence Trigger Filtering (`SCENE_PRESENCE_FILTER`, `/ie --scene [on|off]`):**
+  - Added clean-room `evaluateScenePresence()` and `classifySentenceForAliases()` to skip hearsay, written-note mentions, negated presence, and departed NPCs during lookback scoring (bypassed for `/ie --think` forced thoughts).
+  - Added decoupled `#5` interop extension seams (`shouldHoldTurn`, `getSuppressedAgents`, `preserveMatchers`).
+- **`Name (Alias1, Alias2)` Parsing (`ALIAS_PARSING`, `/ie --aliases [on|off]`):**
+  - Added balanced-parenthesis `parseAgentEntries()` / `formatAgentEntry()`, player-name collision exclusion, non-inflating span-deduped alias scoring, `/ie --think <alias>` resolution, and full `IS.configBackup` `6B` respawn parity.
+- **Output & Split-Thought Cleanup (`SANITIZE_OUTPUT`, `/ie --sanitize [on|off]`):**
+  - Added pre-`BLOCK PARSER` `mendSplitThoughts()`, leaked `<SYSTEM>` / `THOUGHT FOR` / `# ...'s brain and inner self:` header stripping in output sanitization, and `IS.storyless` tracking.
+- **Hook Error Ring Buffer (`DIAGNOSTIC_ERROR_LIMIT`, `/ie -i`):**
+  - Added `recordHookError()` keeping the last 5 hook errors in `state.InnerSelf.hookErrors`, surfaced in `/ie -i` alongside `Scene Presence`, `Output Sanitize`, `Alias Parsing`, and `Scene Filtered` reasons.
+- **Docs & Testing:** Added [TEST_RESULTS.md](TEST_RESULTS.md) and an explicit unminified/unobfuscated MIT open-source section in [README.md](README.md).
+
 ## [3.1.0] — 2026-12-13
 ### Added
 - **Structured Brain-Op Toast Protocol (`IE::<OP>::<char>`):**

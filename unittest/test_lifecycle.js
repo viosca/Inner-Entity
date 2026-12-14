@@ -82,7 +82,7 @@ runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR
     if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity Ver.3_1_0 [minds]")) {
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_2_0 [minds]")) {
         throw new Error(`/ie -v failed on output: got '${s.text}'`);
     }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");
@@ -405,7 +405,7 @@ console.log(`==================================================================`
     }
     // Simulate Turn T+1 context (history has NO mention of Charlie, chance is 0%, and Recent Story contains prior /ie commands in Do and inline Story mode)
     s.history.push({ text: "The tavern was quiet tonight.", type: "story" });
-    s.text = 'Recent Story:\nThe tavern was quiet tonight. /ie -v\n>>> /IE version -> Inner Entity Ver.3_1_0 [minds]\n> You /ie --think "Charlie".\n>>> /IE think -> Thought queued for "Charlie" on next turn.';
+    s.text = 'Recent Story:\nThe tavern was quiet tonight. /ie -v\n>>> /IE version -> Inner Entity Ver.3_2_0 [minds]\n> You /ie --think "Charlie".\n>>> /IE think -> Thought queued for "Charlie" on next turn.';
     s.InnerEntity("context");
     if (s.state.InnerSelf.agent !== "Charlie") {
         throw new Error(`Expected Turn T+1 to activate 'Charlie', got '${s.state.InnerSelf.agent}'`);
@@ -543,6 +543,122 @@ console.log(`==================================================================`
     }
 
     console.log("   ✔ IE::<OP>::<character>::<payload> toast filtering, /ie --toast, and coexistence verified");
+}
+
+// ============================================================================
+// SUITE 5: Scene Presence, Aliases, Output Sanitization & CLI Toggles
+// ============================================================================
+console.log(`\n==================================================================`);
+console.log(`  SUITE 5: Scene Presence, Aliases, Output Sanitization & CLI`);
+console.log(`==================================================================`);
+{
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "Elena (Ellie, Ms. Vale, Ben)",
+            PREDETERMINED_PLAYER_CHARACTER_NAME: "Ben",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 100,
+            IS_THOUGHT_CHANCE_HALF_FOR_DO_SAY_STORY: false,
+            SCENE_PRESENCE_FILTER: true,
+            SANITIZE_OUTPUT: true,
+            ALIAS_PARSING: true
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            for (const item of scripts) {
+                if (typeof item === "string" && MainSettings.hasOwnProperty(item)) {
+                    this.#config = MainSettings[item];
+                    break;
+                }
+            }
+        }
+        merge(target) {
+            if (this.#config) Object.assign(target, this.#config);
+        }
+    };
+    `, ctx);
+
+    const runCmd = (cmd) => {
+        s.text = `> You ${cmd}`;
+        s.InnerEntity("input");
+        s.InnerEntity("context");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+
+    // 1. Alias parsing + player exclusion + alias trigger + /ie --think <alias>
+    s.history = [{ text: "Ms. Vale glanced across the dimly lit office.", type: "story" }];
+    s.text = "Recent Story:\nMs. Vale glanced across the dimly lit office.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Elena") {
+        throw new Error(`Expected alias 'Ms. Vale' to trigger canonical 'Elena', got: ${s.state.InnerSelf.agent}`);
+    }
+    const cfgCard = s.storyCards.find(c => /^Inner Entity\s*\[ON\]/i.test(c.title));
+    if (!cfgCard || !cfgCard.description.includes("Elena (Ellie, Ms. Vale)") || cfgCard.description.includes(", Ben")) {
+        throw new Error(`Expected aliases preserved without player name 'Ben', got: ${cfgCard?.description}`);
+    }
+
+    // 6B respawn preserves aliases and scenePresence
+    s.storyCards.splice(s.storyCards.indexOf(cfgCard), 1);
+    const thinkAliasOut = runCmd("/ie --think Ellie");
+    if (!thinkAliasOut.includes('Thought queued for "Elena"')) {
+        throw new Error(`Expected /ie --think Ellie to resolve to Elena, got: ${thinkAliasOut}`);
+    }
+    const respawnedCfg = s.storyCards.find(c => /^Inner Entity\s*\[ON\]/i.test(c.title));
+    if (!respawnedCfg || !respawnedCfg.description.includes("Elena (Ellie, Ms. Vale)")) {
+        throw new Error(`Expected 6B respawn to preserve aliases, got: ${respawnedCfg?.description}`);
+    }
+
+    // 2. Scene presence: hearsay & departure suppress Elena; /ie --scene off restores
+    s.state.InnerSelf.forceAgent = "";
+    s.history = [
+        { text: "Elena leaves the office and shuts the door.", type: "story" },
+        { text: "Vance says that Elena took the file.", type: "story" }
+    ];
+    s.text = "Recent Story:\nVance says that Elena took the file.";
+    s.InnerEntity("context");
+    if (String(s.state.InnerSelf.agent || "").trim()) {
+        throw new Error(`Expected departed/hearsay Elena not to trigger, got: ${s.state.InnerSelf.agent}`);
+    }
+    if (!s.state.InnerSelf.sceneAway?.Elena) {
+        throw new Error(`Expected IS.sceneAway.Elena reason recorded, got: ${JSON.stringify(s.state.InnerSelf.sceneAway)}`);
+    }
+
+    const sceneOffOut = runCmd("/ie --scene off");
+    if (!sceneOffOut.includes("Off")) throw new Error(`Expected --scene off, got: ${sceneOffOut}`);
+    s.text = "Recent Story:\nVance says that Elena took the file.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Elena") {
+        throw new Error(`Expected Elena to trigger when --scene off, got: ${s.state.InnerSelf.agent}`);
+    }
+    runCmd("/ie --scene on");
+
+    // 3. Output sanitization: split thoughts mended + leaked headers stripped + storyless tracked
+    s.history = [{ text: "Elena leaned over the desk.", type: "story" }];
+    s.text = "Recent Story:\nElena leaned over the desk.";
+    s.InnerEntity("context");
+    s.text = "<SYSTEM>\nTHOUGHT FOR Elena\n(key_a = `First line\nsecond line.`)\n";
+    s.InnerEntity("output");
+    if (s.text.includes("<SYSTEM>") || s.text.includes("THOUGHT FOR")) {
+        throw new Error(`Expected leaked headers stripped, got: ${s.text}`);
+    }
+    if (typeof s.state.InnerSelf.storyless !== "number") {
+        throw new Error(`Expected IS.storyless set when stripping leaves no prose`);
+    }
+
+    // 4. Hook error ring buffer surfaced in /ie -i
+    s.state.InnerSelf.hookErrors = ["t42 testHook: synthetic error"];
+    const diagOut = runCmd("/ie -i");
+    if (!diagOut.includes("Scene Presence: On") || !diagOut.includes("Output Sanitize: On") || !diagOut.includes("Alias Parsing: On") || !diagOut.includes("t42 testHook: synthetic error")) {
+        throw new Error(`Expected new diagnostics & hookErrors in /ie -i, got: ${diagOut}`);
+    }
+
+    console.log("   ✔ Scene presence, Name (Alias) 6B respawn, output sanitization, CLI toggles, and hookErrors verified");
 }
 
 console.log(`\n==================================================================`);

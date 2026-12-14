@@ -168,10 +168,11 @@ npm run build
 npm test
 ```
 
-### Unit Testing
-* `unittest/test_lifecycle.js` — Lifecycle hooks, `SysConfig`/`SysTask` categories, duplicate cleanup, lore collision guard, `6B` NPC backup respawn, and `MainSettings`.
+### Unit & Live Testing
+* `unittest/test_lifecycle.js` — Lifecycle hooks, `SysConfig`/`SysTask` categories, duplicate cleanup, lore collision guard, `6B` NPC backup respawn, `MainSettings`, scene-presence filtering, `Name (Alias)` parsing, output sanitization, and `hookErrors`.
 * `unittest/test_cscp_inner_entity.js` — Multi-VM CSCP v1.2 coordination, duplicate Minds yielding, `[Disabled]` badge reconciler, and 4-slot ecosystem integration.
 * `unittest/test_waterfall_matrix.js` — 16-permutation waterfall matrix (`AM` / `EC` / `IE` x `OC=true/false`) + dynamic slot enable/disable/reorder tests.
+* See **[TEST_RESULTS.md](TEST_RESULTS.md)** for the latest verified unit and live draft regression report.
 
 ---
 
@@ -181,3 +182,9 @@ npm test
 - **XloSky:** Creator of the **Optimized Context** patch (build 2.8.0), solving server-side prompt cache discard via dynamic task cards, dialogue-vs-narration trigger weighting, and self-referential thought filtering.
 - **Randy Viosca ([@Random_Variable](https://play.aidungeon.com/profile/Random_Variable)):** Creator of **Entity Cards**, contributing Named Entity Recognition (NER), token-density calibration for AID's 100-token slider, two-card architecture, model-aware presets, fence cleaners, and maintainer of **Inner Entity**.
 - **Community:** Pull requests and benchmark contributions by dirtymined13, -Vinny-, and testers across the AI Dungeon community.
+
+---
+
+## Open Source & Readable Code ([MIT License](LICENSE))
+
+In the same open-source spirit as **LewdLeah**'s original releases, all source files and built artifacts in this repository (`src/core.js`, `src/library.js`, and hook scripts) are **purposefully kept unminified and unobfuscated**. Everyone is welcome to read, inspect, fork, copy, or reuse the code and ideas freely under the [MIT License](LICENSE).
