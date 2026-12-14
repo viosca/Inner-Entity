@@ -130,7 +130,25 @@ async function main() {
                 brain = await findCard(client, adv.shortId, c => String(c.type || "").toLowerCase() === "brain");
             }
             assert(brain && (brain.description || "").trim().length > 2, `Expected non-empty Brain card thoughts, got: ${brain?.description}`);
-            await sendAndExpect(client, adv, "/ie -i", "Toast Brain Ops: thought");
+        });
+
+        await step("/ie --scene, --sanitize, --aliases toggles + /ie -i diagnostics", async () => {
+            await sendAndExpect(client, adv, "/ie --scene off", "Filter triggers by scene presence: Off");
+            await sendAndExpect(client, adv, "/ie --scene on", "Filter triggers by scene presence: On");
+            await sendAndExpect(client, adv, "/ie --sanitize off", "Clean split thoughts and prompt leaks: Off");
+            await sendAndExpect(client, adv, "/ie --sanitize on", "Clean split thoughts and prompt leaks: On");
+            await sendAndExpect(client, adv, "/ie --aliases off", "Parse character aliases in parentheses: Off");
+            await sendAndExpect(client, adv, "/ie --aliases on", "Parse character aliases in parentheses: On");
+            await sendAndExpect(
+                client,
+                adv,
+                "/ie -i",
+                text => text.includes("Toast Brain Ops: thought")
+                    && text.includes("Scene Presence: On")
+                    && text.includes("Output Sanitize: On")
+                    && text.includes("Alias Parsing: On"),
+                { message: "Expected full v3.2.0 diagnostics in /ie -i" }
+            );
         });
 
         console.log("\n  ✔ Inner-Entity pre-publish regression PASSED!");

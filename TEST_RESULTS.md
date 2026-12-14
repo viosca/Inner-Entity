@@ -2,9 +2,9 @@
 
 Latest verified test run on branch `feat/scene-presence-and-hardening`:
 
-- **Timestamp:** `2026-12-14T04:42:08Z`
+- **Timestamp:** `2026-12-14T05:35:03Z`
 - **Build:** `Ver.3_2_0 [minds]` (`src/library.js`)
-- **Draft Testbed:** Scenario `TjmtlNhiq34d` (`[TEST-Regression] Inner-Entity`) / Adventure `oRwmVL61fTvP`
+- **Draft Testbed:** Scenario `TjmtlNhiq34d` (`[TEST-Regression] Inner-Entity`) / Adventure `UxTxRyYUWb_v`
 
 ## Automated Unit & Multi-VM Suites (`npm test`) — PASS (100%)
 - **`unittest/test_lifecycle.js`:**
@@ -24,4 +24,5 @@ Latest verified test run on branch `feat/scene-presence-and-hardening`:
 - ✔ `/ie -a "Charlie"` (Story Card gate + add), `/ie --think`, `/ie --cancel`
 - ✔ Say-mode `/ie -a "Elena Vale"` and `/ie -think "Elena Vale"`
 - ✔ `/ie --toast thought` + live thought generation turn
+- ✔ `/ie --scene`, `--sanitize`, `--aliases` live off/on toggles
 - ✔ `/ie -i` diagnostics (`Scene Presence: On`, `Output Sanitize: On`, `Alias Parsing: On`)
