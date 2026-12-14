@@ -1,28 +1,24 @@
-# Inner Entity — Test Results
+# Inner-Entity (IE) — Test Results
 
-Latest verified test run on branch `feat/scene-presence-and-hardening`:
+- **Status:** PASS
+- **Timestamp:** `2026-12-14T06:04:55.343Z` (started `2026-12-14T06:02:02.171Z`)
+- **Version:** `v3.2.0` | **Branch:** `main` | **Git:** `110a158`
+- **Build:** 2026-12-14 06:01:50 UTC
+- **Runtime:** /IE version -> Inner Entity Ver.3_2_0 [minds] (git: 110a158)
+- **Draft Testbed:** Scenario `TjmtlNhiq34d` / Adventure `Y5fHzctaetuM`
 
-- **Timestamp:** `2026-12-14T05:35:03Z`
-- **Build:** `Ver.3_2_0 [minds]` (`src/library.js`)
-- **Draft Testbed:** Scenario `TjmtlNhiq34d` (`[TEST-Regression] Inner-Entity`) / Adventure `UxTxRyYUWb_v`
+## Unit Suites
+- test_lifecycle.js
+- test_cscp_inner_entity.js
+- test_waterfall_matrix.js
 
-## Automated Unit & Multi-VM Suites (`npm test`) — PASS (100%)
-- **`unittest/test_lifecycle.js`:**
-  - ✔ Suite 1: Pure Modular Inner Entity lifecycle, `/ie -v`, `/ie -h`, `/ie -i`, Do/Say/smart-dash parsing, `SysConfig`/`SysTask`, `[ON]`/`[OFF]` & `6B` respawn, output passthrough, legacy `InnerSelf()` compatibility
-  - ✔ Suite 2: Scoped `MainSettings.InnerEntity` / `InnerSelf` configuration
-  - ✔ Suite 3: `/ie --add`, `--think`, `--cancel`/`--abort`, and `[OFF]` guards
-  - ✔ Suite 4: `IE::<OP>::<character>::<payload>` toast filtering, `/ie --toast`, and coexistence
-  - ✔ Suite 5: Scene-presence filtering, `Name (Alias)` `6B` respawn & `/ie --think <alias>`, split-thought & leak sanitization, CLI toggles (`--scene`, `--sanitize`, `--aliases`), and `hookErrors` ring buffer
-- **`unittest/test_cscp_inner_entity.js`:**
-  - ✔ `loadCSCP()`, standalone announce, duplicate Minds yielding, 4-slot ecosystem grand unification, multi-VM card isolation & YAML continuation, and 3-slot `[Disabled]` reconciler
-- **`unittest/test_waterfall_matrix.js`:**
-  - ✔ All 16 static waterfall matrix permutations (`EC` / `IE` / `AM` × `OC=false/true`) + 2 dynamic 8-phase slot enable/disable/reorder adventures
-
-## Live Draft Regression (`npm run test:live`) — PASS (100%)
-- ✔ `/ie -v` (Do & Story modes + clean continue leak check)
-- ✔ `/ie -h` (verified `--scene`, `--sanitize`, `--aliases` documented)
-- ✔ `/ie -a "Charlie"` (Story Card gate + add), `/ie --think`, `/ie --cancel`
-- ✔ Say-mode `/ie -a "Elena Vale"` and `/ie -think "Elena Vale"`
-- ✔ `/ie --toast thought` + live thought generation turn
-- ✔ `/ie --scene`, `--sanitize`, `--aliases` live off/on toggles
-- ✔ `/ie -i` diagnostics (`Scene Presence: On`, `Output Sanitize: On`, `Alias Parsing: On`)
+## Live Regression Checks
+- ✔ /ie -v (Do mode)
+- ✔ /ie -v (Story mode + clean continue)
+- ✔ /ie -h
+- ✔ /ie -a "Charlie" (Story Card gate refusal)
+- ✔ /ie -a "Charlie" (register with existing card)
+- ✔ /ie --think + /ie --cancel
+- ✔ Say mode: /ie -think "Elena Vale" (merged trailing quote)
+- ✔ /ie --toast thought + /ie --think "Charlie" + continue (clean prose + Brain card + toast)
+- ✔ /ie --scene, --sanitize, --aliases toggles + /ie -i diagnostics

@@ -33,6 +33,14 @@ async function main() {
 
     await runSuite("Inner-Entity (IE)", {
         meta,
+        reportPath: path.join(IE_ROOT, "TEST_RESULTS.md"),
+        reportMeta: {
+            unitSuites: [
+                "test_lifecycle.js",
+                "test_cscp_inner_entity.js",
+                "test_waterfall_matrix.js"
+            ]
+        },
         testbed: {
             key: "ie",
             title: "[TEST-Regression] Inner-Entity",
