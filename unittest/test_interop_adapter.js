@@ -338,6 +338,188 @@ if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
     console.log("   - 7. Skipped Multi-VM (Entity-Cards or aid-modules artifact not found)");
 }
 
+// ----------------------------------------------------------------------------
+// 8. BONDS Realistic Multi-Turn Lifecycle (EC + IE + Hand-over: bonds)
+// ----------------------------------------------------------------------------
+{
+    const cards = [
+        makeConfigCard(["Marcus"]),
+        makeHandoverCard("bonds", {
+            v: 1,
+            turn: 10,
+            people: [{ name: "Seraphina", aliases: ["Sera"], caps: ["Lady Sera"] }],
+            lines: {
+                Seraphina: "Bond: Trustworthy ally (Affection: Warm); open to confiding."
+            },
+            compact: true,
+            scene: ["Seraphina"]
+        }),
+        { title: "Bonds Config", keys: "bonds_cfg", type: "class", entry: "", description: "" }
+    ];
+    const ecSlot = fs.existsSync(ecLibPath)
+        ? createSlotVM({ storyCards: cards, info: { maxChars: 64000, actionCount: 10 }, history: [{ text: "Lady Sera lowered her hood.", type: "story" }], state: {}, log: () => {} })
+        : null;
+    if (ecSlot) vm.runInContext(fs.readFileSync(ecLibPath, "utf8"), ecSlot.ctx);
+
+    const ieSlot = bootIE(cards, {
+        actionCount: 10,
+        history: [{ text: "Lady Sera lowered her hood.", type: "story" }]
+    });
+
+    const ctxText = runIE(ieSlot.sandbox, "context", "Lady Sera lowered her hood.", false);
+    assert(ctxText.includes("Seraphina"), "BONDS: IE must select Seraphina via cap 'Lady Sera'");
+    assert(ctxText.includes("Bond: Trustworthy ally Affection: Warm; open to confiding."), "BONDS: promptHint must be injected");
+
+    const handout = cards.find(c => c.title === "Inner Self Hand-out");
+    assert(handout, "BONDS: Hand-out card must exist");
+    assert.strictEqual(JSON.parse(handout.description.slice(handout.description.indexOf("{"))).asked, "Seraphina");
+
+    const bondsMixedOut = [
+        `(bond = "Seraphina's trust deepens (+1)")`,
+        `{bond: Seraphina | +1 warm}`,
+        `{bondscene: quiet_understanding}`,
+        `(guard = \`I can finally let my guard down around You.\`)`,
+        `Lady Sera offered a faint, genuine smile.`
+    ].join("\n");
+
+    let out = bondsMixedOut;
+    if (ecSlot) {
+        ecSlot.sandbox.text = out;
+        out = ecSlot.sandbox.AutoCards("output", out) ?? ecSlot.sandbox.text;
+    }
+    out = runIE(ieSlot.sandbox, "output", out);
+
+    assert(out.includes(`(bond = "Seraphina's trust deepens (+1)")`), "BONDS: (bond = ...) must survive EC + IE");
+    assert(out.includes(`{bond: Seraphina | +1 warm}`), "BONDS: {bond: ...} must survive EC + IE");
+    assert(out.includes(`{bondscene: quiet_understanding}`), "BONDS: {bondscene: ...} with underscore must survive EC + IE");
+    assert(!out.includes("guard ="), "BONDS: IE thought block must still be deblocked");
+    assert(cards.some(c => /Seraphina/i.test(c.title || "") && /let my guard down/.test(c.description || "")), "BONDS: IE thought must be stored");
+
+    // Turn 11: BONDS asserts holdTurn
+    const handoverCard = cards.find(c => /Hand-over:\s*bonds/i.test(c.title || ""));
+    handoverCard.description = `// Hand-over\n${JSON.stringify({ v: 1, turn: 11, holdTurn: 11, people: [{ name: "Seraphina" }] })}`;
+    ieSlot.info.actionCount = 11;
+    const heldCtx = runIE(ieSlot.sandbox, "context", "Lady Sera waited.", false);
+    assert(!heldCtx.includes("THIS TURN'S THOUGHT"), "BONDS: holdTurn must pause IE on milestone turn");
+    const heldOut = runIE(ieSlot.sandbox, "output", `(bond = "Milestone reached")\nLady Sera waited.`);
+    assert(heldOut.includes(`(bond = "Milestone reached")`), "BONDS: held onOutput must pass through untouched");
+    console.log("   ✔ 8. BONDS multi-turn lifecycle (people/caps/lines, output tags, holdTurn) verified");
+}
+
+// ----------------------------------------------------------------------------
+// 9. NEMESIS Realistic Multi-Turn Lifecycle (EC + IE + Hand-over: neme.sys)
+// ----------------------------------------------------------------------------
+{
+    const cards = [
+        makeConfigCard(["Marcus"]),
+        makeHandoverCard("neme.sys", {
+            v: 1,
+            turn: 12,
+            people: [{ name: "Kaelen", aliases: ["The Raven"] }],
+            quiet: ["Marcus"],
+            lines: {
+                Kaelen: "Rivalry active: nursing a grudge from the dockside ambush."
+            }
+        }),
+        { title: "Configure Nemesis", keys: "nemesis_cfg", type: "class", entry: "", description: "" }
+    ];
+    const ecSlot = fs.existsSync(ecLibPath)
+        ? createSlotVM({ storyCards: cards, info: { maxChars: 64000, actionCount: 12 }, history: [{ text: "Marcus watched The Raven step from the alley.", type: "story" }], state: {}, log: () => {} })
+        : null;
+    if (ecSlot) vm.runInContext(fs.readFileSync(ecLibPath, "utf8"), ecSlot.ctx);
+
+    const ieSlot = bootIE(cards, {
+        actionCount: 12,
+        history: [{ text: "Marcus watched The Raven step from the alley.", type: "story" }]
+    });
+
+    const ctxText = runIE(ieSlot.sandbox, "context", "Marcus watched The Raven step from the alley.", false);
+    assert(ctxText.includes("Kaelen"), "NEMESIS: Kaelen must be selected while Marcus is quiet");
+    assert(ctxText.includes("Rivalry active: nursing a grudge"), "NEMESIS: rivalry hint must be injected");
+
+    const nemesisOut = [
+        `NEMESIS RECORD BEGIN`,
+        `status: wounded_shoulder`,
+        `gives_way: firm`,
+        `drive: avenge_ambush`,
+        `urgency: high`,
+        `NEMESIS RECORD END`,
+        `<<NEMESIS>>`,
+        `capabilities: shadow_step`,
+        `<</NEMESIS>>`,
+        `(stance = \`I will settle the score tonight.\`)`,
+        `The Raven drew twin daggers.`
+    ].join("\n");
+
+    let out = nemesisOut;
+    if (ecSlot) {
+        ecSlot.sandbox.text = out;
+        out = ecSlot.sandbox.AutoCards("output", out) ?? ecSlot.sandbox.text;
+    }
+    out = runIE(ieSlot.sandbox, "output", out);
+
+    assert(out.includes("NEMESIS RECORD BEGIN") && out.includes("NEMESIS RECORD END"), "NEMESIS: RECORD block must survive");
+    assert(out.includes("status: wounded_shoulder") && out.includes("drive: avenge_ambush"), "NEMESIS: underscore fields must survive");
+    assert(out.includes("<<NEMESIS>>") && out.includes("capabilities: shadow_step") && out.includes("<</NEMESIS>>"), "NEMESIS: <<NEMESIS>> block must survive");
+    assert(!out.includes("stance ="), "NEMESIS: IE thought must still be deblocked");
+    assert(cards.some(c => /Kaelen/i.test(c.title || "") && /settle the score/.test(c.description || "")), "NEMESIS: IE thought must be stored");
+    assert(!cards.some(c => /Kaelen/i.test(c.title || "") && /\b(?:status|drive|urgency|gives_way)\b/.test(c.description || "")), "NEMESIS: foreign fields must never enter IE brain");
+    console.log("   ✔ 9. NEMESIS multi-turn lifecycle (no standDown with Hand-over, RECORD & <<NEMESIS>> preservation) verified");
+}
+
+// ----------------------------------------------------------------------------
+// 10. STATS Coexistence (EC + IE preserving _ZY01NMgMZ6g {tag: ...} & {none})
+// ----------------------------------------------------------------------------
+{
+    const cards = [
+        makeConfigCard(["Elena"]),
+        makeHandoverCard("bonds", { v: 1, turn: 14, scene: ["Elena"] })
+    ];
+    const ecSlot = fs.existsSync(ecLibPath)
+        ? createSlotVM({ storyCards: cards, info: { maxChars: 64000, actionCount: 14 }, history: [{ text: "Elena uncorked a vial.", type: "story" }], state: {}, log: () => {} })
+        : null;
+    if (ecSlot) vm.runInContext(fs.readFileSync(ecLibPath, "utf8"), ecSlot.ctx);
+
+    const ieSlot = bootIE(cards, {
+        actionCount: 14,
+        history: [{ text: "Elena uncorked a vial.", type: "story" }]
+    });
+
+    runIE(ieSlot.sandbox, "context", "Elena uncorked a vial.", false);
+
+    const statsOut = [
+        `{use: stamina_potion}`,
+        `{new: Marcus 14 12 13 10 11 9}`,
+        `{train: blade_work +1}`,
+        `{gear: iron_buckler}`,
+        `{karma: +2}`,
+        `{none}`,
+        `(relief = \`That draught steadied my hands.\`)`,
+        `Elena sheathed her dagger.`
+    ].join("\n");
+
+    let out = statsOut;
+    if (ecSlot) {
+        ecSlot.sandbox.text = out;
+        out = ecSlot.sandbox.AutoCards("output", out) ?? ecSlot.sandbox.text;
+    }
+    out = runIE(ieSlot.sandbox, "output", out);
+
+    for (const expected of [
+        "{use: stamina_potion}",
+        "{new: Marcus 14 12 13 10 11 9}",
+        "{train: blade_work +1}",
+        "{gear: iron_buckler}",
+        "{karma: +2}",
+        "{none}"
+    ]) {
+        assert(out.includes(expected), `STATS: '${expected}' must survive EC + IE onOutput verbatim`);
+    }
+    assert(!out.includes("relief ="), "STATS: IE thought must still be deblocked");
+    assert(cards.some(c => /Elena/i.test(c.title || "") && /steadied my hands/.test(c.description || "")), "STATS: IE thought must be stored");
+    console.log("   ✔ 10. STATS coexistence ({use/new/train/gear/karma/none} preservation across EC + IE) verified");
+}
+
 console.log("\n==================================================================");
 console.log("  🎉 ALL INNER-ENTITY INTEROP ADAPTER TESTS PASSED (100%)");
 console.log("==================================================================");
