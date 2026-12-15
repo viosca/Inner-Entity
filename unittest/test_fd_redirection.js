@@ -134,6 +134,45 @@ if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
     o2 = runSlot(slotIE, "InnerEntity", "output", o2);
     assert.strictEqual(o2.trim(), "Elena looked up.", "Multi-VM >llm must let story prose pass through");
     console.log("   ✔ 4. Multi-VM waterfall (AM -> EC -> IE) FD redirections verified");
+
+    // 4c. Reversed order (AM -> IE -> EC) with Say-mode /ie -i >-toast
+    info.actionCount = 12;
+    stAM.message = "";
+    stEC.message = "";
+    stIE.message = "";
+    let t3 = '> You say, "/ie -i >-toast"';
+    t3 = runSlot(slotAM, "AID.hook", "input", t3);
+    t3 = runSlot(slotIE, "InnerEntity", "input", t3);
+    t3 = runSlot(slotEC, "AutoCards", "input", t3);
+    assert.strictEqual(t3.replace(/[\u200B-\u200D]/g, ""), "", "Reversed AM -> IE -> EC >-toast must suppress Say-mode echo");
+
+    let c3 = "Story.";
+    let s3 = false;
+    [c3, s3] = runSlot(slotAM, "AID.hook", "context", c3, s3);
+    [c3, s3] = runSlot(slotIE, "InnerEntity", "context", c3, s3);
+    [c3, s3] = runSlot(slotEC, "AutoCards", "context", c3, s3);
+
+    let o3 = "Normal prose.";
+    o3 = runSlot(slotAM, "AID.hook", "output", o3);
+    o3 = runSlot(slotIE, "InnerEntity", "output", o3);
+    o3 = runSlot(slotEC, "AutoCards", "output", o3);
+    assert.strictEqual(o3, "Normal prose.", "Reversed AM -> IE -> EC >-toast must leave story prose untouched");
+    assert(stIE.message && stIE.message.includes("/IE info ->"), "Reversed order must deliver /IE info to toast");
+
+    // 4d. Do-mode wrapper > You /ec -v >-toast.
+    info.actionCount = 13;
+    stEC.message = "";
+    let t4 = "> You /ec -v >-toast.";
+    t4 = runSlot(slotAM, "AID.hook", "input", t4);
+    t4 = runSlot(slotEC, "AutoCards", "input", t4);
+    t4 = runSlot(slotIE, "InnerEntity", "input", t4);
+    assert.strictEqual(t4.replace(/[\u200B-\u200D]/g, ""), "", "Do-mode >-toast must suppress echo");
+    let o4 = "Prose.";
+    o4 = runSlot(slotAM, "AID.hook", "output", o4);
+    o4 = runSlot(slotEC, "AutoCards", "output", o4);
+    o4 = runSlot(slotIE, "InnerEntity", "output", o4);
+    assert(stEC.message && stEC.message.includes("/EC version ->"), "Do-mode /ec -v >-toast. must deliver to toast");
+    console.log("   ✔ 5. Reversed waterfall (AM -> IE -> EC) & Say/Do mode FD redirections verified");
 }
 
 console.log("\n==================================================================");
