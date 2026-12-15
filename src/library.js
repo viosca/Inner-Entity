@@ -4,9 +4,9 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-15 06:42:41 UTC
-//   Git Commit:       c788173
-//   Submodules:       AID-Getopt: ec6df78
+//   Build Generation: 2026-12-15 07:11:08 UTC
+//   Git Commit:       316d6d4
+//   Submodules:       AID-Getopt: 453fe4d
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-15 06:42:41 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-15 07:11:08 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "c788173";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (c788173)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "c788173", buildTime: "2026-12-15 06:42:41 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "316d6d4";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (316d6d4)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "316d6d4", buildTime: "2026-12-15 07:11:08 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -4433,8 +4433,8 @@ globalThis.InnerEntity = InnerEntity;
     "use strict";
 
     const VERSION = "1.2.0";
-    const GIT_HASH = "ee840e2";
-    const BUILD_TIME = "2026-12-15 06:39:48 UTC";
+    const GIT_HASH = "9d9d5c0";
+    const BUILD_TIME = "2026-12-15 07:10:42 UTC";
 
     /**
      * Unwraps player input across Say, Do, and Story modes in AI Dungeon.
@@ -4570,6 +4570,7 @@ globalThis.InnerEntity = InnerEntity;
 
     const REDIR_SINGLE_RX = /^([0-3])?>(&[0-3]|action|toast|llm|ai|ctx|err|out|null|none|\/dev\/null)$/i;
     const REDIR_BOTH_RX = /^&>(action|toast|llm|ai|ctx|null|none|\/dev\/null)$/i;
+    const REDIR_ECHO_RX = /^>([+-])(action|toast|llm|ai|ctx|err|out|null|none|\/dev\/null)$/i;
 
     function normalizeRedirDest(rawDest) {
         const d = String(rawDest || "").toLowerCase();
@@ -4599,6 +4600,16 @@ globalThis.InnerEntity = InnerEntity;
         const kept = [];
         for (const tok of tokens) {
             if (!tok.isQuoted) {
+                const mEcho = REDIR_ECHO_RX.exec(tok.text);
+                if (mEcho) {
+                    const dest = normalizeRedirDest(mEcho[2]);
+                    if (dest) {
+                        redirects[0] = mEcho[1] === "-" ? "null" : "action";
+                        redirects[1] = dest;
+                        applied.push({ raw: tok.text, src: 0, dest: redirects[0] }, { raw: tok.text, src: 1, dest });
+                        continue;
+                    }
+                }
                 const mBoth = REDIR_BOTH_RX.exec(tok.text);
                 if (mBoth) {
                     const dest = normalizeRedirDest(mBoth[1]);
@@ -4681,6 +4692,38 @@ globalThis.InnerEntity = InnerEntity;
             ctx.state._aid_fd.llmQueue.push(llmText);
         }
         return { actionText, toastText, llmText };
+    }
+
+    /**
+     * Lightweight printf formatter supporting %s, %d/%i, %f, %%, and \n, \t, \r, \\ escapes.
+     *
+     * @param {string} fmt
+     * @param {Array<*>} args
+     * @returns {string}
+     */
+    function formatPrintf(fmt, args = []) {
+        const unescaped = String(fmt ?? "")
+            .replace(/\\n/g, "\n")
+            .replace(/\\t/g, "\t")
+            .replace(/\\r/g, "\r")
+            .replace(/\\\\/g, "\\");
+        let idx = 0;
+        return unescaped.replace(/%(%|[-+0 ]?\d*(?:\.\d+)?[sdfi])/g, (m, spec) => {
+            if (spec === "%") return "%";
+            const arg = idx < args.length ? args[idx++] : "";
+            const type = spec.slice(-1);
+            if (type === "d" || type === "i") {
+                const n = parseInt(arg, 10);
+                return Number.isFinite(n) ? String(n) : "0";
+            }
+            if (type === "f") {
+                const n = parseFloat(arg);
+                if (!Number.isFinite(n)) return "0";
+                const precMatch = spec.match(/\.(\d+)f$/);
+                return precMatch ? n.toFixed(Number(precMatch[1])) : String(n);
+            }
+            return String(arg ?? "");
+        });
     }
 
     /**
@@ -5120,6 +5163,7 @@ globalThis.InnerEntity = InnerEntity;
         unwrapCommandInput,
         parseRedirections,
         routeOutput,
+        formatPrintf,
         // Layer 1: Core Option Parser (powered by ungetopt)
         tokenize,
         getopt,
