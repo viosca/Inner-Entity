@@ -1810,11 +1810,15 @@ function InnerSelf(hook) {
         if (IS.AC && typeof IS.AC === "object") {
             IS.AC.event = false;
         }
-        const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && (
+        const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && !state._aid_fd?.allowAiTurn && (
             state._aid_foreign_slash ||
             (state._aid_system_command && !state?.InnerEntity?.commandOutput)
         ));
         const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
+        if (typeof state === "object" && state?._aid_fd && state._aid_fd.turn === curTurn && !state._aid_fd.flushed?.context && Array.isArray(state._aid_fd.llmQueue) && state._aid_fd.llmQueue.length > 0) {
+            state._aid_fd.flushed.context = true;
+            text = `${String(text || "")}\n<SYSTEM>\n[Command Output]\n${state._aid_fd.llmQueue.join("\n")}\n</SYSTEM>\n`;
+        }
         const interop = collectInterop({
             phase: "context",
             turn: curTurn,
@@ -2785,6 +2789,11 @@ The key must already exist and the thought is erased permanently. Choose the mos
         if (ieMatch) {
             let argsStr = ieMatch[1].trim().replace(/[\u2010-\u2015\u2212]/g, "-");
             argsStr = argsStr.replace(/(?<=\S)[.!?,;:)]+$/, "").trim();
+            const fdRedir = (typeof globalThis.AIDGetopt?.parseRedirections === "function")
+                ? globalThis.AIDGetopt.parseRedirections(argsStr)
+                : { cleanArgs: argsStr, redirects: { 0: "default", 1: "action", 2: "toast", 3: "llm" } };
+            const ieFd = fdRedir.redirects;
+            argsStr = fdRedir.cleanArgs;
             const config = Config.get();
             let agents = Array.isArray(config.agents) ? config.agents.map(a => String(a).trim()).filter(a => a && !a.startsWith("[")) : [];
             if (agents.length === 0 && config.card && typeof config.card.description === "string") {
@@ -3012,15 +3021,35 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
 
             try {
-                if (cscp && typeof cscp.claimCommand === "function") {
-                    cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
-                }
-                aidEmitToast(cmdOutput, true);
-                state.InnerEntity ??= {};
-                state.InnerEntity.commandOutput = cmdOutput;
-                if (typeof state !== "undefined") {
+                const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+                const allowAiTurn = ieFd[1] === "llm" || ieFd[0] === "llm";
+                if (typeof state === "object" && state) {
+                    state._aid_fd = {
+                        turn: inTurn,
+                        ownerMod: "inner-entity",
+                        redirects: ieFd,
+                        allowAiTurn,
+                        toastQueue: ieFd[0] === "toast" ? [str] : [],
+                        llmQueue: [
+                            ...(ieFd[0] === "llm" ? [str] : []),
+                            ...(ieFd[1] === "llm" && cmdOutput ? [cmdOutput] : [])
+                        ],
+                        flushed: { context: false, output: false }
+                    };
                     delete state._aid_foreign_slash;
-                    state._aid_system_command = true;
+                }
+                if (!allowAiTurn) {
+                    if (cscp && typeof cscp.claimCommand === "function") {
+                        cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
+                    }
+                    state.InnerEntity ??= {};
+                    state.InnerEntity.commandOutput = cmdOutput;
+                    if (typeof state !== "undefined") {
+                        state._aid_system_command = true;
+                    }
+                }
+                if (ieFd[0] === "null" || ieFd[0] === "toast" || ieFd[0] === "llm") {
+                    text = "\u200B";
                 }
             } catch (_) {}
             return;
@@ -3035,6 +3064,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
         }
         if (typeof state === "object" && state && !state._aid_system_command && !state.InnerEntity?.commandOutput) {
             delete state._aid_foreign_slash;
+            const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+            if (state._aid_fd && (state._aid_fd.turn !== inTurn || inTurn === -1)) {
+                delete state._aid_fd;
+            }
         }
 
         // Normal input processing
@@ -3054,13 +3087,36 @@ The key must already exist and the thought is erased permanently. Choose the mos
         cscp,
         slotUid: myUid
     });
-    if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
-        const cmdOut = state.InnerEntity.commandOutput;
-        delete state.InnerEntity.commandOutput;
+    if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || (state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output))) {
+        const cmdOut = state.InnerEntity?.commandOutput || "";
+        const fdObj = state?._aid_fd?.ownerMod === "inner-entity" ? state._aid_fd : null;
+        if (state.InnerEntity) delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
         delete state._aid_foreign_slash;
-        text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
-        return;
+        if (fdObj && !fdObj.flushed?.output) {
+            fdObj.flushed.output = true;
+            if (Array.isArray(fdObj.toastQueue) && fdObj.toastQueue.length > 0) {
+                aidEmitToast(fdObj.toastQueue);
+            }
+            if (!fdObj.allowAiTurn) {
+                const routed = (typeof globalThis.AIDGetopt?.routeOutput === "function")
+                    ? globalThis.AIDGetopt.routeOutput({ stdout: cmdOut }, fdObj.redirects, { state, info })
+                    : { actionText: cmdOut };
+                if (fdObj.redirects[1] === "action" && fdObj.redirects[2] !== "null") {
+                    aidEmitToast(cmdOut);
+                }
+                if (fdObj.redirects[1] === "action") {
+                    text = routed.actionText ? `\n${routed.actionText.trim()}\n` : "\n";
+                } else {
+                    text = typeof text === "string" && text.trim() ? text : " ";
+                }
+                return;
+            }
+        } else {
+            if (cmdOut) aidEmitToast(cmdOut);
+            text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
+            return;
+        }
     } else if (
         hadForeignSlash ||
         outInterop.standDown ||
