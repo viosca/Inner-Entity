@@ -39,6 +39,8 @@ async function main() {
                 "test_lifecycle.js",
                 "test_cscp_inner_entity.js",
                 "test_waterfall_matrix.js",
+                "test_interop_adapter.js",
+                "test_fd_redirection.js",
                 "test_interop_adapter.js"
             ]
         },
