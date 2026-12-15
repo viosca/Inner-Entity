@@ -4,9 +4,9 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-14 07:44:08 UTC
-//   Git Commit:       7611cd5
-//   Submodules:       AID-Getopt: 150c7a1
+//   Build Generation: 2026-12-15 06:42:41 UTC
+//   Git Commit:       c788173
+//   Submodules:       AID-Getopt: ec6df78
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-14 07:44:08 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-15 06:42:41 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "7611cd5";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (7611cd5)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "7611cd5", buildTime: "2026-12-14 07:44:08 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "c788173";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (c788173)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "c788173", buildTime: "2026-12-15 06:42:41 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -1819,11 +1819,15 @@ function InnerSelf(hook) {
         if (IS.AC && typeof IS.AC === "object") {
             IS.AC.event = false;
         }
-        const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && (
+        const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && !state._aid_fd?.allowAiTurn && (
             state._aid_foreign_slash ||
             (state._aid_system_command && !state?.InnerEntity?.commandOutput)
         ));
         const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
+        if (typeof state === "object" && state?._aid_fd && state._aid_fd.turn === curTurn && !state._aid_fd.flushed?.context && Array.isArray(state._aid_fd.llmQueue) && state._aid_fd.llmQueue.length > 0) {
+            state._aid_fd.flushed.context = true;
+            text = `${String(text || "")}\n<SYSTEM>\n[Command Output]\n${state._aid_fd.llmQueue.join("\n")}\n</SYSTEM>\n`;
+        }
         const interop = collectInterop({
             phase: "context",
             turn: curTurn,
@@ -2794,6 +2798,11 @@ The key must already exist and the thought is erased permanently. Choose the mos
         if (ieMatch) {
             let argsStr = ieMatch[1].trim().replace(/[\u2010-\u2015\u2212]/g, "-");
             argsStr = argsStr.replace(/(?<=\S)[.!?,;:)]+$/, "").trim();
+            const fdRedir = (typeof globalThis.AIDGetopt?.parseRedirections === "function")
+                ? globalThis.AIDGetopt.parseRedirections(argsStr)
+                : { cleanArgs: argsStr, redirects: { 0: "default", 1: "action", 2: "toast", 3: "llm" } };
+            const ieFd = fdRedir.redirects;
+            argsStr = fdRedir.cleanArgs;
             const config = Config.get();
             let agents = Array.isArray(config.agents) ? config.agents.map(a => String(a).trim()).filter(a => a && !a.startsWith("[")) : [];
             if (agents.length === 0 && config.card && typeof config.card.description === "string") {
@@ -3021,15 +3030,35 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
 
             try {
-                if (cscp && typeof cscp.claimCommand === "function") {
-                    cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
-                }
-                aidEmitToast(cmdOutput, true);
-                state.InnerEntity ??= {};
-                state.InnerEntity.commandOutput = cmdOutput;
-                if (typeof state !== "undefined") {
+                const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+                const allowAiTurn = ieFd[1] === "llm" || ieFd[0] === "llm";
+                if (typeof state === "object" && state) {
+                    state._aid_fd = {
+                        turn: inTurn,
+                        ownerMod: "inner-entity",
+                        redirects: ieFd,
+                        allowAiTurn,
+                        toastQueue: ieFd[0] === "toast" ? [str] : [],
+                        llmQueue: [
+                            ...(ieFd[0] === "llm" ? [str] : []),
+                            ...(ieFd[1] === "llm" && cmdOutput ? [cmdOutput] : [])
+                        ],
+                        flushed: { context: false, output: false }
+                    };
                     delete state._aid_foreign_slash;
-                    state._aid_system_command = true;
+                }
+                if (!allowAiTurn) {
+                    if (cscp && typeof cscp.claimCommand === "function") {
+                        cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
+                    }
+                    state.InnerEntity ??= {};
+                    state.InnerEntity.commandOutput = cmdOutput;
+                    if (typeof state !== "undefined") {
+                        state._aid_system_command = true;
+                    }
+                }
+                if (ieFd[0] === "null" || ieFd[0] === "toast" || ieFd[0] === "llm") {
+                    text = "\u200B";
                 }
             } catch (_) {}
             return;
@@ -3044,6 +3073,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
         }
         if (typeof state === "object" && state && !state._aid_system_command && !state.InnerEntity?.commandOutput) {
             delete state._aid_foreign_slash;
+            const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+            if (state._aid_fd && (state._aid_fd.turn !== inTurn || inTurn === -1)) {
+                delete state._aid_fd;
+            }
         }
 
         // Normal input processing
@@ -3063,13 +3096,36 @@ The key must already exist and the thought is erased permanently. Choose the mos
         cscp,
         slotUid: myUid
     });
-    if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
-        const cmdOut = state.InnerEntity.commandOutput;
-        delete state.InnerEntity.commandOutput;
+    if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || (state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output))) {
+        const cmdOut = state.InnerEntity?.commandOutput || "";
+        const fdObj = state?._aid_fd?.ownerMod === "inner-entity" ? state._aid_fd : null;
+        if (state.InnerEntity) delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
         delete state._aid_foreign_slash;
-        text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
-        return;
+        if (fdObj && !fdObj.flushed?.output) {
+            fdObj.flushed.output = true;
+            if (Array.isArray(fdObj.toastQueue) && fdObj.toastQueue.length > 0) {
+                aidEmitToast(fdObj.toastQueue);
+            }
+            if (!fdObj.allowAiTurn) {
+                const routed = (typeof globalThis.AIDGetopt?.routeOutput === "function")
+                    ? globalThis.AIDGetopt.routeOutput({ stdout: cmdOut }, fdObj.redirects, { state, info })
+                    : { actionText: cmdOut };
+                if (fdObj.redirects[1] === "action" && fdObj.redirects[2] !== "null") {
+                    aidEmitToast(cmdOut);
+                }
+                if (fdObj.redirects[1] === "action") {
+                    text = routed.actionText ? `\n${routed.actionText.trim()}\n` : "\n";
+                } else {
+                    text = typeof text === "string" && text.trim() ? text : " ";
+                }
+                return;
+            }
+        } else {
+            if (cmdOut) aidEmitToast(cmdOut);
+            text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
+            return;
+        }
     } else if (
         hadForeignSlash ||
         outInterop.standDown ||
@@ -4377,8 +4433,8 @@ globalThis.InnerEntity = InnerEntity;
     "use strict";
 
     const VERSION = "1.2.0";
-    const GIT_HASH = "dd078ec";
-    const BUILD_TIME = "2026-12-13 05:57:01 UTC";
+    const GIT_HASH = "ee840e2";
+    const BUILD_TIME = "2026-12-15 06:39:48 UTC";
 
     /**
      * Unwraps player input across Say, Do, and Story modes in AI Dungeon.
@@ -4512,28 +4568,155 @@ globalThis.InnerEntity = InnerEntity;
         return compiled;
     }
 
+    const REDIR_SINGLE_RX = /^([0-3])?>(&[0-3]|action|toast|llm|ai|ctx|err|out|null|none|\/dev\/null)$/i;
+    const REDIR_BOTH_RX = /^&>(action|toast|llm|ai|ctx|null|none|\/dev\/null)$/i;
+
+    function normalizeRedirDest(rawDest) {
+        const d = String(rawDest || "").toLowerCase();
+        if (d === "action" || d === "out") return "action";
+        if (d === "toast" || d === "err") return "toast";
+        if (d === "llm" || d === "ai" || d === "ctx") return "llm";
+        if (d === "null" || d === "none" || d === "/dev/null") return "null";
+        return null;
+    }
+
+    /**
+     * Parses unquoted Bash-style FD redirection tokens (`0>null`, `>toast`,
+     * `1>&2`, `2>&1`, `>&3`, `>llm`, `&>toast`, `2>null`, etc.) left-to-right.
+     * Quoted tokens are never treated as redirections.
+     *
+     * @param {string} rawInput Argument string (after command prefix)
+     * @returns {{ cleanArgs: string, redirects: Object, applied: Array, errors: Array<string> }}
+     */
+    function parseRedirections(rawInput) {
+        const redirects = { 0: "default", 1: "action", 2: "toast", 3: "llm" };
+        const applied = [];
+        const errors = [];
+        if (typeof rawInput !== "string" || !rawInput.includes(">")) {
+            return { cleanArgs: typeof rawInput === "string" ? rawInput : "", redirects, applied, errors };
+        }
+        const tokens = ungetopt.tokenize(rawInput, { mode: "relaxed" });
+        const kept = [];
+        for (const tok of tokens) {
+            if (!tok.isQuoted) {
+                const mBoth = REDIR_BOTH_RX.exec(tok.text);
+                if (mBoth) {
+                    const dest = normalizeRedirDest(mBoth[1]);
+                    if (dest) {
+                        redirects[1] = dest;
+                        redirects[2] = dest;
+                        applied.push({ raw: tok.text, src: "both", dest });
+                        continue;
+                    }
+                }
+                const mSingle = REDIR_SINGLE_RX.exec(tok.text);
+                if (mSingle) {
+                    const src = mSingle[1] !== undefined ? Number(mSingle[1]) : 1;
+                    const rhs = mSingle[2];
+                    let dest = null;
+                    if (rhs.startsWith("&")) {
+                        const targetFd = Number(rhs.slice(1));
+                        const cur = redirects[targetFd];
+                        dest = cur === "default" ? "action" : cur;
+                    } else {
+                        dest = normalizeRedirDest(rhs);
+                    }
+                    if (dest) {
+                        redirects[src] = dest;
+                        applied.push({ raw: tok.text, src, dest });
+                        continue;
+                    }
+                }
+            }
+            if (tok.isQuoted) {
+                const q = tok.text.includes('"') ? "'" : '"';
+                kept.push(`${q}${tok.text}${q}`);
+            } else {
+                kept.push(tok.text);
+            }
+        }
+        return { cleanArgs: kept.join(" "), redirects, applied, errors };
+    }
+
+    /**
+     * Routes command output streams (`stdout`, `stderr`, `llm`) according to
+     * an FD redirection map, appending to `state.message` without clobbering
+     * earlier slots' toasts on the same turn.
+     *
+     * @param {{ stdout?: string, stderr?: string, llm?: string }} streams
+     * @param {Object} [fd]
+     * @param {{ state?: Object, info?: Object, maxToastChars?: number }} [ctx]
+     * @returns {{ actionText: string, toastText: string, llmText: string }}
+     */
+    function routeOutput(streams = {}, fd = {}, ctx = {}) {
+        const r = {
+            1: fd[1] || "action",
+            2: fd[2] || "toast",
+            3: fd[3] || "llm"
+        };
+        const buckets = { action: [], toast: [], llm: [] };
+        const push = (dest, val) => {
+            if (typeof val !== "string" || !val.trim() || dest === "null") return;
+            if (buckets[dest]) buckets[dest].push(val.trim());
+        };
+        push(r[1], streams.stdout);
+        push(r[2], streams.stderr);
+        push(r[3], streams.llm);
+
+        const actionText = buckets.action.join("\n");
+        const toastText = buckets.toast.join("\n");
+        const llmText = buckets.llm.join("\n");
+
+        if (toastText && ctx && ctx.state && typeof ctx.state === "object") {
+            const st = ctx.state;
+            const turn = Number.isInteger(ctx.info?.actionCount) ? ctx.info.actionCount : -1;
+            const maxChars = Number.isInteger(ctx.maxToastChars) ? ctx.maxToastChars : 1000;
+            const sameTurn = st._aid_toast_turn === turn && typeof st.message === "string" && st.message.trim() !== "";
+            const combined = sameTurn ? `${st.message.trimEnd()}\n${toastText}` : toastText;
+            st.message = combined.length > maxChars ? `${combined.slice(0, Math.max(0, maxChars - 3))}...` : combined;
+            st._aid_toast_turn = turn;
+            st._aid_toast_last = st.message;
+        }
+        if (llmText && ctx && ctx.state && ctx.state._aid_fd && Array.isArray(ctx.state._aid_fd.llmQueue)) {
+            ctx.state._aid_fd.llmQueue.push(llmText);
+        }
+        return { actionText, toastText, llmText };
+    }
+
     /**
      * Layer 1: Core Option Parser (delegated to `ungetopt`)
      *
      * @param {string|Array} input String or pre-tokenized array
      * @param {Object} spec Options specification object
-     * @param {Object} [options] Parsing options ({ mode?: "aid" | "posix", unknownFlags?: "error" | "operand" })
-     * @returns {{ flags: Object, operands: Array<string>, target: string, errors: Array<string>, output: string, present: Array<string>, hasFlag: Function, isPresent: Function }}
+     * @param {Object} [options] Parsing options ({ mode?: "aid" | "posix", unknownFlags?: "error" | "operand", redirections?: boolean })
+     * @returns {{ flags: Object, operands: Array<string>, target: string, errors: Array<string>, output: string, present: Array<string>, hasFlag: Function, isPresent: Function, fd?: Object, cleanArgs?: string }}
      */
     function getopt(input, spec = {}, options = {}) {
         const isPosix = Boolean(options && options.mode === "posix");
         const adapted = adaptSpecForAid(spec);
 
+        let effectiveInput = input;
+        let redirInfo = null;
+        if (!isPosix && options && options.redirections === true && typeof input === "string") {
+            redirInfo = parseRedirections(unwrapCommandInput(input));
+            effectiveInput = redirInfo.cleanArgs;
+        }
+
         if (isPosix) {
-            return ungetopt.posix(input, adapted, {
+            return ungetopt.posix(effectiveInput, adapted, {
                 unknownFlags: options.unknownFlags
             });
         }
 
-        return ungetopt.relaxed(input, adapted, {
+        const res = ungetopt.relaxed(effectiveInput, adapted, {
             unknownFlags: options.unknownFlags || "operand",
             preprocess: unwrapCommandInput
         });
+        if (redirInfo) {
+            res.fd = redirInfo.redirects;
+            res.cleanArgs = redirInfo.cleanArgs;
+        }
+        return res;
     }
 
     /**
@@ -4611,8 +4794,11 @@ globalThis.InnerEntity = InnerEntity;
 
             const cmdDef = this.commands.get(cmdName);
 
+            // Strip shell FD redirections before option parsing
+            const redir = parseRedirections(restArgs);
+
             // Reuse Layer 1 (getopt) to parse arguments for this specific command!
-            const parsed = getopt(restArgs, cmdDef.options || {});
+            const parsed = getopt(redir.cleanArgs, cmdDef.options || {});
 
             let output = parsed.output || "";
             if (typeof cmdDef.action === "function") {
@@ -4629,7 +4815,9 @@ globalThis.InnerEntity = InnerEntity;
                 operands: parsed.operands,
                 target: parsed.target,
                 output,
-                errors: parsed.errors
+                errors: parsed.errors,
+                fd: redir.redirects,
+                cleanArgs: redir.cleanArgs
             };
         }
 
@@ -4930,6 +5118,8 @@ globalThis.InnerEntity = InnerEntity;
         diag: getDiag,
         loadCSCP,
         unwrapCommandInput,
+        parseRedirections,
+        routeOutput,
         // Layer 1: Core Option Parser (powered by ungetopt)
         tokenize,
         getopt,
