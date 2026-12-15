@@ -99,7 +99,8 @@ v3.2.0 — Scene-Presence Filtering, Alias Parsing, FD Redirections & CSCP Inter
 • **Shell FD Redirections (`0>`, `>`, `2>`):** Route `/ie` and `/is` commands with `0>null`, `>toast`, `>llm`, `>-toast`, `>+action`, or `2>null` (`AID-Getopt v1.2.1` bundled).
 • **Structured `IE::<OP>::<char>` Toasts & Generic CSCP `InteropPort`:** Coexists cleanly with `Entity Cards` and 3rd-party modules (`NEMESIS`, `STATS`, etc.).
 
-🔗 **GitHub:** https://github.com/viosca/Inner-Entity
+🔗 **AI Dungeon:** <https://play.aidungeon.com/scenario/bL_qS9DsI5wI>
+🔗 **GitHub:** <https://github.com/viosca/Inner-Entity>
 ```
 
 ---
