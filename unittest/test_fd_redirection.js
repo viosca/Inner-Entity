@@ -10,6 +10,8 @@ const { createSlotVM } = require("aid-testlib/unit");
 const ROOT_DIR = path.resolve(__dirname, "..");
 const LIB_PATH = path.join(ROOT_DIR, "src", "library.js");
 const ieCode = fs.readFileSync(LIB_PATH, "utf8");
+const ecLibPath = path.resolve(ROOT_DIR, "../Entity-Cards/src/library.js");
+const amLibPath = path.resolve(ROOT_DIR, "../aid-modules/library-aid-modules.js");
 
 console.log("==================================================================");
 console.log("  TEST SUITE: Inner-Entity FD Redirections (0>, 1>, 2>, 3>)");
@@ -64,6 +66,74 @@ function runIE(sandbox, hook, textVal, stopVal = false) {
     const out = runIE(sandbox, "output", "The detective nodded.");
     assert.strictEqual(out.trim(), "The detective nodded.", ">llm must let AI prose pass through onOutput");
     console.log("   ✔ 3. /ie -i >llm context injection verified");
+}
+
+// 4. Multi-VM Waterfall (AM -> EC -> IE): /ec -v 0>null >toast & /ie -i >llm
+if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
+    const amCode = fs.readFileSync(amLibPath, "utf8");
+    const ecCode = fs.readFileSync(ecLibPath, "utf8");
+    const cards = [];
+    const info = { maxChars: 64000, actionCount: 10 };
+    const history = [{ text: "Elena stepped forward.", type: "story" }];
+    const stAM = {};
+    const stEC = {};
+    const stIE = {};
+
+    const slotAM = createSlotVM({ storyCards: cards, info, history, state: stAM, log: () => {} });
+    const slotEC = createSlotVM({ storyCards: cards, info, history, state: stEC, log: () => {} });
+    const slotIE = createSlotVM({ storyCards: cards, info, history, state: stIE, log: () => {} });
+
+    vm.runInContext(amCode, slotAM.ctx);
+    vm.runInContext(ecCode, slotEC.ctx);
+    vm.runInContext(ieCode, slotIE.ctx);
+
+    const runSlot = (slot, fn, hook, txt, stp = false) => {
+        slot.sandbox.text = txt;
+        if (hook === "context") slot.sandbox.stop = stp;
+        const r = fn === "AID.hook" ? slot.sandbox.AID.hook(hook, txt, stp) : slot.sandbox[fn](hook, txt, stp);
+        if (hook === "context") return Array.isArray(r) ? r : [slot.sandbox.text, slot.sandbox.stop];
+        return r !== undefined ? r : slot.sandbox.text;
+    };
+
+    // 4a. /ec -v 0>null >toast across AM -> EC -> IE
+    let t = "/ec -v 0>null >toast";
+    t = runSlot(slotAM, "AID.hook", "input", t);
+    t = runSlot(slotEC, "AutoCards", "input", t);
+    t = runSlot(slotIE, "InnerEntity", "input", t);
+    assert.strictEqual(t.replace(/[\u200B-\u200D]/g, ""), "", "Multi-VM 0>null must suppress visible echo");
+
+    let stop = false;
+    [t, stop] = runSlot(slotAM, "AID.hook", "context", t, stop);
+    [t, stop] = runSlot(slotEC, "AutoCards", "context", t, stop);
+    [t, stop] = runSlot(slotIE, "InnerEntity", "context", t, stop);
+
+    let out = "Story continues.";
+    out = runSlot(slotAM, "AID.hook", "output", out);
+    out = runSlot(slotEC, "AutoCards", "output", out);
+    out = runSlot(slotIE, "InnerEntity", "output", out);
+    assert.strictEqual(out, "Story continues.", "Multi-VM >toast must not overwrite story output");
+    assert(stEC.message && stEC.message.includes("/EC version ->"), "EC toast must receive /EC version");
+
+    // 4b. /ie -i >llm across AM -> EC -> IE
+    info.actionCount = 11;
+    let t2 = "/ie -i >llm";
+    t2 = runSlot(slotAM, "AID.hook", "input", t2);
+    t2 = runSlot(slotEC, "AutoCards", "input", t2);
+    t2 = runSlot(slotIE, "InnerEntity", "input", t2);
+
+    let c2 = "Base prompt.";
+    let s2 = false;
+    [c2, s2] = runSlot(slotAM, "AID.hook", "context", c2, s2);
+    [c2, s2] = runSlot(slotEC, "AutoCards", "context", c2, s2);
+    [c2, s2] = runSlot(slotIE, "InnerEntity", "context", c2, s2);
+    assert(c2.includes("[Command Output]") && c2.includes("/IE info ->"), "Multi-VM >llm must inject /IE info into context");
+
+    let o2 = "Elena looked up.";
+    o2 = runSlot(slotAM, "AID.hook", "output", o2);
+    o2 = runSlot(slotEC, "AutoCards", "output", o2);
+    o2 = runSlot(slotIE, "InnerEntity", "output", o2);
+    assert.strictEqual(o2.trim(), "Elena looked up.", "Multi-VM >llm must let story prose pass through");
+    console.log("   ✔ 4. Multi-VM waterfall (AM -> EC -> IE) FD redirections verified");
 }
 
 console.log("\n==================================================================");
