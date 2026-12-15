@@ -162,6 +162,15 @@ async function main() {
             );
         });
 
+        await step("FD redirection (/ie -i >-toast & /ie -i >llm)", async () => {
+            const toastAdv = await sendTurn(client, adv.id, adv.shortId, "/ie -i >-toast");
+            assert(/\/IE info ->/i.test(toastAdv.gameState?.message || ""), "Expected /IE info in gameState.message via >-toast");
+            const llmAdv = await sendTurn(client, adv.id, adv.shortId, "/ie -i >llm");
+            const last = (llmAdv.actionWindow || []).slice(-1)[0];
+            assert(last && last.type === "continue" && last.text.trim().length > 0 && !/\/IE info ->/i.test(last.text),
+                "Expected clean AI prose continuation on /ie -i >llm");
+        });
+
         console.log("\n  ✔ Inner-Entity pre-publish regression PASSED!");
     });
 }
