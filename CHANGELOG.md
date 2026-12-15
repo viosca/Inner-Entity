@@ -2,6 +2,11 @@
 
 All notable changes to **Inner-Entity** are documented in this file.
 
+## [Unreleased]
+### Added
+- **Shell FD Redirections:** Synced `aid-getopt` (`453fe4d`) and wired FD redirections (`0>null`, `>toast`, `>llm`, `>-toast`, `>+action`, `2>null`) on `/ie` and `/is`, with dedicated unit + multi-VM + live tests (`76d6c89`, `51ddd26`).
+- **Generic CSCP Interop Port:** Added `InteropPort` (`HandoverAdapter` + `cscp-interop`) for `turnHold` and `foreignPatterns` coordination with 3rd-party modules (`c788173`).
+
 ## [3.2.0] — 2026-12-13
 ### Added
 - **Scene-Presence Trigger Filtering (`SCENE_PRESENCE_FILTER`, `/ie --scene [on|off]`):**

@@ -128,7 +128,7 @@ When your adventure begins, Inner Entity creates:
 - `/ie -v`, `/ie --version`: Display script build version (`Ver.3_0_0-IE [minds]`) and git commit hash.
 - `/ie -h`, `/ie --help`: Display the in-game command help listing.
 
-*(Prior `/ie` / `/is` commands and `/IE ->` responses are automatically scrubbed from `Recent Story:` in `context` so the story LLM never reacts to them.)*
+*(Prior `/ie` / `/is` commands and `/IE ->` responses are automatically scrubbed from `Recent Story:` in `context` so the story LLM never reacts to them. All `/ie` and `/is` commands also support shell FD redirections such as `0>null`, `>toast`, `>llm`, `>-toast`, and `>+action`.)*
 
 ---
 
