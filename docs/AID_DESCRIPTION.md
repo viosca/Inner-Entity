@@ -1,8 +1,8 @@
 ---
 title: "Inner Entity (Minds)"
-short_description: "Pure modular autonomous character minds, SysConfig/SysTask isolation, 6B NPC backup recovery, and CSCP v1.2 coordination (v3.0.0)"
+short_description: "Pure modular autonomous character minds, scene-presence filtering, alias parsing, output sanitization, IE::<OP> toasts, shell FD redirections, and CSCP v1.2 InteropPort (v3.2.0)"
 tags: ["utility", "script", "npc", "minds", "cognition", "inner-self", "cscp"]
-version: "3.0.0-IE"
+version: "3.2.0-IE"
 ---
 
 # Inner Entity 🎭
@@ -40,7 +40,7 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 
 ### Recommended Slot Setup (Pure Modular)
 * **Solo (Character Minds only):** Add **Inner Entity (Minds)** by itself — runs 100% standalone with zero extra scripts required.
-* **Multi-Script Stack (with Entity Cards or other CSCP scripts):** Place **AID-Modules (`v1.2.0`)** in **Slot 1**, and place **Entity Cards (`v3.0.0`)** and **Inner Entity (Minds `v3.0.0`)** in **Slots 2 & 3** (in either order). No separate `AID-Getopt` slot is needed.
+* **Multi-Script Stack (with Entity Cards or other CSCP scripts):** Place **AID-Modules (`v1.2.1`)** in **Slot 1**, and place **Entity Cards (`v3.1.0`)** and **Inner Entity (Minds `v3.2.0`)** in **Slots 2 & 3** (in either order). No separate `AID-Getopt` slot is needed.
 
 ---
 
