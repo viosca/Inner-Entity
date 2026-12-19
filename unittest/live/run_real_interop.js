@@ -70,20 +70,19 @@ async function main() {
             for (const c of cards) {
                 console.log(`     - [${c.type || "?"}] ${c.title}`);
             }
-            const hasHandoverNeme = cards.some(c => /^Inner Self Hand-over:\s*Neme\.sys$/i.test((c.title || "").trim()));
-            const hasHandout = cards.some(c => /^Inner Self Hand-out$/i.test((c.title || "").trim()));
+            const hasNemeSettings = cards.some(c => /^Neme\.?sys\s+Settings$/i.test((c.title || "").trim()));
             const hasStats = cards.some(c => /^Stats(?:\s*:|\s+Settings\b)/i.test((c.title || "").trim()));
-            assert(hasHandoverNeme, "Expected 'Inner Self Hand-over: Neme.sys' card from real neme.sys script");
-            assert(hasHandout, "Expected 'Inner Self Hand-out' card from Inner-Entity");
-            assert(hasStats, "Expected Stats cards from real STATS script");
+            const hasIE = cards.some(c => /^Inner\s+Entity\s*\[/i.test((c.title || "").trim()));
+            assert(hasNemeSettings, "Expected 'Neme.sys Settings' card from real Neme.sys v2 script");
+            assert(hasStats, "Expected Stats cards from real Stats v2 script");
+            assert(hasIE, "Expected Inner Entity SysConfig card");
         });
 
-        await step("/ie -i diagnostics show active Interop with Neme.sys (no standDown)", async () => {
+        await step("/ie -i diagnostics remain active (no standDown) alongside Neme.sys v2 & Stats v2", async () => {
             const updated = await sendTurn(client, adv.id, adv.shortId, "/ie -i");
             const actions = (updated.actionWindow || []).map(a => a.text || "").join("\n");
             assert(/Auto-Cards Linked:\s*Yes/i.test(actions), "Expected Auto-Cards Linked: Yes");
-            assert(/Interop:.*Neme\.sys:/i.test(actions), `Expected 'Interop: ... Neme.sys:' in /ie -i, got:\n${actions}`);
-            assert(!/Standing down/i.test(actions), "IE must NOT stand down when Hand-over: Neme.sys is present");
+            assert(!/Standing down/i.test(actions), "IE must NOT stand down alongside Neme.sys v2 / Stats v2");
         });
 
         await step("/ec -i diagnostics remain healthy alongside all scripts", async () => {

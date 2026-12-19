@@ -10,7 +10,13 @@ const HANDOVER_TITLE_RX = /^\s*Inner Self Hand-over:\s*(.+?)\s*$/i;
 const HANDOUT_TITLE = "Inner Self Hand-out";
 const HANDOUT_KEYS = "innerself_handout";
 const BONDS_CONFIG_RX = /^\s*(?:Inner Self\s*\/\s*)?Bonds Config\s*$/i;
+const BONDS_V2_CARD_RX = /^\s*(?:(?:Inner Self\s*\/\s*)?Bonds\s+(?:Settings|Diagnostics|Task(?:\s*\(do not edit\))?|record\s+data\b.*)|(?:\u2665\s*)?Bond\s*[-:]+\s*.+)$/i;
 const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
+const NEMESIS_V2_CARD_RX = /^\s*(?:Neme\.?sys\b.*|Nemesis\s*(?::\s*.+|Roster|Facts|Settings|Diagnostics|Task.*)|Mundus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Stats(?:\s*:.*|\s+(?:Settings|Data|Diagnostics|Task)\b)|Animus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Return\s+by\s+Death|Time\s+Loop|Current\s+Loop)\s*$/i;
+const GENERIC_SYS_TITLE_RX = /^\s*(?:Configure\s+.+|.+\s+(?:Settings|Diagnostics|record\s+data)|.+\s+Task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))\s*$/i;
+const FOREIGN_TASK_TITLE_RX = /\bTask(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)\s*$|^(?:Bonds|Neme\.?sys|Stats|Mundus|Animus|Auto-?Cards)\s+Task\b/i;
+const FOREIGN_TASK_KEYS_RX = /\{[a-z0-9_-]+:task\}|[a-z0-9_-]+-task\b/i;
+const IE_OWN_TASK_RX = /inner\s*(?:self|entity)(?:\s*thought|\s*task|task)/i;
 
 const FOREIGN_OP_BOND_RX = /^[(\[{]\s*bond\s*=/i;
 const FOREIGN_OP_RECORD_RX = /^[(\[{]\s*(?:name|title|status)\s*:[^)\]}\n]*?[;|]\s*(?:title|status|gives|limits|open)\s*:/i;
@@ -95,13 +101,28 @@ if (typeof registerInteropAdapter === "function") {
             const handoverCards = [];
             let hasBondsConfig = false;
             let hasNemesisConfig = false;
+            let hasForeignTask = false;
 
             for (const c of cards) {
                 if (!c || typeof c !== "object") continue;
                 const title = String(c.title || "");
+                const keys = String(c.keys || "");
                 if (HANDOVER_TITLE_RX.test(title)) handoverCards.push(c);
                 if (BONDS_CONFIG_RX.test(title)) hasBondsConfig = true;
                 if (NEMESIS_CONFIG_RX.test(title)) hasNemesisConfig = true;
+                const isOwnTask = IE_OWN_TASK_RX.test(title) || IE_OWN_TASK_RX.test(keys);
+                const isForeignTask = !isOwnTask && (
+                    c.type === "SysTask" ||
+                    FOREIGN_TASK_TITLE_RX.test(title) ||
+                    FOREIGN_TASK_KEYS_RX.test(keys)
+                );
+                if (
+                    isForeignTask &&
+                    String(c.entry || "").trim().length >= 12 &&
+                    !String(c.description || "").includes("[continue-standby]")
+                ) {
+                    hasForeignTask = true;
+                }
             }
 
             const handedNames = [];
@@ -112,7 +133,7 @@ if (typeof registerInteropAdapter === "function") {
             const frozenAgents = [];
             const promptHints = new Map();
             const statusLines = [];
-            let yieldTurn = false;
+            let yieldTurn = hasForeignTask;
             let compactPrompt = false;
 
             for (const card of handoverCards) {
@@ -215,7 +236,10 @@ if (typeof registerInteropAdapter === "function") {
                     HANDOVER_TITLE_RX,
                     /^\s*Inner Self Hand-out\s*$/i,
                     BONDS_CONFIG_RX,
-                    NEMESIS_CONFIG_RX
+                    BONDS_V2_CARD_RX,
+                    NEMESIS_CONFIG_RX,
+                    NEMESIS_V2_CARD_RX,
+                    GENERIC_SYS_TITLE_RX
                 ],
                 statusLines,
                 onContextTurn: handoverCards.length > 0

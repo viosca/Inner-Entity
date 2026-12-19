@@ -520,6 +520,125 @@ if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
     console.log("   ✔ 10. STATS coexistence ({use/new/train/gear/karma/none} preservation across EC + IE) verified");
 }
 
+// ----------------------------------------------------------------------------
+// 11. Bonds v2 Decoupled Coexistence & Generic Sibling Task Yield
+// ----------------------------------------------------------------------------
+{
+    const cards = [
+        makeConfigCard(["Elena"]),
+        { title: "Bonds Settings", keys: "bonds_settings_do_not_edit", type: "Bonds", entry: "Inner Self bridge: true", description: "" },
+        { title: "Bond: Elena", keys: "elena", type: "Bonds", entry: "> Name: Elena", description: "" }
+    ];
+    const { sandbox } = bootIE(cards, {
+        actionCount: 6,
+        history: [{ text: "Elena smiled across the table.", type: "story" }]
+    });
+    // Bonds Settings (v2, no bundled IS) must NOT trigger legacy standDown!
+    const ctxNormal = runIE(sandbox, "context", "Elena smiled across the table.", false);
+    assert(ctxNormal.includes("<SYSTEM>"), "Bonds v2 (Bonds Settings) must NOT trigger IE standDown");
+
+    // Active Bonds Task (do not edit) or generic Peer Task must yield IE turn
+    cards.push({
+        title: "Bonds Task (do not edit)",
+        keys: "{bonds:task},the,a",
+        type: "Bonds",
+        entry: "BONDS SCENE RULING: Assess Elena",
+        description: ""
+    });
+    const ctxYield = runIE(sandbox, "context", "Elena smiled across the table.", false);
+    assert(!ctxYield.includes("<SYSTEM>"), "Active Bonds Task (do not edit) must yield IE thought generation");
+
+    // Standby task ([continue-standby]) must NOT yield IE turn
+    cards[cards.length - 1].description = "[continue-standby]";
+    const ctxResume = runIE(sandbox, "context", "Elena smiled across the table.", false);
+    assert(ctxResume.includes("<SYSTEM>"), "IE must resume when sibling task has [continue-standby]");
+
+    // Normal user lore/quest card ending in 'Task' must NOT yield IE turn
+    const guildTaskAdapter = sandbox._ieInteropAdapters.find(a => a.id === "handover-adapter");
+    assert.strictEqual(
+        guildTaskAdapter.collect({
+            storyCards: [{ title: "The Guild Task", keys: "guild", type: "quest", entry: "Deliver the sealed parcel before midnight.", description: "" }],
+            turn: 6
+        }).yieldTurn,
+        false,
+        "Normal user lore/quest card ending in 'Task' must NOT trigger yieldTurn"
+    );
+
+    // Neme.sys v2 + Mundus + Stats + Return by Death cards must be protected and Neme.sys Settings must NOT trigger legacy standDown
+    const adapter = sandbox._ieInteropAdapters.find(a => a.id === "handover-adapter");
+    assert(adapter, "handover-adapter must be registered");
+    const collected = adapter.collect({
+        storyCards: [
+            ...cards,
+            { title: "Neme.sys Settings", keys: "nemesys_settings", type: "Nemesis", entry: "", description: "" },
+            { title: "Nemesis Roster", keys: "nemesis_roster", type: "Nemesis", entry: "", description: "" },
+            { title: "Nemesis: Malakor", keys: "malakor", type: "Nemesis", entry: "", description: "" }
+        ],
+        turn: 6
+    });
+    assert.strictEqual(collected.standDown, false, "Neme.sys Settings + Bonds Settings must NOT trigger legacy IE standDown");
+    for (const title of [
+        "Bonds Settings", "Bond: Elena", "Bonds Task (do not edit)",
+        "Neme.sys Settings", "Neme.sys Task (do not edit)", "Nemesis: Malakor", "Nemesis Roster",
+        "Mundus: World", "Stats: Karma and Renown", "Return by Death", "Current Loop",
+        "Peer Settings", "Peer Task (do not edit)"
+    ]) {
+        assert(
+            collected.protectedCardTitleMatchers.some(rx => rx.test(title)),
+            `Protected card '${title}' must match IE protectedCardTitleMatchers`
+        );
+    }
+    console.log("   ✔ 11. Bonds v2 + Neme.sys v2 decoupled coexistence & generic task yield verified");
+}
+
+// ----------------------------------------------------------------------------
+// 12. Reordered Multi-VM Waterfall (AM -> IE -> EC & EC -> IE with Bonds v2)
+// ----------------------------------------------------------------------------
+if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
+    const amCode = fs.readFileSync(amLibPath, "utf8");
+    const ecCode = fs.readFileSync(ecLibPath, "utf8");
+
+    for (const order of [["AM", "IE", "EC"], ["IE", "EC", "AM"]]) {
+        const sharedCards = [
+            { title: "Bonds Settings", keys: "bonds_settings_do_not_edit", type: "Bonds", entry: "Inner Self bridge: true", description: "" },
+            { title: "Bond: Elena", keys: "elena", type: "Bonds", entry: "> Name: Elena", description: "" },
+            makeHandoverCard("bonds", { v: 1, turn: 4, people: [{ name: "Elena" }] })
+        ];
+        const sharedHistory = [{ text: "Elena smiled across the hall.", type: "story" }];
+        const sharedInfo = { maxChars: 64000, actionCount: 4, useCacheEfficient: false };
+
+        const slots = {
+            AM: { vm: createSlotVM({ storyCards: sharedCards, info: sharedInfo, history: sharedHistory, state: {}, log: () => {} }), fn: "AID.hook" },
+            IE: { vm: createSlotVM({ storyCards: sharedCards, info: sharedInfo, history: sharedHistory, state: {}, log: () => {} }), fn: "InnerEntity" },
+            EC: { vm: createSlotVM({ storyCards: sharedCards, info: sharedInfo, history: sharedHistory, state: {}, log: () => {} }), fn: "AutoCards" }
+        };
+        vm.runInContext(amCode, slots.AM.vm.ctx);
+        vm.runInContext(ieCode, slots.IE.vm.ctx);
+        vm.runInContext(ecCode, slots.EC.vm.ctx);
+
+        const run = (key, hook, txt, stp = false) => {
+            const { vm: s, fn } = slots[key];
+            s.sandbox.text = txt;
+            if (hook === "context") s.sandbox.stop = stp;
+            const r = fn === "AID.hook" ? s.sandbox.AID.hook(hook, txt, stp) : s.sandbox[fn](hook, txt, stp);
+            if (hook === "context") return Array.isArray(r) ? r : [s.sandbox.text, s.sandbox.stop];
+            return r !== undefined ? r : s.sandbox.text;
+        };
+
+        let t = "Elena smiled across the hall.";
+        for (const k of order) t = run(k, "input", t);
+        let stop = false;
+        for (const k of order) [t, stop] = run(k, "context", t, stop);
+        let out = `(bond = "Elena trusts you.")\nElena nodded.`;
+        for (const k of order) out = run(k, "output", out);
+
+        assert(out.includes(`(bond = "Elena trusts you.")`), `${order.join("->")}: must preserve foreign bond output`);
+        assert(out.includes("Elena nodded."), `${order.join("->")}: must preserve story prose`);
+        assert(sharedCards.some(c => c.title === "Inner Self Hand-out"), `${order.join("->")}: must emit Hand-out`);
+    }
+    console.log("   ✔ 12. Reordered multi-VM waterfalls (AM -> IE -> EC & IE -> EC -> AM) with Bonds v2 verified");
+}
+
 console.log("\n==================================================================");
 console.log("  🎉 ALL INNER-ENTITY INTEROP ADAPTER TESTS PASSED (100%)");
 console.log("==================================================================");

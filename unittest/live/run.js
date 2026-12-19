@@ -123,9 +123,9 @@ async function main() {
             await sendAndExpect(client, adv, "/ie --cancel", 'Cancelled queued thought for "Elena Vale"');
         });
 
-        await step('/ie --toast thought + /ie --think "Charlie" + continue (clean prose + Brain card + toast)', async () => {
+        await step('/ie --toast thought + /ie --think "Charlie" >-toast + continue (clean prose + Brain card + toast)', async () => {
             await sendAndExpect(client, adv, "/ie --toast thought", "set to: thought");
-            await sendAndExpect(client, adv, '/ie --think "Charlie"', 'Thought queued for "Charlie"');
+            await sendTurn(client, adv.id, adv.shortId, '/ie --think "Charlie" >-toast', "do");
             const { text } = await sendAndExpect(client, adv, "", () => true, { type: "continue" });
             assertNoLeak(text, [/queued thought/i, /\/ie\b/i], "Story output leaked /ie command context");
 

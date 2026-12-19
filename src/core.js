@@ -1774,7 +1774,7 @@ function InnerSelf(hook) {
             text = text
                 .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
                 .replace(/(?:^|\s)"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
-                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
+                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
