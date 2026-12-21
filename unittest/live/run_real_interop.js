@@ -24,6 +24,7 @@ const {
 const IE_ROOT = path.resolve(__dirname, "../..");
 const ATTACHED_SCRIPTS = [
     { name: "Entity-Cards", shortId: "05_w3s9zrrvt" },
+    { name: "BONDS", shortId: "RepPsnDwdRkg" },
     { name: "neme.sys", shortId: "h1pPJGLt3e1k" },
     { name: "STATS", shortId: "_ZY01NMgMZ6g" }
 ];
@@ -70,9 +71,11 @@ async function main() {
             for (const c of cards) {
                 console.log(`     - [${c.type || "?"}] ${c.title}`);
             }
+            const hasBondsSettings = cards.some(c => /^Bonds\s+Settings$/i.test((c.title || "").trim()));
             const hasNemeSettings = cards.some(c => /^Neme\.?sys\s+Settings$/i.test((c.title || "").trim()));
             const hasStats = cards.some(c => /^Stats(?:\s*:|\s+Settings\b)/i.test((c.title || "").trim()));
             const hasIE = cards.some(c => /^Inner\s+Entity\s*\[/i.test((c.title || "").trim()));
+            assert(hasBondsSettings, "Expected 'Bonds Settings' card from real BONDS v2 script");
             assert(hasNemeSettings, "Expected 'Neme.sys Settings' card from real Neme.sys v2 script");
             assert(hasStats, "Expected Stats cards from real Stats v2 script");
             assert(hasIE, "Expected Inner Entity SysConfig card");
@@ -89,6 +92,13 @@ async function main() {
             const updated = await sendTurn(client, adv.id, adv.shortId, "/ec -i");
             const actions = (updated.actionWindow || []).map(a => a.text || "").join("\n");
             assert(/ENTITY CARDS DIAGNOSTICS/i.test(actions), `Expected EC diagnostics in /ec -i, got:\n${actions}`);
+        });
+
+        await step("Stress turn: FD redirection & follow-up story turn with all 5 scripts active", async () => {
+            await sendTurn(client, adv.id, adv.shortId, "/ie -v >-toast", "do");
+            const followUp = await sendTurn(client, adv.id, adv.shortId, "You ask Elena if she trusts Vance.", "do");
+            const followOut = (followUp.actionWindow || []).map(a => a.text || "").join("\n");
+            assert(followOut.trim().length > 0, "Expected normal story continuation after >-toast in 5-script cascade");
         });
     });
 }
