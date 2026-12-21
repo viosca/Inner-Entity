@@ -831,6 +831,14 @@ function InnerSelf(hook) {
     const aidEmitToast = (lines, replaceExisting = false) => {
         const list = (Array.isArray(lines) ? lines : [lines]).map(l => String(l || "").trim()).filter(Boolean);
         if (list.length === 0 || typeof state !== "object" || !state) return;
+        if (typeof globalThis.AIDStdio?.emitToast === "function") {
+            globalThis.AIDStdio.emitToast(list.join("\n"), {
+                state,
+                info: typeof info === "object" ? info : null,
+                storyCards: Array.isArray(storyCards) ? storyCards : []
+            });
+            return;
+        }
         const turn = (typeof info === "object" && info && Number.isFinite(info.actionCount)) ? info.actionCount : -1;
         const existingMsg = (typeof state.message === "string") ? state.message : "";
         const sameTurn = (turn !== -1) && (state._aid_toast_turn === turn);
@@ -1772,8 +1780,8 @@ function InnerSelf(hook) {
         // Scrub prior /ie & /is command turns and /IE -> output blocks from context so the story LLM never responds to them
         if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
             text = text
-                .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
-                .replace(/(?:^|\s)"?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
+                .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
+                .replace(/(?:^|\s)["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
                 .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
@@ -1803,10 +1811,13 @@ function InnerSelf(hook) {
             IS.sceneAway = {};
         }
         const unzero = () => ((text = text.replace(/[\u200B-\u200D]+/g, "") || " "), (IS.encoding = ""));
-        const isForeignTurnLock = Boolean(cscp && (
-            (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
-            (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
-        ));
+        const isForeignTurnLock = Boolean(
+            (typeof state === "object" && state?._aid_fd?.allowAiTurn) ||
+            (cscp && (
+                (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
+                (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
+            ))
+        );
         if (IS.AC && typeof IS.AC === "object") {
             IS.AC.event = false;
         }
@@ -1815,7 +1826,14 @@ function InnerSelf(hook) {
             (state._aid_system_command && !state?.InnerEntity?.commandOutput)
         ));
         const curTurn = Number.isInteger(info?.actionCount) ? info.actionCount : (Array.isArray(history) ? history.length : -1);
-        if (typeof state === "object" && state?._aid_fd && state._aid_fd.turn === curTurn && !state._aid_fd.flushed?.context && Array.isArray(state._aid_fd.llmQueue) && state._aid_fd.llmQueue.length > 0) {
+        if (typeof globalThis.AIDStdio?.flushModuleContext === "function") {
+            [text, stop] = globalThis.AIDStdio.flushModuleContext("inner-entity", text, stop, {
+                state,
+                info: typeof info === "object" ? info : null,
+                storyCards: Array.isArray(storyCards) ? storyCards : [],
+                cscp
+            });
+        } else if (typeof state === "object" && state?._aid_fd && state._aid_fd.turn === curTurn && !state._aid_fd.flushed?.context && Array.isArray(state._aid_fd.llmQueue) && state._aid_fd.llmQueue.length > 0) {
             state._aid_fd.flushed.context = true;
             text = `${String(text || "")}\n<SYSTEM>\n[Command Output]\n${state._aid_fd.llmQueue.join("\n")}\n</SYSTEM>\n`;
         }
@@ -2782,16 +2800,30 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     return str.replace(/[\u2010-\u2015\u2212]/g, "-");
                 };
 
-        let str = unwrap(rawInput);
+        const stdio = globalThis.AIDStdio;
+        const turnEnv = {
+            state: typeof state === "object" ? state : null,
+            info: typeof info === "object" ? info : null,
+            storyCards: Array.isArray(storyCards) ? storyCards : [],
+            cscp
+        };
+        const turnCtx = stdio && typeof stdio.beginModuleInput === "function"
+            ? stdio.beginModuleInput("inner-entity", rawInput, turnEnv)
+            : null;
+        let str = turnCtx ? turnCtx.cleanCommand : unwrap(rawInput);
 
         // Match /ie or /is
         const ieMatch = str.match(/^\/\s*(?:i\s*e|i\s*s)\b(.*)$/i);
         if (ieMatch) {
-            let argsStr = ieMatch[1].trim().replace(/[\u2010-\u2015\u2212]/g, "-");
-            argsStr = argsStr.replace(/(?<=\S)[.!?,;:)]+$/, "").trim();
-            const fdRedir = (typeof globalThis.AIDGetopt?.parseRedirections === "function")
-                ? globalThis.AIDGetopt.parseRedirections(argsStr)
-                : { cleanArgs: argsStr, redirects: { 0: "default", 1: "action", 2: "toast", 3: "llm" } };
+            let argsStr = (turnCtx ? turnCtx.cleanArgs : ieMatch[1]).trim().replace(/[\u2010-\u2015\u2212]/g, "-");
+            if (!turnCtx) {
+                argsStr = argsStr.replace(/(?<=\S)[.!?,;:)]+$/, "").trim();
+            }
+            const fdRedir = turnCtx
+                ? { cleanArgs: argsStr, redirects: turnCtx.redirects, meta: turnCtx.meta, errors: turnCtx.errors }
+                : ((typeof globalThis.AIDGetopt?.parseRedirections === "function")
+                    ? globalThis.AIDGetopt.parseRedirections(argsStr)
+                    : { cleanArgs: argsStr, redirects: { 0: "default", 1: "action", 2: "toast", 3: "llm" } });
             const ieFd = fdRedir.redirects;
             argsStr = fdRedir.cleanArgs;
             const config = Config.get();
@@ -3021,35 +3053,48 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
 
             try {
-                const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
-                const allowAiTurn = ieFd[1] === "llm" || ieFd[0] === "llm";
                 if (typeof state === "object" && state) {
-                    state._aid_fd = {
-                        turn: inTurn,
-                        ownerMod: "inner-entity",
-                        redirects: ieFd,
-                        allowAiTurn,
-                        toastQueue: ieFd[0] === "toast" ? [str] : [],
-                        llmQueue: [
-                            ...(ieFd[0] === "llm" ? [str] : []),
-                            ...(ieFd[1] === "llm" && cmdOutput ? [cmdOutput] : [])
-                        ],
-                        flushed: { context: false, output: false }
-                    };
                     delete state._aid_foreign_slash;
                 }
-                if (!allowAiTurn) {
-                    if (cscp && typeof cscp.claimCommand === "function") {
-                        cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
-                    }
+                const allowAiTurn = Boolean(
+                    ieFd[0] === "llm" || ieFd[1] === "llm" || ieFd[2] === "llm"
+                );
+                if (!allowAiTurn && typeof state === "object" && state) {
                     state.InnerEntity ??= {};
                     state.InnerEntity.commandOutput = cmdOutput;
-                    if (typeof state !== "undefined") {
-                        state._aid_system_command = true;
-                    }
+                    state._aid_system_command = true;
                 }
-                if (ieFd[0] === "null" || ieFd[0] === "toast" || ieFd[0] === "llm") {
-                    text = "\u200B";
+                if (stdio && turnCtx && typeof stdio.commitModuleCommand === "function") {
+                    text = stdio.commitModuleCommand("inner-entity", turnCtx, {
+                        env: turnEnv,
+                        rawInput: text,
+                        stdout: cmdOutput,
+                        mirrorActionToToast: true,
+                        prefix: "/ie",
+                        slotUid: myUid
+                    });
+                } else {
+                    const inTurn = Number.isInteger(info?.actionCount) ? info.actionCount : -1;
+                    if (typeof state === "object" && state) {
+                        state._aid_fd = {
+                            turn: inTurn,
+                            ownerMod: "inner-entity",
+                            redirects: ieFd,
+                            allowAiTurn,
+                            toastQueue: ieFd[0] === "toast" ? [str] : [],
+                            llmQueue: [
+                                ...(ieFd[0] === "llm" ? [str] : []),
+                                ...(ieFd[1] === "llm" && cmdOutput ? [cmdOutput] : [])
+                            ],
+                            flushed: { context: false, output: false }
+                        };
+                    }
+                    if (!allowAiTurn && cscp && typeof cscp.claimCommand === "function") {
+                        cscp.claimCommand("/ie", { slotUid: myUid, moduleName: "inner-entity" });
+                    }
+                    if (ieFd[0] === "null" || ieFd[0] === "toast" || ieFd[0] === "llm") {
+                        text = "\u200B";
+                    }
                 }
             } catch (_) {}
             return;
@@ -3087,29 +3132,38 @@ The key must already exist and the thought is erased permanently. Choose the mos
         cscp,
         slotUid: myUid
     });
-    if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || (state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output))) {
-        const cmdOut = state.InnerEntity?.commandOutput || "";
-        const fdObj = state?._aid_fd?.ownerMod === "inner-entity" ? state._aid_fd : null;
+    const outStdio = globalThis.AIDStdio;
+    const outFdObj = typeof state !== "undefined" && state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output
+        ? state._aid_fd
+        : null;
+    if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || outFdObj)) {
+        const cmdOut = state.InnerEntity?.commandOutput || outFdObj?.stdout || "";
         if (state.InnerEntity) delete state.InnerEntity.commandOutput;
         delete state._aid_system_command;
         delete state._aid_foreign_slash;
-        if (fdObj && !fdObj.flushed?.output) {
-            fdObj.flushed.output = true;
-            if (Array.isArray(fdObj.toastQueue) && fdObj.toastQueue.length > 0) {
-                aidEmitToast(fdObj.toastQueue);
-            }
-            if (!fdObj.allowAiTurn) {
-                const routed = (typeof globalThis.AIDGetopt?.routeOutput === "function")
-                    ? globalThis.AIDGetopt.routeOutput({ stdout: cmdOut }, fdObj.redirects, { state, info })
-                    : { actionText: cmdOut };
-                if (fdObj.redirects[1] === "action" && fdObj.redirects[2] !== "null") {
-                    aidEmitToast(cmdOut);
-                }
-                if (fdObj.redirects[1] === "action") {
-                    text = routed.actionText ? `\n${routed.actionText.trim()}\n` : "\n";
+        if (outFdObj && outStdio && typeof outStdio.flushModuleOutput === "function") {
+            const outRes = outStdio.flushModuleOutput("inner-entity", text, {
+                state,
+                info: typeof info === "object" ? info : null,
+                storyCards: Array.isArray(storyCards) ? storyCards : []
+            }, { stdout: cmdOut });
+            if (outRes.handled) {
+                if (!outFdObj.allowAiTurn) {
+                    if (outFdObj.redirects[1] === "action" || outFdObj.redirects[1] === "default") {
+                        text = outRes.text ? `\n${outRes.text.trim()}\n` : "\n";
+                    } else {
+                        text = typeof text === "string" && text.trim() ? text : " ";
+                    }
                 } else {
-                    text = typeof text === "string" && text.trim() ? text : " ";
+                    text = outRes.text;
                 }
+                IS.agent = "";
+                return;
+            }
+        } else if (outFdObj) {
+            outFdObj.flushed.output = true;
+            if (!outFdObj.allowAiTurn) {
+                text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
                 return;
             }
         } else {
@@ -3117,11 +3171,13 @@ The key must already exist and the thought is erased permanently. Choose the mos
             text = cmdOut ? `\n${cmdOut.trim()}\n` : "\n";
             return;
         }
-    } else if (
+    }
+    if (
         hadForeignSlash ||
         outInterop.standDown ||
         outInterop.yieldTurn ||
         isExternalACEventActive() ||
+        (typeof state !== "undefined" && state?._aid_fd?.allowAiTurn) ||
         (cscp && (
             (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
             (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))

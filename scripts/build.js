@@ -13,6 +13,8 @@ const PKG_PATH = path.join(ROOT_DIR, "package.json");
 
 const GETOPT_SUBMODULE_PATH = path.join(ROOT_DIR, "submodules", "aid-getopt", "library-aid-getopt.js");
 const GETOPT_SIBLING_PATH = path.resolve(ROOT_DIR, "..", "aid-getopt", "library-aid-getopt.js");
+const STDIO_VENDOR_PATH = path.join(ROOT_DIR, "vendor", "aid-stdio", "library-aid-stdio.js");
+const STDIO_SIBLING_PATH = path.resolve(ROOT_DIR, "..", "aid-stdio", "library-aid-stdio.js");
 
 function getGitHash(dir) {
     try {
@@ -53,6 +55,26 @@ function loadBundledGetopt() {
     ].join("\n");
 
     return { wrapped, getoptHash, srcPath };
+}
+
+function loadBundledStdio() {
+    if (fs.existsSync(STDIO_SIBLING_PATH)) {
+        fs.mkdirSync(path.dirname(STDIO_VENDOR_PATH), { recursive: true });
+        fs.copyFileSync(STDIO_SIBLING_PATH, STDIO_VENDOR_PATH);
+    }
+    if (!fs.existsSync(STDIO_VENDOR_PATH)) {
+        throw new Error("Could not locate vendor/aid-stdio/library-aid-stdio.js or ../aid-stdio/library-aid-stdio.js");
+    }
+    const raw = fs.readFileSync(STDIO_VENDOR_PATH, "utf8").replace(/^\/\/\s*={60,}[\s\S]*?\/\/\s*={60,}\s*/, "").trim();
+    return [
+        "",
+        "// ============================================================================",
+        "// BUNDLED I/O & MP RUNTIME (AID-STDIO)",
+        "// ============================================================================",
+        "",
+        raw,
+        ""
+    ].join("\n");
 }
 
 function loadAdapters() {
@@ -97,13 +119,14 @@ function main() {
     const timestamp = getTimestamp();
 
     const { wrapped: getoptSection, getoptHash, srcPath: getoptSrcPath } = loadBundledGetopt();
+    const stdioSection = loadBundledStdio();
     console.log(`   Version:    Ver.${verUnderscore} [minds]`);
     console.log(`   Git Commit: ${gitHash}`);
     console.log(`   AID-Getopt: ${getoptHash} (${path.relative(ROOT_DIR, getoptSrcPath)})`);
     console.log(`   Build Time: ${timestamp}`);
 
     let coreCode = fs.readFileSync(CORE_PATH, "utf8").trimEnd();
-    let combined = `${coreCode}\n${getoptSection}`;
+    let combined = `${coreCode}\n${getoptSection}\n${stdioSection}`;
 
     const newBanner = `// ============================================================================
 //

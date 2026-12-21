@@ -173,6 +173,61 @@ if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
     o4 = runSlot(slotIE, "InnerEntity", "output", o4);
     assert(stEC.message && stEC.message.includes("/EC version ->"), "Do-mode /ec -v >-toast. must deliver to toast");
     console.log("   ✔ 5. Reversed waterfall (AM -> IE -> EC) & Say/Do mode FD redirections verified");
+
+    // ------------------------------------------------------------------------
+    // 6. Gate 3: >toast(Sam), >>card("Elena", notes) with Brain skip, & FD 4 across 3 orders
+    // ------------------------------------------------------------------------
+    const orders = [
+        [["AM", slotAM, "AID.hook"], ["EC", slotEC, "AutoCards"], ["IE", slotIE, "InnerEntity"]],
+        [["AM", slotAM, "AID.hook"], ["IE", slotIE, "InnerEntity"], ["EC", slotEC, "AutoCards"]],
+        [["IE", slotIE, "InnerEntity"], ["EC", slotEC, "AutoCards"], ["AM", slotAM, "AID.hook"]]
+    ];
+
+    for (let oi = 0; oi < orders.length; oi++) {
+        const ord = orders[oi];
+        const label = ord.map(x => x[0]).join("->");
+        const brainCard = { title: "Elena", keys: '"agent"', type: "Brain", entry: "IE brain", description: "SECRET_BRAIN" };
+        const loreCard = { title: "Elena", keys: "elena", type: "character", entry: "Lore", description: "" };
+        const samCard = { title: "Sam", keys: "sam", type: "player", entry: "Scout", description: "{player: true}" };
+        const notesCard = { title: "Notes", keys: "notes", type: "lore", entry: "", description: "" };
+        cards.length = 0;
+        cards.push(samCard, brainCard, loreCard, notesCard);
+        info.characters = [{ name: "Sam" }];
+
+        // 6a. >toast(Sam)
+        info.actionCount = 30 + oi * 3;
+        stAM.message = stEC.message = stIE.message = "";
+        let txt1 = "> Sam /ie -v >toast(Sam)";
+        for (const [, vmSlot, fn] of ord) txt1 = runSlot(vmSlot, fn, "input", txt1);
+        let o1 = "Prose.";
+        for (const [, vmSlot, fn] of ord) o1 = runSlot(vmSlot, fn, "output", o1);
+        assert(Array.isArray(stIE.message) && stIE.message.some(m => Array.isArray(m.visibleTo) && m.visibleTo.includes("Sam") && m.text.includes("/IE version")),
+            `${label}: >toast(Sam) must emit targeted toast to Sam`);
+
+        // 6b. >>card("Elena", notes) skipping Brain card
+        info.actionCount = 31 + oi * 3;
+        let txt2 = '> Sam /ec -v >>card("Elena", notes)';
+        for (const [, vmSlot, fn] of ord) txt2 = runSlot(vmSlot, fn, "input", txt2);
+        let o2 = "Prose.";
+        for (const [, vmSlot, fn] of ord) o2 = runSlot(vmSlot, fn, "output", o2);
+        assert.strictEqual(brainCard.description, "SECRET_BRAIN", `${label}: Brain card must never be overwritten`);
+        assert(loreCard.description.includes("/EC version"), `${label}: >>card("Elena", notes) must write to Elena Lore card`);
+
+        // 6c. >llm 4>card("Notes", notes)
+        info.actionCount = 32 + oi * 3;
+        let txt3 = '> Sam /ec -v >llm 4>card("Notes", notes)';
+        for (const [, vmSlot, fn] of ord) txt3 = runSlot(vmSlot, fn, "input", txt3);
+        let c3x = "World.";
+        let s3x = false;
+        for (const [, vmSlot, fn] of ord) [c3x, s3x] = runSlot(vmSlot, fn, "context", c3x, s3x);
+        assert(c3x.includes("/EC version"), `${label}: >llm must inject /EC version into context`);
+        let o3x = "Secret_LLM_reply.";
+        for (const [, vmSlot, fn] of ord) o3x = runSlot(vmSlot, fn, "output", o3x);
+        assert.strictEqual(o3x.replace(/[\u200B-\u200D]/g, ""), "", `${label}: 4>card must suppress public story output`);
+        assert.strictEqual(notesCard.description, "Secret_LLM_reply.", `${label}: 4>card must preserve raw LLM reply without IE sanitization`);
+    }
+    delete info.characters;
+    console.log("   ✔ 6. Gate 3 multi-VM waterfalls ([AM,EC,IE], [AM,IE,EC], [IE,EC,AM]) >toast(Sam), >>card(Brain skip), & 4>card verified");
 }
 
 console.log("\n==================================================================");
