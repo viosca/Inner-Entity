@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-21 05:56:00 UTC
-//   Git Commit:       1fa06b5
+//   Build Generation: 2026-12-21 06:08:46 UTC
+//   Git Commit:       d2fe799
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 05:56:00 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 06:08:46 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "1fa06b5";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (1fa06b5)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "1fa06b5", buildTime: "2026-12-21 05:56:00 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "d2fe799";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (d2fe799)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "d2fe799", buildTime: "2026-12-21 06:08:46 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -870,6 +870,23 @@ function InnerSelf(hook) {
      * @returns {string} Cleaned agent name
      */
     const cleanAgent = (agent = "") => String(agent).replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
+    const foldAccent = (s = "") => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const stripSealedLines = (s = "") => String(s || "")
+        .replace(/^[^\n]*\[Sealed\][^\n]*(?:\n|$)/gim, "")
+        .replace(/\n{3,}/g, "\n\n");
+    const isRoutineFillerInput = (action) => {
+        if (!action || typeof action !== "object") return false;
+        const type = String(action.type || "").toLowerCase();
+        if (type !== "do" && type !== "say" && type !== "story" && type !== "continue" && type !== "") return false;
+        const raw = String(action.text ?? action.rawText ?? "")
+            .replace(/^>\s*(?:You\s+(?:say\s+)?)?/i, "")
+            .replace(/[\u200B-\u200D]/g, "")
+            .trim();
+        if (!raw) return true;
+        if (/^[\s.,!?;:\-—–…"'()[\]{}*~`]+$/.test(raw)) return true;
+        const stripped = raw.replace(/^["'\s]+|["'\s.!?…]+$/g, "").toLowerCase();
+        return /^(?:ok|okay|k|kk|yes|yeah|yep|yup|no|nope|nah|nod|nods|wait|waits|continue|hm+|hmm+|uh+|um+|mhm|sure|alright|fine|go on|keep going)$/.test(stripped);
+    };
     const isPlayerChar = (name) => {
         if (!name || !globalThis.AIDMp || typeof globalThis.AIDMp.discoverRoster !== "function") return false;
         const roster = globalThis.AIDMp.discoverRoster({
@@ -1814,6 +1831,24 @@ function InnerSelf(hook) {
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
+        // Strip [Sealed] lines and [Sealed]-marked story card entries so sealed content never enters character minds/prompts
+        if (typeof text === "string") {
+            if (/\[Sealed\]/i.test(text)) {
+                text = stripSealedLines(text);
+            }
+            if (Array.isArray(storyCards) && storyCards.length > 0) {
+                for (const c of storyCards) {
+                    if (!c || typeof c !== "object") continue;
+                    const meta = `${c.title || ""}\n${c.description || ""}`;
+                    if (/\[Sealed\]/i.test(meta) && typeof c.entry === "string" && c.entry.trim()) {
+                        const e = c.entry.trim();
+                        if (text.includes(e)) {
+                            text = text.split(e).join("").replace(/\n{3,}/g, "\n\n");
+                        }
+                    }
+                }
+            }
+        }
         // If an Inner Entity slash command was processed on input, bypass mind injection for this turn
         // Note: Do NOT set stop = true, as AI Dungeon's runner marks stopped action requests as failed.
         // Instead, the output hook will cleanly intercept and deliver state.InnerEntity.commandOutput.
@@ -2011,8 +2046,8 @@ function InnerSelf(hook) {
         const possibilities = [];
         let forcedAgent = "";
         if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
-            const lowerForce = cleanAgent(IS.forceAgent).toLowerCase();
-            const canonical = config.agents.find(a => cleanAgent(a).toLowerCase() === lowerForce);
+            const lowerForce = foldAccent(cleanAgent(IS.forceAgent)).toLowerCase();
+            const canonical = config.agents.find(a => foldAccent(cleanAgent(a)).toLowerCase() === lowerForce);
             if (canonical) {
                 forcedAgent = canonical;
                 possibilities.push(canonical);
@@ -2033,20 +2068,21 @@ function InnerSelf(hook) {
             const rawList = (useAliases && config.aliasMap && Array.isArray(config.aliasMap[canonLower]))
                 ? config.aliasMap[canonLower]
                 : [canonical];
-            return [...new Set(rawList.map(t => cleanAgent(t).toLowerCase()).filter(Boolean))]
+            return [...new Set(rawList.map(t => foldAccent(cleanAgent(t)).toLowerCase()).filter(Boolean))]
                 .sort((a, b) => b.length - a.length);
         };
         const classifySentenceForAliases = (sentence = "", terms = []) => {
             if (!sentence || terms.length === 0) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
+            const foldedSentence = foldAccent(sentence);
             const alt = terms.map(escapeRegExp).join("|");
             const mentionRx = new RegExp(`\\b(?:${alt})\\b`, "i");
-            if (!mentionRx.test(sentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
-            const negated = new RegExp(`\\b(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))\\b`, "i").test(sentence);
-            const almostLeave = /\b(?:almost|nearly|all\s+but|half)\s+(?:rises?|stands?|turns?|starts?|begins?|goes\s+to\s+)?(?:leaves?|left|departs?|departed|exits?|exited|walks?\s+out|walked\s+out)/i.test(sentence);
-            const nonExitLeft = /\bleft\s+(?:you|me|us|him|her|them|it|behind|alone|speechless|stunned|[A-Z][a-z]+\s+(?:alone|speechless|stunned|behind))\b/i.test(sentence);
-            const departed = !almostLeave && !nonExitLeft && new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away)\\b`, "i").test(sentence);
-            const arrived = new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded)\\b`, "i").test(sentence);
-            const hearsay = new RegExp(`\\b(?:says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger)\\b[^.!?\\n]{0,80}\\b(?:${alt})\\b`, "i").test(sentence);
+            if (!mentionRx.test(foldedSentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
+            const negated = new RegExp(`\\b(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))\\b`, "i").test(foldedSentence);
+            const almostLeave = /\b(?:almost|nearly|all\s+but|half)\s+(?:rises?|stands?|turns?|starts?|begins?|goes\s+to\s+)?(?:leaves?|left|departs?|departed|exits?|exited|walks?\s+out|walked\s+out)/i.test(foldedSentence);
+            const nonExitLeft = /\bleft\s+(?:you|me|us|him|her|them|it|behind|alone|speechless|stunned|[A-Z][a-z]+\s+(?:alone|speechless|stunned|behind))\b/i.test(foldedSentence);
+            const departed = !almostLeave && !nonExitLeft && new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away)\\b`, "i").test(foldedSentence);
+            const arrived = new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded)\\b`, "i").test(foldedSentence);
+            const hearsay = new RegExp(`\\b(?:says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger)\\b[^.!?\\n]{0,80}\\b(?:${alt})\\b`, "i").test(foldedSentence);
             return { mentioned: true, hearsay, departed, negated, arrived };
         };
         const getSuppressedAgents = () => {
@@ -2067,8 +2103,10 @@ function InnerSelf(hook) {
             try {
                 const recent = [];
                 for (let idx = history.length - 1, rem = config.distance; idx >= 0 && rem > 0; idx--) {
-                    const txt = history[idx]?.text ?? history[idx]?.rawText;
-                    if (typeof txt !== "string" || txt.includes(">>>") || !txt.trim()) continue;
+                    const rawTxt = history[idx]?.text ?? history[idx]?.rawText;
+                    if (typeof rawTxt !== "string" || rawTxt.includes(">>>") || !rawTxt.trim()) continue;
+                    const txt = /\[Sealed\]/i.test(rawTxt) ? stripSealedLines(rawTxt) : rawTxt;
+                    if (!txt.trim()) continue;
                     recent.push(txt);
                     rem--;
                 }
@@ -2114,10 +2152,13 @@ function InnerSelf(hook) {
             ((0 < remaining) && (-1 < i) && (possibilities.length === 0));
             i--
         ) {
-            const actionText = history[i]?.text ?? history[i]?.rawText;
+            let actionText = history[i]?.text ?? history[i]?.rawText;
             if ((typeof actionText !== "string") || (actionText.indexOf(">>>") !== -1)) {
                 // Skip invalid actions or Auto-Cards thingies
                 continue;
+            }
+            if (/\[Sealed\]/i.test(actionText)) {
+                actionText = stripSealedLines(actionText);
             }
             scan: {
                 // Check if this action has any meaningful content
@@ -2132,8 +2173,8 @@ function InnerSelf(hook) {
                 continue;
             }
             remaining--;
-            // Lowercase for case-insensitive matching
-            const lower = actionText.toLowerCase();
+            // Lowercase (and fold accents) for case- and diacritic-insensitive matching
+            const lower = foldAccent(actionText).toLowerCase();
             // Casing can in principle change a string's length. If it ever does,
             // the mask no longer lines up, so score everything as narration
             // rather than score it wrongly.
@@ -2169,7 +2210,7 @@ function InnerSelf(hook) {
                             }
                             continue;
                         }
-                        const sentLower = sent.toLowerCase();
+                        const sentLower = foldAccent(sent).toLowerCase();
                         const hitSpans = [];
                         for (const term of terms) {
                             for (let p = sentLower.indexOf(term); p !== -1; p = sentLower.indexOf(term, p + 1)) {
@@ -2657,12 +2698,17 @@ The key must already exist and the thought is erased permanently. Choose the mos
             // Build the final context with appropriate prompts.
             // The random draw is evaluated exactly once, and only when the brain
             // is not full, so task turns fall exactly where they always did.
+            const lastRawAction = (Array.isArray(history) && history.length > 0) ? history[history.length - 1] : null;
+            const prevAction = (String(lastRawAction?.type || "").toLowerCase() === "continue")
+                ? lastRawAction
+                : getPrevAction();
+            const routineFiller = isRoutineFillerInput(prevAction);
             let skipTask = forcedAgent
                 ? false
-                : (!full && ((config.chance / ((config.half && [
+                : (routineFiller || (!full && ((config.chance / ((config.half && [
                     // config.half -> reduce task chance after Do/Say/Story actions (player is driving)
                     "do", "say", "story"
-                ].includes(getPrevAction()?.type)) ? 200 : 100)) < Math.random()));
+                ].includes(prevAction?.type)) ? 200 : 100)) < Math.random())));
             if (!skipTask && cscp && typeof cscp.claimTask === "function") {
                 try {
                     const claim = cscp.claimTask("npc-thought", {
@@ -2965,12 +3011,12 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 } else if (!config.allow) {
                     cmdOutput = `/IE think -> Inner Entity is currently OFF. Enable it on the control card first.`;
                 } else {
-                    const cleanLower = cleanName.toLowerCase();
-                    let canonicalName = agents.find(a => cleanAgent(a).toLowerCase() === cleanLower);
+                    const cleanLower = foldAccent(cleanName).toLowerCase();
+                    let canonicalName = agents.find(a => foldAccent(cleanAgent(a)).toLowerCase() === cleanLower);
                     if (!canonicalName && (config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) && config.aliasMap) {
                         canonicalName = agents.find(a => {
                             const list = config.aliasMap[cleanAgent(a).toLowerCase()];
-                            return Array.isArray(list) && list.some(al => al.toLowerCase() === cleanLower);
+                            return Array.isArray(list) && list.some(al => foldAccent(al).toLowerCase() === cleanLower);
                         });
                     }
                     if (!canonicalName) {

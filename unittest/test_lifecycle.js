@@ -661,6 +661,127 @@ console.log(`==================================================================`
     console.log("   ✔ Scene presence, Name (Alias) 6B respawn, output sanitization, CLI toggles, and hookErrors verified");
 }
 
+// ==================================================================
+// TEST 8: Accent Folding, Filler Skip, [Sealed] Guard, & --cancel / Rollback
+// ==================================================================
+{
+    console.log("[Test 8] Testing Accent Folding, Filler Skip, [Sealed] Guard, & --cancel / Rollback...");
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "Élodie",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 100,
+            IS_THOUGHT_CHANCE_HALF_FOR_DO_SAY_STORY: false,
+            SCENE_PRESENCE_FILTER: true,
+            ALIAS_PARSING: true
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            for (const item of scripts) {
+                if (typeof item === "string" && MainSettings.hasOwnProperty(item)) {
+                    this.#config = MainSettings[item];
+                    break;
+                }
+            }
+        }
+        get config() { return this.#config; }
+        merge(target) { return Object.assign(target, this.#config || {}); }
+    };
+    `, ctx);
+    s.InnerEntity("context");
+    const runCmd = (cmd) => {
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+
+    // 1. Accent folding: "Elodie" in story matches "Élodie" in config (scene on & off)
+    s.history = [{ text: "Elodie enters the conservatory and opens the shutters.", type: "story" }];
+    s.text = "Recent Story:\nElodie enters the conservatory and opens the shutters.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Élodie") {
+        throw new Error(`Expected accent-folded match 'Élodie', got: ${s.state.InnerSelf.agent}`);
+    }
+    runCmd("/ie --scene off");
+    s.history = [{ text: "Elodie looked at the letter.", type: "story" }];
+    s.text = "Recent Story:\nElodie looked at the letter.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Élodie") {
+        throw new Error(`Expected fallback accent-folded match 'Élodie', got: ${s.state.InnerSelf.agent}`);
+    }
+    runCmd("/ie --scene on");
+
+    // 2. Routine filler input skip & --think override
+    for (const filler of [
+        { text: "> You nod.", type: "do" },
+        { text: "ok", type: "say" },
+        { text: "...", type: "story" },
+        { text: "", type: "continue" }
+    ]) {
+        s.history = [
+            { text: "Élodie waits by the door.", type: "story" },
+            filler
+        ];
+        s.text = "Recent Story:\nÉlodie waits by the door.\n" + (filler.text || "");
+        s.InnerEntity("context");
+        if (String(s.state.InnerSelf.agent || "").trim()) {
+            throw new Error(`Expected filler input ${JSON.stringify(filler)} to skip spontaneous thought, got agent=${s.state.InnerSelf.agent}`);
+        }
+    }
+    // --think overrides filler skip
+    runCmd("/ie --think Elodie");
+    s.history = [
+        { text: "Élodie waits by the door.", type: "story" },
+        { text: "> You nod.", type: "do" }
+    ];
+    s.text = "Recent Story:\nÉlodie waits by the door.\n> You nod.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Élodie") {
+        throw new Error(`Expected --think to override filler skip for Élodie, got: ${s.state.InnerSelf.agent}`);
+    }
+
+    // 3. [Sealed] lines & [Sealed] story cards stripped; normal "sealed" prose preserved
+    s.storyCards.push({
+        title: "[Sealed] Cult Secret",
+        keys: "cult",
+        type: "lore",
+        entry: "Secret ritual at midnight.",
+        description: ""
+    });
+    s.history = [{ text: "Élodie steps forward.\n[Sealed] Hidden narrator note.", type: "story" }];
+    s.text = "Secret ritual at midnight.\n\nRecent Story:\nÉlodie steps forward.\n[Sealed] Hidden narrator note.\nDeliver the sealed parcel.";
+    s.InnerEntity("context");
+    if (s.text.includes("Hidden narrator note") || s.text.includes("Secret ritual at midnight")) {
+        throw new Error(`Expected [Sealed] line and card entry stripped from context, got: ${s.text}`);
+    }
+    if (!s.text.includes("Deliver the sealed parcel.")) {
+        throw new Error(`Expected normal prose containing 'sealed' to be preserved, got: ${s.text}`);
+    }
+
+    // 4. /ie --add --think + /ie --cancel keeps added character, clears forceAgent
+    s.storyCards.push({ title: "Mireille", keys: "Mireille", type: "character", entry: "A quiet archivist.", description: "" });
+    const addThinkOut = runCmd("/ie --add Mireille --think");
+    if (!addThinkOut.includes("Mireille") || s.state.InnerSelf.forceAgent !== "Mireille") {
+        throw new Error(`Expected --add Mireille --think to queue Mireille, got: ${addThinkOut}`);
+    }
+    const cancelOut = runCmd("/ie --cancel");
+    if (s.state.InnerSelf.forceAgent !== "" || !cancelOut.toLowerCase().includes("cancel")) {
+        throw new Error(`Expected --cancel to clear forceAgent, got: ${cancelOut}`);
+    }
+    const updatedCfg = s.storyCards.find(c => /^Inner Entity\s*\[ON\]/i.test(c.title));
+    if (!updatedCfg || !updatedCfg.description.includes("Mireille")) {
+        throw new Error(`Expected --cancel not to delete added character Mireille, got: ${updatedCfg?.description}`);
+    }
+
+    console.log("   ✔ Accent folding, filler skip + --think override, [Sealed] guard, and --cancel verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);
