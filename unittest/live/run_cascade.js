@@ -99,7 +99,8 @@ async function main() {
 
         await step("holdTurn pauses IE cleanly on next turn and /ie -i still works", async () => {
             const curAdv = await client.getAdventure(adv.shortId);
-            const nextTurn = (Number.isInteger(curAdv.actionCount) ? curAdv.actionCount : 0) + 1;
+            const curCount = Number.isInteger(curAdv.actionCount) ? curAdv.actionCount : (curAdv.actionWindow || []).length;
+            const nextTurn = curCount + 1;
             const handover = await findCard(client, adv.shortId, /^Inner Self Hand-over:\s*bonds$/i);
             assert(handover, "Hand-over card must exist");
             await client.updateStoryCard(adv.shortId, handover, {
