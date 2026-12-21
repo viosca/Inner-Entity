@@ -4,8 +4,17 @@ All notable changes to **Inner-Entity** are documented in this file.
 
 ## [Unreleased]
 ### Added
-- **Shell FD Redirections:** Synced `aid-getopt` (`453fe4d`) and wired FD redirections (`0>null`, `>toast`, `>llm`, `>-toast`, `>+action`, `2>null`) on `/ie` and `/is`, with dedicated unit + multi-VM + live tests (`76d6c89`, `51ddd26`).
-- **Generic CSCP Interop Port:** Added `InteropPort` (`HandoverAdapter` + `cscp-interop`) for `turnHold` and `foreignPatterns` coordination with 3rd-party modules (`c788173`).
+- **Shell FD Redirections & `AIDStdio`:** Synced `aid-getopt` (`453fe4d`), migrated to shared `AIDStdio` (`library-aid-stdio.js`), and wired FD redirections (`0>null`, `>toast`, `>toast(actor)`, `>llm`, `>-toast`, `>+action`, `2>null`, `>>card`, `4>card`) on `/ie` and `/is`, with dedicated unit, multi-VM, and live tests (`76d6c89`, `51ddd26`).
+- **Multiplayer Player Exclusion & Scoped Toasts (`AIDMp`):** Added 4-point `isPlayerCharacter` exclusion (config/interop/triggers/commands) and actor-scoped `/ie` toast routing.
+- **Generic CSCP Interop Port & Dec 20 Ecosystem Guards:** Added `InteropPort` (`HandoverAdapter` + `cscp-interop`) for `turnHold` and `foreignPatterns` coordination (`c788173`), Dec 20 mind-engine `standDown` (`Inner Self v4` / `Animus v2`) and protected card regexes (`Neme.sys v2`, `Mundus`, `Stats`, `Return by Death`), plus live `@a_yapper` card-gen regression (`run_yapper_cardgen.js`).
+- **Config, Matching & Safety Enhancements:**
+  - Added flexible `[-*>]` config prefixes and `-Name` exclusion in `parseAgentEntries()`.
+  - Added `NFD` accent folding (`foldAccent`) across trigger scoring, scene presence, and `/ie --think` resolution (`Élodie` ↔ `Elodie`).
+  - Added routine filler-input skip (`isRoutineFillerInput`, bypassed by `/ie --think`).
+  - Added generic `[Sealed]` line and `[Sealed]`-card entry stripping in `onModelContext` / trigger scanning.
+
+### Fixed
+- **Scrubber, `allowAiTurn` & Live Regression Alignment:** Fixed `onModelContext` scrubber regex order (multi-line `/IE ... ->` before single-line `/ie`), prevented `Inner-Entity` from treating its own `allowAiTurn` as a foreign lock, aligned `run_cascade.js` `holdTurn` (`t2Turn + 2`), and isolated `run.js` Optimized Context Brain-card and FD checks onto clean draft adventures (`256f39a`).
 
 ## [3.2.0] — 2026-12-13
 ### Added
