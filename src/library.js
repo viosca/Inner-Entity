@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-21 04:08:19 UTC
-//   Git Commit:       c5e2a8a
+//   Build Generation: 2026-12-21 04:13:17 UTC
+//   Git Commit:       b6b79d0
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 04:08:19 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 04:13:17 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "c5e2a8a";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (c5e2a8a)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "c5e2a8a", buildTime: "2026-12-21 04:08:19 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "b6b79d0";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (b6b79d0)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "b6b79d0", buildTime: "2026-12-21 04:13:17 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -870,6 +870,14 @@ function InnerSelf(hook) {
      * @returns {string} Cleaned agent name
      */
     const cleanAgent = (agent = "") => String(agent).replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
+    const isPlayerChar = (name) => {
+        if (!name || !globalThis.AIDMp || typeof globalThis.AIDMp.discoverRoster !== "function") return false;
+        const roster = globalThis.AIDMp.discoverRoster({
+            info: typeof info === "object" ? info : null,
+            storyCards: Array.isArray(storyCards) ? storyCards : []
+        });
+        return globalThis.AIDMp.isPlayerCharacter(name, roster);
+    };
     const recordHookError = (where = "", error = null, expectedName = "") => {
         try {
             if (expectedName && error?.name === expectedName) return;
@@ -926,7 +934,7 @@ function InnerSelf(hook) {
             }
             if (!canonical) continue;
             const canonLower = canonical.toLowerCase();
-            if (playerLower && canonLower === playerLower) continue;
+            if ((playerLower && canonLower === playerLower) || isPlayerChar(canonical)) continue;
             if (!seenCanon.has(canonLower)) {
                 seenCanon.add(canonLower);
                 agentsOut.push(canonical);
@@ -937,7 +945,7 @@ function InnerSelf(hook) {
                     const alias = cleanAgent(part.replace(/[()]/g, ""));
                     const aliasLower = alias.toLowerCase();
                     if (!alias || alias.length < 2) continue;
-                    if (playerLower && aliasLower === playerLower) continue;
+                    if ((playerLower && aliasLower === playerLower) || isPlayerChar(alias)) continue;
                     if (!existing.some(e => e.toLowerCase() === aliasLower)) {
                         existing.push(alias);
                     }
@@ -1436,7 +1444,7 @@ function InnerSelf(hook) {
         const mergedAgents = [];
         for (const a of [...(config.agents ?? fallback.agents), ...agents, ...cleanPending]) {
             const cleaned = cleanAgent(a);
-            if (!cleaned) continue;
+            if (!cleaned || isPlayerChar(cleaned)) continue;
             const lower = cleaned.toLowerCase();
             if (!seenAgentsLower.has(lower)) {
                 seenAgentsLower.add(lower);
@@ -1895,7 +1903,7 @@ function InnerSelf(hook) {
             const addEphemeral = (rawName, extraAliases = []) => {
                 const clean = cleanAgent(rawName);
                 const lower = clean.toLowerCase();
-                if (!clean || interop.retiredAgents.has(lower)) return;
+                if (!clean || interop.retiredAgents.has(lower) || isPlayerChar(clean)) return;
                 if (!seenLower.has(lower)) {
                     seenLower.add(lower);
                     mergedAgents.push(clean);
@@ -2900,6 +2908,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const cleanName = cleanAgent(rawAdd);
                 if ((cli && cli.errors.length > 0 && !cleanName) || !cleanName) {
                     cmdOutput = `/IE add -> Missing character name. Usage: /ie -a "<character>" [--think]`;
+                } else if (isPlayerChar(cleanName)) {
+                    cmdOutput = `/IE add -> "${cleanName}" is a player character and cannot be simulated as an NPC mind.`;
                 } else if (extraTarget) {
                     const combined = cleanAgent(`${cleanName} ${extraTarget}`);
                     cmdOutput = `/IE add -> Unexpected extra text "${extraTarget}". Wrap multi-word names in quotes: /ie -a "${combined}"${hasThink ? " --think" : ""}`;
@@ -2939,6 +2949,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const cleanName = cleanAgent(rawThink);
                 if (!cleanName) {
                     cmdOutput = `/IE think -> Missing character name. Usage: /ie --think "<character>"`;
+                } else if (isPlayerChar(cleanName)) {
+                    cmdOutput = `/IE think -> "${cleanName}" is a player character and cannot be simulated as an NPC mind.`;
                 } else if (!config.allow) {
                     cmdOutput = `/IE think -> Inner Entity is currently OFF. Enable it on the control card first.`;
                 } else {
@@ -5270,9 +5282,9 @@ globalThis.InnerEntity = InnerEntity;
 // BUNDLED I/O & MP RUNTIME (AID-STDIO)
 // ============================================================================
 
-const AID_STDIO_VERSION = "1.0.0";
-const AID_STDIO_GIT_HASH = "0abdda9";
-const AID_STDIO_TIMESTAMP = "2026-12-21 04:08:18 UTC";
+var AID_STDIO_VERSION = "1.0.0";
+var AID_STDIO_GIT_HASH = "a6537b5";
+var AID_STDIO_TIMESTAMP = "2026-12-21 04:13:14 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon

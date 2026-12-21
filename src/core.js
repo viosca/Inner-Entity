@@ -861,6 +861,14 @@ function InnerSelf(hook) {
      * @returns {string} Cleaned agent name
      */
     const cleanAgent = (agent = "") => String(agent).replace(/[,\u200B-\u200D]+/g, "").trim().replace(/\s+/g, " ");
+    const isPlayerChar = (name) => {
+        if (!name || !globalThis.AIDMp || typeof globalThis.AIDMp.discoverRoster !== "function") return false;
+        const roster = globalThis.AIDMp.discoverRoster({
+            info: typeof info === "object" ? info : null,
+            storyCards: Array.isArray(storyCards) ? storyCards : []
+        });
+        return globalThis.AIDMp.isPlayerCharacter(name, roster);
+    };
     const recordHookError = (where = "", error = null, expectedName = "") => {
         try {
             if (expectedName && error?.name === expectedName) return;
@@ -917,7 +925,7 @@ function InnerSelf(hook) {
             }
             if (!canonical) continue;
             const canonLower = canonical.toLowerCase();
-            if (playerLower && canonLower === playerLower) continue;
+            if ((playerLower && canonLower === playerLower) || isPlayerChar(canonical)) continue;
             if (!seenCanon.has(canonLower)) {
                 seenCanon.add(canonLower);
                 agentsOut.push(canonical);
@@ -928,7 +936,7 @@ function InnerSelf(hook) {
                     const alias = cleanAgent(part.replace(/[()]/g, ""));
                     const aliasLower = alias.toLowerCase();
                     if (!alias || alias.length < 2) continue;
-                    if (playerLower && aliasLower === playerLower) continue;
+                    if ((playerLower && aliasLower === playerLower) || isPlayerChar(alias)) continue;
                     if (!existing.some(e => e.toLowerCase() === aliasLower)) {
                         existing.push(alias);
                     }
@@ -1427,7 +1435,7 @@ function InnerSelf(hook) {
         const mergedAgents = [];
         for (const a of [...(config.agents ?? fallback.agents), ...agents, ...cleanPending]) {
             const cleaned = cleanAgent(a);
-            if (!cleaned) continue;
+            if (!cleaned || isPlayerChar(cleaned)) continue;
             const lower = cleaned.toLowerCase();
             if (!seenAgentsLower.has(lower)) {
                 seenAgentsLower.add(lower);
@@ -1886,7 +1894,7 @@ function InnerSelf(hook) {
             const addEphemeral = (rawName, extraAliases = []) => {
                 const clean = cleanAgent(rawName);
                 const lower = clean.toLowerCase();
-                if (!clean || interop.retiredAgents.has(lower)) return;
+                if (!clean || interop.retiredAgents.has(lower) || isPlayerChar(clean)) return;
                 if (!seenLower.has(lower)) {
                     seenLower.add(lower);
                     mergedAgents.push(clean);
@@ -2891,6 +2899,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const cleanName = cleanAgent(rawAdd);
                 if ((cli && cli.errors.length > 0 && !cleanName) || !cleanName) {
                     cmdOutput = `/IE add -> Missing character name. Usage: /ie -a "<character>" [--think]`;
+                } else if (isPlayerChar(cleanName)) {
+                    cmdOutput = `/IE add -> "${cleanName}" is a player character and cannot be simulated as an NPC mind.`;
                 } else if (extraTarget) {
                     const combined = cleanAgent(`${cleanName} ${extraTarget}`);
                     cmdOutput = `/IE add -> Unexpected extra text "${extraTarget}". Wrap multi-word names in quotes: /ie -a "${combined}"${hasThink ? " --think" : ""}`;
@@ -2930,6 +2940,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const cleanName = cleanAgent(rawThink);
                 if (!cleanName) {
                     cmdOutput = `/IE think -> Missing character name. Usage: /ie --think "<character>"`;
+                } else if (isPlayerChar(cleanName)) {
+                    cmdOutput = `/IE think -> "${cleanName}" is a player character and cannot be simulated as an NPC mind.`;
                 } else if (!config.allow) {
                     cmdOutput = `/IE think -> Inner Entity is currently OFF. Enable it on the control card first.`;
                 } else {
