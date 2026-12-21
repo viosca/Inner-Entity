@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-21 06:08:46 UTC
-//   Git Commit:       d2fe799
+//   Build Generation: 2026-12-21 19:22:17 UTC
+//   Git Commit:       74a8f57
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 06:08:46 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 19:22:17 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "d2fe799";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (d2fe799)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "d2fe799", buildTime: "2026-12-21 06:08:46 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "74a8f57";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (74a8f57)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "74a8f57", buildTime: "2026-12-21 19:22:17 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -1825,9 +1825,9 @@ function InnerSelf(hook) {
         // Scrub prior /ie & /is command turns and /IE -> output blocks from context so the story LLM never responds to them
         if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
             text = text
+                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
                 .replace(/(?:^|\s)["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
-                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
@@ -1852,7 +1852,7 @@ function InnerSelf(hook) {
         // If an Inner Entity slash command was processed on input, bypass mind injection for this turn
         // Note: Do NOT set stop = true, as AI Dungeon's runner marks stopped action requests as failed.
         // Instead, the output hook will cleanly intercept and deliver state.InnerEntity.commandOutput.
-        if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
+        if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput && !state?._aid_fd?.allowAiTurn) {
             deactivateThoughtCard();
             return;
         }
@@ -1875,7 +1875,7 @@ function InnerSelf(hook) {
         }
         const unzero = () => ((text = text.replace(/[\u200B-\u200D]+/g, "") || " "), (IS.encoding = ""));
         const isForeignTurnLock = Boolean(
-            (typeof state === "object" && state?._aid_fd?.allowAiTurn) ||
+            (typeof state === "object" && state?._aid_fd?.allowAiTurn && state?._aid_fd?.ownerMod !== "inner-entity") ||
             (cscp && (
                 (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
                 (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
@@ -3232,11 +3232,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     } else {
                         text = typeof text === "string" && text.trim() ? text : " ";
                     }
-                } else {
-                    text = outRes.text;
+                    IS.agent = "";
+                    return;
                 }
-                IS.agent = "";
-                return;
+                text = outRes.text;
             }
         } else if (outFdObj) {
             outFdObj.flushed.output = true;
@@ -3255,14 +3254,14 @@ The key must already exist and the thought is erased permanently. Choose the mos
         outInterop.standDown ||
         outInterop.yieldTurn ||
         isExternalACEventActive() ||
-        (typeof state !== "undefined" && state?._aid_fd?.allowAiTurn) ||
+        (typeof state !== "undefined" && state?._aid_fd?.allowAiTurn && state?._aid_fd?.ownerMod !== "inner-entity") ||
         (cscp && (
             (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
             (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
         )) ||
         (text.includes(">>>") && text.includes("<<<")) ||
         (3000 < text.length) ||
-        (typeof state !== "undefined" && (state?.GetoptSandbox?.isCommandOutput || state?._aid_system_command)) ||
+        (typeof state !== "undefined" && ((state?.GetoptSandbox?.isCommandOutput && !outFdObj?.allowAiTurn) || state?._aid_system_command)) ||
         (text.trim().startsWith("===") && text.includes("==================================================================")) ||
         (/^\s*(?:\/(?:EC|AC|IE|IS|aid-modules?)\b|📦\s*(?:aid-modules|\[AID-Modules))/i.test(text))
     ) {

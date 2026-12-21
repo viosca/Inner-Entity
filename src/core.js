@@ -1816,9 +1816,9 @@ function InnerSelf(hook) {
         // Scrub prior /ie & /is command turns and /IE -> output blocks from context so the story LLM never responds to them
         if (typeof text === "string" && (text.includes("/IE ") || /\/(?:i\s*e|i\s*s)\b/i.test(text))) {
             text = text
+                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/(?:^|\n)(?:>[^\n]*?\s|>\s*)?["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*(?:\n[\u200B-\u200D]+)?/gi, "\n")
                 .replace(/(?:^|\s)["'\u201C\u201D\u2018\u2019]?\/(?:i\s*e|i\s*s)(?=\s|$|[."'!?,;:])[^\n]*/gi, "")
-                .replace(/(?:^|\n)(?:>>>\s*)?\/IE (?:version|info|characters|status|help|add|think|cancel|toast|scene|sanitize|aliases) -> [^\n]*(?:\n  [^\n]*)*/g, "\n")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
         }
@@ -1843,7 +1843,7 @@ function InnerSelf(hook) {
         // If an Inner Entity slash command was processed on input, bypass mind injection for this turn
         // Note: Do NOT set stop = true, as AI Dungeon's runner marks stopped action requests as failed.
         // Instead, the output hook will cleanly intercept and deliver state.InnerEntity.commandOutput.
-        if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput) {
+        if (typeof state !== "undefined" && state?.InnerEntity?.commandOutput && !state?._aid_fd?.allowAiTurn) {
             deactivateThoughtCard();
             return;
         }
@@ -1866,7 +1866,7 @@ function InnerSelf(hook) {
         }
         const unzero = () => ((text = text.replace(/[\u200B-\u200D]+/g, "") || " "), (IS.encoding = ""));
         const isForeignTurnLock = Boolean(
-            (typeof state === "object" && state?._aid_fd?.allowAiTurn) ||
+            (typeof state === "object" && state?._aid_fd?.allowAiTurn && state?._aid_fd?.ownerMod !== "inner-entity") ||
             (cscp && (
                 (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
                 (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
@@ -3223,11 +3223,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     } else {
                         text = typeof text === "string" && text.trim() ? text : " ";
                     }
-                } else {
-                    text = outRes.text;
+                    IS.agent = "";
+                    return;
                 }
-                IS.agent = "";
-                return;
+                text = outRes.text;
             }
         } else if (outFdObj) {
             outFdObj.flushed.output = true;
@@ -3246,14 +3245,14 @@ The key must already exist and the thought is erased permanently. Choose the mos
         outInterop.standDown ||
         outInterop.yieldTurn ||
         isExternalACEventActive() ||
-        (typeof state !== "undefined" && state?._aid_fd?.allowAiTurn) ||
+        (typeof state !== "undefined" && state?._aid_fd?.allowAiTurn && state?._aid_fd?.ownerMod !== "inner-entity") ||
         (cscp && (
             (typeof cscp.isForeignCommand === "function" && cscp.isForeignCommand(myUid, "inner-entity")) ||
             (typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))
         )) ||
         (text.includes(">>>") && text.includes("<<<")) ||
         (3000 < text.length) ||
-        (typeof state !== "undefined" && (state?.GetoptSandbox?.isCommandOutput || state?._aid_system_command)) ||
+        (typeof state !== "undefined" && ((state?.GetoptSandbox?.isCommandOutput && !outFdObj?.allowAiTurn) || state?._aid_system_command)) ||
         (text.trim().startsWith("===") && text.includes("==================================================================")) ||
         (/^\s*(?:\/(?:EC|AC|IE|IS|aid-modules?)\b|📦\s*(?:aid-modules|\[AID-Modules))/i.test(text))
     ) {

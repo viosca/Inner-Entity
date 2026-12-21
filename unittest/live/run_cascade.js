@@ -82,6 +82,7 @@ async function main() {
             assert(/Interop:\s*bonds:\s*v1/i.test(actions), `Expected 'Interop: bonds: v1' in /ie -i output, got:\n${actions}`);
         });
 
+        let t2Turn = null;
         await step("Turn triggers Elena via Hand-over and emits 'Inner Self Hand-out'", async () => {
             await sendTurn(client, adv.id, adv.shortId, "look at Vale across the desk", "do");
             const handout = await assertCard(
@@ -93,6 +94,7 @@ async function main() {
             const raw = String(handout.description || "");
             const jsonStr = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
             const parsed = JSON.parse(jsonStr);
+            t2Turn = parsed.turn;
             assert.strictEqual(parsed.from, "Inner Self", "Expected Hand-out from='Inner Self'");
             assert.strictEqual(parsed.hook, "context", "Expected Hand-out hook='context'");
         });
@@ -100,7 +102,7 @@ async function main() {
         await step("holdTurn pauses IE cleanly on next turn and /ie -i still works", async () => {
             const curAdv = await client.getAdventure(adv.shortId);
             const curCount = Number.isInteger(curAdv.actionCount) ? curAdv.actionCount : (curAdv.actionWindow || []).length;
-            const nextTurn = curCount + 1;
+            const nextTurn = Number.isInteger(t2Turn) ? (t2Turn + 2) : (curCount + 1);
             const handover = await findCard(client, adv.shortId, /^Inner Self Hand-over:\s*bonds$/i);
             assert(handover, "Hand-over card must exist");
             await client.updateStoryCard(adv.shortId, handover, {

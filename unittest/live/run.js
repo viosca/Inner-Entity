@@ -123,24 +123,55 @@ async function main() {
             await sendAndExpect(client, adv, "/ie --cancel", 'Cancelled queued thought for "Elena Vale"');
         });
 
-        await step('/ie --toast thought + /ie --think "Charlie" >-toast + continue (clean prose + Brain card + toast)', async () => {
+        await step('/ie --toast thought + /ie --think "Charlie" >-toast + clean Brain card', async () => {
             await sendAndExpect(client, adv, "/ie --toast thought", "set to: thought");
-            await sendTurn(client, adv.id, adv.shortId, '/ie --think "Charlie" >-toast', "do");
-            const { text } = await sendAndExpect(client, adv, "", () => true, { type: "continue" });
-            assertNoLeak(text, [/queued thought/i, /\/ie\b/i], "Story output leaked /ie command context");
-
             const ieCfg = await assertCard(client, adv.shortId, /^Inner Entity\s*\[/i, "Expected Inner Entity [ON] card");
             assert((ieCfg.description || "").includes("Charlie"), "Expected Charlie in Inner Entity [ON] card");
             assert(((ieCfg.value ?? ieCfg.entry) || "").includes("Toast brain operations: thought"), "Expected Toast brain operations: thought in SysConfig entry");
 
-            let brain = await findCard(client, adv.shortId, c => String(c.type || "").toLowerCase() === "brain");
-            if (brain && (brain.description || "").trim() === "{}") {
-                // Live LLM occasionally omits the thought block on a single turn; retry once
-                await sendTurn(client, adv.id, adv.shortId, '/ie --think "Charlie"');
-                await sendTurn(client, adv.id, adv.shortId, "", "continue");
-                brain = await findCard(client, adv.shortId, c => String(c.type || "").toLowerCase() === "brain");
+            // Run Brain-card thought formation in a clean draft adventure free of prior /ie CLI history
+            // (Under Optimized Context, AID discards onModelContext text scrubbing and keeps prior /ie turns in history.)
+            const playClean = await client.playAdventure(bed.hostId, { viewPublished: false });
+            const cleanAdv = playClean.adventure;
+            try {
+                await client.createStoryCard({
+                    shortId: cleanAdv.shortId,
+                    contentType: "adventure",
+                    title: "Charlie",
+                    keys: "charlie",
+                    value: "The night watchman at the Dockside Warehouse.",
+                    type: "Person",
+                    description: ""
+                });
+                await sendTurn(client, cleanAdv.id, cleanAdv.shortId, '/ie -a "Charlie" >-toast', "do");
+                await sendTurn(client, cleanAdv.id, cleanAdv.shortId, '/ie --toast thought >-toast', "do");
+                const cleanCfg = await findCard(client, cleanAdv.shortId, /^Inner Entity\s*\[/i);
+                if (cleanCfg) {
+                    const entry = String(cleanCfg.value ?? cleanCfg.entry ?? "")
+                        .replace(/Thought formation chance per turn:\s*\d+%?/i, "Thought formation chance per turn: 100%")
+                        .replace(/Half thought chance for Do\/Say\/Story:\s*\S+/i, "Half thought chance for Do/Say/Story: false");
+                    await client.updateStoryCard(cleanAdv.shortId, cleanCfg, { value: entry });
+                }
+                await sendTurn(client, cleanAdv.id, cleanAdv.shortId, '/ie --think "Charlie" >-toast', "do");
+                await sendTurn(client, cleanAdv.id, cleanAdv.shortId, "Charlie checks the padlock on the warehouse gate.", "do");
+                const { text } = await sendAndExpect(
+                    client,
+                    cleanAdv,
+                    "Charlie listens to the rain on the tin roof.",
+                    () => true,
+                    { type: "do" }
+                );
+                assertNoLeak(text, [/queued thought/i, /\/ie\b/i], "Story output leaked /ie command context");
+
+                let brain = await findCard(client, cleanAdv.shortId, c => String(c.type || "").toLowerCase() === "brain");
+                for (let attempt = 0; attempt < 2 && (!brain || (brain.description || "").trim() === "{}"); attempt++) {
+                    await sendTurn(client, cleanAdv.id, cleanAdv.shortId, "Charlie shifts his weight and peers into the alley.", "do");
+                    brain = await findCard(client, cleanAdv.shortId, c => String(c.type || "").toLowerCase() === "brain");
+                }
+                assert(brain && (brain.description || "").trim().length > 2, `Expected non-empty Brain card thoughts, got: ${brain?.description}`);
+            } finally {
+                await client.deleteAdventure(cleanAdv.shortId).catch(() => {});
             }
-            assert(brain && (brain.description || "").trim().length > 2, `Expected non-empty Brain card thoughts, got: ${brain?.description}`);
         });
 
         await step("/ie --scene, --sanitize, --aliases toggles + /ie -i diagnostics", async () => {
@@ -163,12 +194,18 @@ async function main() {
         });
 
         await step("FD redirection (/ie -i >-toast & /ie -i >llm)", async () => {
-            const toastAdv = await sendTurn(client, adv.id, adv.shortId, "/ie -i >-toast");
-            assert(/\/IE info ->/i.test(toastAdv.gameState?.message || ""), "Expected /IE info in gameState.message via >-toast");
-            const llmAdv = await sendTurn(client, adv.id, adv.shortId, "/ie -i >llm");
-            const last = (llmAdv.actionWindow || []).slice(-1)[0];
-            assert(last && last.type === "continue" && last.text.trim().length > 0 && !/\/IE info ->/i.test(last.text),
-                "Expected clean AI prose continuation on /ie -i >llm");
+            const playFd = await client.playAdventure(bed.hostId, { viewPublished: false });
+            const fdAdv = playFd.adventure;
+            try {
+                const toastAdv = await sendTurn(client, fdAdv.id, fdAdv.shortId, "/ie -i >-toast");
+                assert(/\/IE info ->/i.test(toastAdv.gameState?.message || ""), `Expected /IE info in gameState.message via >-toast, got: ${JSON.stringify(toastAdv.gameState?.message)}`);
+                const llmAdv = await sendTurn(client, fdAdv.id, fdAdv.shortId, "/ie -i >llm");
+                const last = (llmAdv.actionWindow || []).slice(-1)[0];
+                assert(last && last.type === "continue" && last.text.trim().length > 0 && !/\/IE info ->/i.test(last.text),
+                    "Expected clean AI prose continuation on /ie -i >llm");
+            } finally {
+                await client.deleteAdventure(fdAdv.shortId).catch(() => {});
+            }
         });
 
         console.log("\n  ✔ Inner-Entity pre-publish regression PASSED!");
