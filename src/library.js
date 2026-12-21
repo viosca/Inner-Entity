@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-21 04:13:17 UTC
-//   Git Commit:       b6b79d0
+//   Build Generation: 2026-12-21 05:56:00 UTC
+//   Git Commit:       1fa06b5
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 04:13:17 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 05:56:00 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "b6b79d0";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (b6b79d0)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "b6b79d0", buildTime: "2026-12-21 04:13:17 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "1fa06b5";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (1fa06b5)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "1fa06b5", buildTime: "2026-12-21 05:56:00 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -920,8 +920,12 @@ function InnerSelf(hook) {
         const agentsOut = [];
         const aliasMap = {};
         const seenCanon = new Set();
+        const blocked = new Set();
         for (const chunk of chunks) {
-            const line = String(chunk).replace(/[\u200B-\u200D]+/g, "").trim();
+            let line = String(chunk).replace(/[\u200B-\u200D]+/g, "").trim();
+            if (!line) continue;
+            const isBlocked = line.startsWith("-");
+            if (isBlocked) line = line.slice(1).trim();
             if (!line) continue;
             let canonical = "";
             let rawAliases = "";
@@ -934,6 +938,10 @@ function InnerSelf(hook) {
             }
             if (!canonical) continue;
             const canonLower = canonical.toLowerCase();
+            if (isBlocked) {
+                blocked.add(canonLower);
+                continue;
+            }
             if ((playerLower && canonLower === playerLower) || isPlayerChar(canonical)) continue;
             if (!seenCanon.has(canonLower)) {
                 seenCanon.add(canonLower);
@@ -953,7 +961,10 @@ function InnerSelf(hook) {
             }
             aliasMap[canonLower] = existing;
         }
-        return { agents: agentsOut, aliasMap };
+        const filteredAgents = blocked.size > 0
+            ? agentsOut.filter(a => !blocked.has(a.toLowerCase()))
+            : agentsOut;
+        return { agents: filteredAgents, aliasMap, blocked };
     };
     const formatAgentEntry = (canonical = "", aliasMap = {}, enableAliasParsing = true) => {
         const clean = cleanAgent(canonical);
@@ -1425,9 +1436,9 @@ function InnerSelf(hook) {
                 }
                 return parsed;
             })(Object.fromEntries((config.card[source]
-                .split(/\s*>[\s>]*/)
+                .split(/\r?\n|\s*>[\s>]*/)
                 .filter(block => block.includes(":"))
-                .map(block => block.split(/\s*:[\s:]*/, 2))
+                .map(block => block.replace(/^\s*[-*>]\s*/, "").split(/\s*:[\s:]*/, 2))
             ).map(pair => [simplify(pair[0]), pair[1].trimEnd()]))) : {}
         )]).forEach(([source, extractive]) => template[source].forEach(cfg => {
             // Try to set each config value from extracted content (fallible mode)

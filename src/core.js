@@ -911,8 +911,12 @@ function InnerSelf(hook) {
         const agentsOut = [];
         const aliasMap = {};
         const seenCanon = new Set();
+        const blocked = new Set();
         for (const chunk of chunks) {
-            const line = String(chunk).replace(/[\u200B-\u200D]+/g, "").trim();
+            let line = String(chunk).replace(/[\u200B-\u200D]+/g, "").trim();
+            if (!line) continue;
+            const isBlocked = line.startsWith("-");
+            if (isBlocked) line = line.slice(1).trim();
             if (!line) continue;
             let canonical = "";
             let rawAliases = "";
@@ -925,6 +929,10 @@ function InnerSelf(hook) {
             }
             if (!canonical) continue;
             const canonLower = canonical.toLowerCase();
+            if (isBlocked) {
+                blocked.add(canonLower);
+                continue;
+            }
             if ((playerLower && canonLower === playerLower) || isPlayerChar(canonical)) continue;
             if (!seenCanon.has(canonLower)) {
                 seenCanon.add(canonLower);
@@ -944,7 +952,10 @@ function InnerSelf(hook) {
             }
             aliasMap[canonLower] = existing;
         }
-        return { agents: agentsOut, aliasMap };
+        const filteredAgents = blocked.size > 0
+            ? agentsOut.filter(a => !blocked.has(a.toLowerCase()))
+            : agentsOut;
+        return { agents: filteredAgents, aliasMap, blocked };
     };
     const formatAgentEntry = (canonical = "", aliasMap = {}, enableAliasParsing = true) => {
         const clean = cleanAgent(canonical);
@@ -1416,9 +1427,9 @@ function InnerSelf(hook) {
                 }
                 return parsed;
             })(Object.fromEntries((config.card[source]
-                .split(/\s*>[\s>]*/)
+                .split(/\r?\n|\s*>[\s>]*/)
                 .filter(block => block.includes(":"))
-                .map(block => block.split(/\s*:[\s:]*/, 2))
+                .map(block => block.replace(/^\s*[-*>]\s*/, "").split(/\s*:[\s:]*/, 2))
             ).map(pair => [simplify(pair[0]), pair[1].trimEnd()]))) : {}
         )]).forEach(([source, extractive]) => template[source].forEach(cfg => {
             // Try to set each config value from extracted content (fallible mode)
