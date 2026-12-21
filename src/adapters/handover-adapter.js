@@ -13,6 +13,8 @@ const BONDS_CONFIG_RX = /^\s*(?:Inner Self\s*\/\s*)?Bonds Config\s*$/i;
 const BONDS_V2_CARD_RX = /^\s*(?:(?:Inner Self\s*\/\s*)?Bonds\s+(?:Settings|Diagnostics|Task(?:\s*\(do not edit\))?|record\s+data\b.*)|(?:\u2665\s*)?Bond\s*[-:]+\s*.+)$/i;
 const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
 const NEMESIS_V2_CARD_RX = /^\s*(?:Neme\.?sys\b.*|Nemesis\s*(?::\s*.+|Roster|Facts|Settings|Diagnostics|Task.*)|Mundus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Stats(?:\s*:.*|\s+(?:Settings|Data|Diagnostics|Task)\b)|Animus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Return\s+by\s+Death|Time\s+Loop|Current\s+Loop)\s*$/i;
+const DEC20_ECOSYSTEM_CARD_RX = /^\s*(?:Mind:\s*.+|Atlas:\s*.+|Territory:\s*.+|Faction:\s*.+|Loop\s+Settings|(?:Secrets|Deadlines|Time\s+Loop)\s+Bridge|Current\s+Territory|Your\s+Realm|Active\s+(?:Secrets|Deadlines)|Inner\s+Self\s+Settings)\s*$/i;
+const OTHER_MIND_ENGINE_RX = /^\s*(?:Inner\s+Self\s+Settings|Animus\s+Settings)\s*$/i;
 const GENERIC_SYS_TITLE_RX = /^\s*(?:Configure\s+.+|.+\s+(?:Settings|Diagnostics|record\s+data)|.+\s+Task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))\s*$/i;
 const FOREIGN_TASK_TITLE_RX = /\bTask(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)\s*$|^(?:Bonds|Neme\.?sys|Stats|Mundus|Animus|Auto-?Cards)\s+Task\b/i;
 const FOREIGN_TASK_KEYS_RX = /\{[a-z0-9_-]+:task\}|[a-z0-9_-]+-task\b/i;
@@ -101,6 +103,7 @@ if (typeof registerInteropAdapter === "function") {
             const handoverCards = [];
             let hasBondsConfig = false;
             let hasNemesisConfig = false;
+            let hasOtherMindEngine = false;
             let hasForeignTask = false;
 
             for (const c of cards) {
@@ -110,6 +113,7 @@ if (typeof registerInteropAdapter === "function") {
                 if (HANDOVER_TITLE_RX.test(title)) handoverCards.push(c);
                 if (BONDS_CONFIG_RX.test(title)) hasBondsConfig = true;
                 if (NEMESIS_CONFIG_RX.test(title)) hasNemesisConfig = true;
+                if (OTHER_MIND_ENGINE_RX.test(title)) hasOtherMindEngine = true;
                 const isOwnTask = IE_OWN_TASK_RX.test(title) || IE_OWN_TASK_RX.test(keys);
                 const isForeignTask = !isOwnTask && (
                     c.type === "SysTask" ||
@@ -191,7 +195,11 @@ if (typeof registerInteropAdapter === "function") {
             }
 
             const hasHanded = re => handedNames.some(n => re.test(n));
+            if (hasOtherMindEngine) {
+                statusLines.push("External Mind Engine: detected (standing down)");
+            }
             const standDown = Boolean(
+                hasOtherMindEngine ||
                 (hasBondsConfig && !hasHanded(/^bonds$/i)) ||
                 (hasNemesisConfig && !hasHanded(/^neme\.?sys$/i))
             );
@@ -239,6 +247,7 @@ if (typeof registerInteropAdapter === "function") {
                     BONDS_V2_CARD_RX,
                     NEMESIS_CONFIG_RX,
                     NEMESIS_V2_CARD_RX,
+                    DEC20_ECOSYSTEM_CARD_RX,
                     GENERIC_SYS_TITLE_RX
                 ],
                 statusLines,

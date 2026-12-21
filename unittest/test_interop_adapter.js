@@ -639,6 +639,44 @@ if (fs.existsSync(ecLibPath) && fs.existsSync(amLibPath)) {
     console.log("   ✔ 12. Reordered multi-VM waterfalls (AM -> IE -> EC & IE -> EC -> AM) with Bonds v2 verified");
 }
 
+// ----------------------------------------------------------------------------
+// 13. Dec 20 Mind-Engine Stand-Down (Inner Self Settings / Animus Settings) & Titles
+// ----------------------------------------------------------------------------
+{
+    for (const cfgTitle of ["Inner Self Settings", "Animus Settings"]) {
+        const cards = [
+            makeConfigCard(["Elena"]),
+            { title: cfgTitle, keys: "ext_mind_cfg", type: "class", entry: "", description: "" }
+        ];
+        const { sandbox } = bootIE(cards, {
+            actionCount: 6,
+            history: [{ text: "Elena looked around.", type: "story" }]
+        });
+        const ctxText = runIE(sandbox, "context", "Elena looked around.", false);
+        assert(!ctxText.includes("<SYSTEM>"), `${cfgTitle} must trigger IE standDown`);
+
+        runIE(sandbox, "input", "/ie -i");
+        const outCmd = runIE(sandbox, "output", " ");
+        assert(outCmd.includes("Standing down"), `/ie -i must report stand-down when ${cfgTitle} is present`);
+    }
+
+    const adapter = bootIE([makeConfigCard(["Elena"])]).sandbox._interopAdapters.find(a => a.id === "handover-adapter");
+    assert(adapter, "handover-adapter must be registered");
+    const collected = adapter.collect({ storyCards: [], turn: 6 });
+    for (const title of [
+        "Mind: Elena", "Atlas: World", "Territory: West", "Faction: Rebels",
+        "Loop Settings", "Secrets Bridge", "Deadlines Bridge", "Time Loop Bridge",
+        "Current Territory", "Your Realm", "Active Secrets", "Active Deadlines",
+        "Inner Self Settings"
+    ]) {
+        assert(
+            collected.protectedCardTitleMatchers.some(rx => rx.test(title)),
+            `Dec 20 card '${title}' must match IE protectedCardTitleMatchers`
+        );
+    }
+    console.log("   ✔ 13. Dec 20 Mind-Engine standDown (Inner Self v4 / Animus v2) & protected titles verified");
+}
+
 console.log("\n==================================================================");
 console.log("  🎉 ALL INNER-ENTITY INTEROP ADAPTER TESTS PASSED (100%)");
 console.log("==================================================================");

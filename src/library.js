@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-19 06:14:18 UTC
-//   Git Commit:       31823d6
+//   Build Generation: 2026-12-21 00:39:50 UTC
+//   Git Commit:       4e26c36
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-19 06:14:18 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-21 00:39:50 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "31823d6";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (31823d6)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "31823d6", buildTime: "2026-12-19 06:14:18 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "4e26c36";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (4e26c36)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "4e26c36", buildTime: "2026-12-21 00:39:50 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -5232,6 +5232,8 @@ const BONDS_CONFIG_RX = /^\s*(?:Inner Self\s*\/\s*)?Bonds Config\s*$/i;
 const BONDS_V2_CARD_RX = /^\s*(?:(?:Inner Self\s*\/\s*)?Bonds\s+(?:Settings|Diagnostics|Task(?:\s*\(do not edit\))?|record\s+data\b.*)|(?:\u2665\s*)?Bond\s*[-:]+\s*.+)$/i;
 const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
 const NEMESIS_V2_CARD_RX = /^\s*(?:Neme\.?sys\b.*|Nemesis\s*(?::\s*.+|Roster|Facts|Settings|Diagnostics|Task.*)|Mundus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Stats(?:\s*:.*|\s+(?:Settings|Data|Diagnostics|Task)\b)|Animus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Return\s+by\s+Death|Time\s+Loop|Current\s+Loop)\s*$/i;
+const DEC20_ECOSYSTEM_CARD_RX = /^\s*(?:Mind:\s*.+|Atlas:\s*.+|Territory:\s*.+|Faction:\s*.+|Loop\s+Settings|(?:Secrets|Deadlines|Time\s+Loop)\s+Bridge|Current\s+Territory|Your\s+Realm|Active\s+(?:Secrets|Deadlines)|Inner\s+Self\s+Settings)\s*$/i;
+const OTHER_MIND_ENGINE_RX = /^\s*(?:Inner\s+Self\s+Settings|Animus\s+Settings)\s*$/i;
 const GENERIC_SYS_TITLE_RX = /^\s*(?:Configure\s+.+|.+\s+(?:Settings|Diagnostics|record\s+data)|.+\s+Task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))\s*$/i;
 const FOREIGN_TASK_TITLE_RX = /\bTask(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)\s*$|^(?:Bonds|Neme\.?sys|Stats|Mundus|Animus|Auto-?Cards)\s+Task\b/i;
 const FOREIGN_TASK_KEYS_RX = /\{[a-z0-9_-]+:task\}|[a-z0-9_-]+-task\b/i;
@@ -5320,6 +5322,7 @@ if (typeof registerInteropAdapter === "function") {
             const handoverCards = [];
             let hasBondsConfig = false;
             let hasNemesisConfig = false;
+            let hasOtherMindEngine = false;
             let hasForeignTask = false;
 
             for (const c of cards) {
@@ -5329,6 +5332,7 @@ if (typeof registerInteropAdapter === "function") {
                 if (HANDOVER_TITLE_RX.test(title)) handoverCards.push(c);
                 if (BONDS_CONFIG_RX.test(title)) hasBondsConfig = true;
                 if (NEMESIS_CONFIG_RX.test(title)) hasNemesisConfig = true;
+                if (OTHER_MIND_ENGINE_RX.test(title)) hasOtherMindEngine = true;
                 const isOwnTask = IE_OWN_TASK_RX.test(title) || IE_OWN_TASK_RX.test(keys);
                 const isForeignTask = !isOwnTask && (
                     c.type === "SysTask" ||
@@ -5410,7 +5414,11 @@ if (typeof registerInteropAdapter === "function") {
             }
 
             const hasHanded = re => handedNames.some(n => re.test(n));
+            if (hasOtherMindEngine) {
+                statusLines.push("External Mind Engine: detected (standing down)");
+            }
             const standDown = Boolean(
+                hasOtherMindEngine ||
                 (hasBondsConfig && !hasHanded(/^bonds$/i)) ||
                 (hasNemesisConfig && !hasHanded(/^neme\.?sys$/i))
             );
@@ -5458,6 +5466,7 @@ if (typeof registerInteropAdapter === "function") {
                     BONDS_V2_CARD_RX,
                     NEMESIS_CONFIG_RX,
                     NEMESIS_V2_CARD_RX,
+                    DEC20_ECOSYSTEM_CARD_RX,
                     GENERIC_SYS_TITLE_RX
                 ],
                 statusLines,
