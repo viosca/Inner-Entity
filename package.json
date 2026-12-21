@@ -9,6 +9,7 @@
     "test:live": "node unittest/live/run.js",
     "test:live:cascade": "node unittest/live/run_cascade.js",
     "test:live:fd": "node unittest/live/run_fd.js",
+    "test:live:yapper": "node unittest/live/run_yapper_cardgen.js",
     "test:openrouter": "node unittest/test_openrouter.js"
   },
   "devDependencies": {
