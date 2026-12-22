@@ -66,6 +66,7 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 * **Cross-Slot Protocol (CSCP):** [CROSS_SLOT_PROTOCOL.md](https://github.com/viosca/Inner-Entity/blob/main/docs/CROSS_SLOT_PROTOCOL.md)
 * **Dynamic Slot Management Guide:** [DYNAMIC_SLOT_MANAGEMENT_GUIDE.md](https://github.com/viosca/Inner-Entity/blob/main/docs/DYNAMIC_SLOT_MANAGEMENT_GUIDE.md)
 * **Original Inner Self by LewdLeah:** [play.aidungeon.com/profile/LewdLeah](https://play.aidungeon.com/profile/LewdLeah)
+* **Ecosystem Interop & QoL Inspirations:** `@a_yapper` (`Hand-over` interop seam, accent folding, filler-input skip, `[Sealed]` guard, and `-Name` config syntax)
 ```
 
 ---

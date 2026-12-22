@@ -180,6 +180,7 @@ npm test
 
 - **LewdLeah:** Creator of the original **Inner Self** (January 3, 2026) and **Auto-Cards** (May 21, 2025). The architecture of segmented memories, autonomous reflection, and card synchronization is LewdLeah's foundational work.
 - **XloSky:** Creator of the **Optimized Context** patch (build 2.8.0), solving server-side prompt cache discard via dynamic task cards, dialogue-vs-narration trigger weighting, and self-referential thought filtering.
+- **@a_yapper:** Author of the `BONDS`, `Neme.sys`, `STATS`, `Mundus`, and `Return by Death` ecosystem; inspired the `Hand-over`/`Hand-out` interop seam, `NFD` accent folding, routine filler-input skip, `[Sealed]` guard, and flexible `[-*>]` / `-Name` config parsing.
 - **Randy Viosca ([@Random_Variable](https://play.aidungeon.com/profile/Random_Variable)):** Creator of **Entity Cards**, contributing Named Entity Recognition (NER), token-density calibration for AID's 100-token slider, two-card architecture, model-aware presets, fence cleaners, and maintainer of **Inner Entity**.
 - **Community:** Pull requests and benchmark contributions by dirtymined13, -Vinny-, and testers across the AI Dungeon community.
 
