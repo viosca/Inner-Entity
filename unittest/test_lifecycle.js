@@ -782,6 +782,134 @@ console.log(`==================================================================`
     console.log("   ✔ Accent folding, filler skip + --think override, [Sealed] guard, and --cancel verified");
 }
 
+// ==================================================================
+// TEST 9: v4.0.6 Hardening (Person Filter, Motif Loop, Short Mode, Edit Hold, Retry >100)
+// ==================================================================
+{
+    console.log("[Test 9] Testing Person Filter, Motif Loop, Short Mode, 1-Turn Edit Hold, & Retry >100...");
+    const { sandbox: s, ctx } = createMockAIDContext();
+    s.info.useCacheEfficient = true;
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "Elena, Marcus, Garrick's Tavern, Old Dock",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 100,
+            IS_THOUGHT_CHANCE_HALF_FOR_DO_SAY_STORY: false,
+            SCENE_PRESENCE_FILTER: true,
+            PERSON_ONLY_MIND_FILTER: true,
+            REPEATED_MOTIF_FILTER: true,
+            SHORT_REPLY_LOW_TOKENS: true
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            for (const item of scripts) {
+                if (typeof item === "string" && MainSettings.hasOwnProperty(item)) {
+                    this.#config = MainSettings[item];
+                    break;
+                }
+            }
+        }
+        get config() { return this.#config; }
+        merge(target) { return Object.assign(target, this.#config || {}); }
+    };
+    `, ctx);
+    s.storyCards.push({ title: "Old Dock", keys: "old dock", type: "Location", entry: "A foggy pier.", description: "" });
+    s.InnerEntity("context");
+
+    // 1. Non-person & possessive place filter skips "Garrick's Tavern" & Location "Old Dock"
+    s.history = [{ text: "You walk past Garrick's Tavern and Old Dock.", type: "story" }];
+    s.text = "Recent Story:\nYou walk past Garrick's Tavern and Old Dock.";
+    s.InnerEntity("context");
+    if (String(s.state.InnerSelf.agent || "").trim()) {
+        throw new Error(`Expected non-person/possessive places filtered out, got: ${s.state.InnerSelf.agent}`);
+    }
+    // Explicit /ie --add overrides filter
+    s.storyCards.push({ title: "Garrick's Tavern", keys: "tavern", type: "Location", entry: "Sentient tavern.", description: "" });
+    s.text = '/ie --add "Garrick\'s Tavern" --think';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    s.text = "Recent Story:\nYou walk past Garrick's Tavern.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Garrick's Tavern") {
+        throw new Error(`Expected explicit /ie --add to override person filter, got: ${s.state.InnerSelf.agent}`);
+    }
+    s.state.InnerSelf.forceAgent = "";
+    s.state.InnerSelf.pendingForce = null;
+
+    // 2. Repeated-motif detector: sole looping NPC still triggers; prompt includes Avoid repeating
+    s.storyCards.push({
+        title: "Elena", keys: JSON.stringify({ agent: "Elena" }), type: "Brain", entry: "// init",
+        description: JSON.stringify({ k1: "She adjusts her silver locket nervously.", k2: "Her fingers touch the silver locket again." })
+    });
+    s.history = [{ text: "Elena looks out the window.", type: "story" }];
+    s.text = "Recent Story:\nElena looks out the window.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Elena") {
+        throw new Error(`Expected sole looping NPC Elena to still trigger, got: ${s.state.InnerSelf.agent}`);
+    }
+    const taskCard = s.storyCards.find(c => c.type === "SysTask" && /Inner Entity Task/i.test(c.title));
+    if (!taskCard || !taskCard.entry.includes("Avoid repeating:")) {
+        throw new Error(`Expected Avoid repeating hint in SysTask card, got: ${taskCard?.entry}`);
+    }
+
+    // 3. Low response-length short-reply mode
+    s.info.maxTokens = 120;
+    s.text = "Recent Story:\nElena looks out the window.";
+    s.InnerEntity("context");
+    const shortCard = s.storyCards.find(c => c.type === "SysTask" && /Inner Entity Task/i.test(c.title));
+    if (!shortCard || !shortCard.entry.includes("One brief sentence") || !shortCard.entry.includes("## SHARED RULES")) {
+        throw new Error(`Expected short-reply prompt with anchors, got: ${shortCard?.entry}`);
+    }
+    delete s.info.maxTokens;
+
+    // 4. 1-turn Brain card edit hold
+    const elenaBrain = s.storyCards.find(c => String(c.type).toLowerCase() === "brain" && String(c.title).includes("Elena"));
+    if (!elenaBrain) throw new Error("Expected Elena Brain card to exist");
+    elenaBrain.description = JSON.stringify({ k1: "Manually edited thought.", k2: "Kept by user." });
+    s.history.push({ text: "Elena nods.", type: "story" });
+    s.text = "Recent Story:\nElena nods.";
+    s.InnerEntity("context");
+    s.text = "(new_key = `Should be held for one turn.`) Elena smiles.";
+    s.InnerEntity("output");
+    if (!elenaBrain.description.includes("Manually edited thought.")) {
+        throw new Error(`Expected manual Brain edit held for 1 turn, got: ${elenaBrain.description}`);
+    }
+    // Next turn resumes normal Brain writes
+    s.history.push({ text: "Elena opens the ledger.", type: "story" });
+    s.text = "Recent Story:\nElena opens the ledger.";
+    s.InnerEntity("context");
+    s.text = "(ledger_clue = `The numbers do not add up.`) Elena frowns.";
+    s.InnerEntity("output");
+    if (!elenaBrain.description.includes("ledger_clue")) {
+        throw new Error(`Expected Brain writes to resume on following turn, got: ${elenaBrain.description}`);
+    }
+
+    // 5. Consecutive Retry >100 history turns preserves IS.pendingForce
+    for (let i = 0; i < 110; i++) s.history.push({ text: `Turn ${i} filler prose.`, type: "story" });
+    s.text = '/ie --think "Marcus"';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    // Retry 1
+    s.text = "Recent Story:\nMarcus waits.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Marcus") {
+        throw new Error(`Expected Retry 1 to trigger Marcus, got: ${s.state.InnerSelf.agent}`);
+    }
+    // Retry 2 (same historyHash, no output committed)
+    s.text = "Recent Story:\nMarcus waits.";
+    s.InnerEntity("context");
+    if (s.state.InnerSelf.agent !== "Marcus") {
+        throw new Error(`Expected Retry 2 past 100 turns to preserve Marcus via pendingForce, got: ${s.state.InnerSelf.agent}`);
+    }
+
+    console.log("   ✔ Person filter, motif loop, short-reply mode, 1-turn edit hold, & Retry >100 verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);

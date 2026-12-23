@@ -326,6 +326,18 @@ globalThis.MainSettings = (class MainSettings {
     ALIAS_PARSING: true
     // (true or false)
     ,
+    // Should Inner Entity exclude non-Person cards and possessive place names unless explicitly added?
+    PERSON_ONLY_MIND_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity detect repeated thought motifs and nudge rotation?
+    REPEATED_MOTIF_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity use concise thought prompts when response-length budget is low (<= 160 tokens)?
+    SHORT_REPLY_LOW_TOKENS: true
+    // (true or false)
+    ,
     // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
     DIAGNOSTIC_ERROR_LIMIT: 5
     // (0 to 20)
@@ -526,6 +538,18 @@ function InnerSelf(hook) {
     ,
     // Should Inner Entity parse Name (Alias1, Alias2) entries from the config card?
     ALIAS_PARSING: true
+    // (true or false)
+    ,
+    // Should Inner Entity exclude non-Person cards and possessive place names unless explicitly added?
+    PERSON_ONLY_MIND_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity detect repeated thought motifs and nudge rotation?
+    REPEATED_MOTIF_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity use concise thought prompts when response-length budget is low (<= 160 tokens)?
+    SHORT_REPLY_LOW_TOKENS: true
     // (true or false)
     ,
     // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
@@ -878,6 +902,72 @@ function InnerSelf(hook) {
         const stripped = raw.replace(/^["'\s]+|["'\s.!?…]+$/g, "").toLowerCase();
         return /^(?:ok|okay|k|kk|yes|yeah|yep|yup|no|nope|nah|nod|nods|wait|waits|continue|hm+|hmm+|uh+|um+|mhm|sure|alright|fine|go on|keep going)$/.test(stripped);
     };
+    const normalizeCardBody = (s = "") => String(s || "").replace(/\r\n/g, "\n").trim();
+    const cardBodyHash = (s = "") => {
+        const norm = normalizeCardBody(s);
+        let n = 0;
+        for (let i = 0; i < norm.length; i++) {
+            n = ((31 * n) + norm.charCodeAt(i)) | 0;
+        }
+        return n.toString(16);
+    };
+    const NON_PERSON_CARD_TYPES = new Set([
+        "location", "place", "organization", "faction", "thing", "item", "object",
+        "event", "lore", "concept", "race", "species"
+    ]);
+    const POSSESSIVE_PLACE_RX = /(?:'s|\u2019s)\s+(?:[a-z0-9'-]+\s+){0,2}(?:tavern|inn|shop|store|market|guild|clinic|academy|school|castle|fortress|palace|tower|temple|church|shrine|hall|chamber|room|office|house|manor|estate|warehouse|workshop|forge|bakery|apothecary|library|archive|dock|pier|gate)\b/i;
+    const isNonPersonOrPossessive = (name = "", cards = [], explicitMap = null, enabled = true) => {
+        if (!enabled) return false;
+        const clean = cleanAgent(name);
+        const lower = clean.toLowerCase();
+        if (!lower) return true;
+        if (explicitMap && explicitMap[lower] === true) return false;
+        if (POSSESSIVE_PLACE_RX.test(clean)) return true;
+        if (Array.isArray(cards)) {
+            for (const c of cards) {
+                if (!c || typeof c !== "object") continue;
+                const t = String(c.type || "").trim().toLowerCase();
+                if (!t || t === "brain" || t === "syscfg" || t === "sysconfig" || t === "systask") continue;
+                const title = cleanAgent(String(c.title || "")).toLowerCase();
+                if (title === lower && NON_PERSON_CARD_TYPES.has(t)) return true;
+            }
+        }
+        return false;
+    };
+    const MOTIF_STOPWORDS = new Set([
+        "that", "this", "with", "from", "have", "will", "would", "could", "should",
+        "about", "they", "them", "their", "there", "here", "what", "when", "where",
+        "which", "while", "just", "into", "over", "than", "then", "some", "more",
+        "been", "were", "your", "still", "need", "must", "keep", "make", "only"
+    ]);
+    const detectRepeatedMotifs = (brainObj, maxHistory = 4) => {
+        if (!brainObj || typeof brainObj !== "object") return { repeatedTerms: [], hasLoop: false };
+        const vals = Object.values(brainObj).filter(v => typeof v === "string" && v.trim()).slice(-maxHistory);
+        if (vals.length < 2) return { repeatedTerms: [], hasLoop: false };
+        const counts = Object.create(null);
+        for (const v of vals) {
+            const seen = new Set();
+            const words = String(v).toLowerCase().match(/[a-z]{4,}/g) || [];
+            for (const w of words) {
+                if (MOTIF_STOPWORDS.has(w) || seen.has(w)) continue;
+                seen.add(w);
+                counts[w] = (counts[w] || 0) + 1;
+            }
+        }
+        const repeatedTerms = Object.entries(counts)
+            .filter(([, c]) => c >= 2)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([w]) => w);
+        return { repeatedTerms, hasLoop: repeatedTerms.length > 0 };
+    };
+    const isLowTokenBudget = (infoObj, cfg) => {
+        if (!(cfg?.shortReplyLowTokens ?? Boolean(S.SHORT_REPLY_LOW_TOKENS))) return false;
+        const maxTok = Number(infoObj?.maxTokens);
+        const respLen = Number(infoObj?.responseLength);
+        return (Number.isFinite(maxTok) && maxTok > 0 && maxTok <= 160)
+            || (Number.isFinite(respLen) && respLen > 0 && respLen <= 160);
+    };
     const isPlayerChar = (name) => {
         if (!name || !globalThis.AIDMp || typeof globalThis.AIDMp.discoverRoster !== "function") return false;
         const roster = globalThis.AIDMp.discoverRoster({
@@ -1065,6 +1155,9 @@ function InnerSelf(hook) {
             scenePresence: true,
             sanitizeOutput: true,
             aliasParsing: true,
+            personOnlyMindFilter: true,
+            repeatedMotifFilter: true,
+            shortReplyLowTokens: true,
             diagErrorLimit: 5,
             agents: [],
             aliasMap: {}
@@ -1242,6 +1335,15 @@ function InnerSelf(hook) {
                 { message: "Parse character aliases in parentheses:", ...factory(
                     "aliasParsing", S.ALIAS_PARSING
                 ) },
+                { message: "Filter non-person & possessive places:", ...factory(
+                    "personOnlyMindFilter", S.PERSON_ONLY_MIND_FILTER
+                ) },
+                { message: "Detect repeated thought motifs:", ...factory(
+                    "repeatedMotifFilter", S.REPEATED_MOTIF_FILTER
+                ) },
+                { message: "Short-reply mode for low tokens:", ...factory(
+                    "shortReplyLowTokens", S.SHORT_REPLY_LOW_TOKENS
+                ) },
                 { message: "Max hook errors kept for diagnostics:", ...factory(
                     "diagErrorLimit", S.DIAGNOSTIC_ERROR_LIMIT,
                     { lower: 0, upper: 20 }
@@ -1402,7 +1504,7 @@ function InnerSelf(hook) {
         );
         if (config.card === null) {
             if (IS.configBackup && typeof IS.configBackup === "object") {
-                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "diagErrorLimit"]) {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "personOnlyMindFilter", "repeatedMotifFilter", "shortReplyLowTokens", "diagErrorLimit"]) {
                     if (IS.configBackup[key] !== undefined) {
                         config[key] = IS.configBackup[key];
                     }
@@ -1502,6 +1604,9 @@ function InnerSelf(hook) {
             scenePresence: config.scenePresence,
             sanitizeOutput: config.sanitizeOutput,
             aliasParsing: config.aliasParsing,
+            personOnlyMindFilter: config.personOnlyMindFilter,
+            repeatedMotifFilter: config.repeatedMotifFilter,
+            shortReplyLowTokens: config.shortReplyLowTokens,
             diagErrorLimit: config.diagErrorLimit,
             agents: Array.isArray(config.agents) ? [...config.agents] : [],
             aliasMap: (config.aliasMap && typeof config.aliasMap === "object") ? { ...config.aliasMap } : {}
@@ -1950,12 +2055,25 @@ function InnerSelf(hook) {
             };
             for (const a of baseAgents) addEphemeral(a);
             for (const p of interop.extraAgents) addEphemeral(p.name, p.aliases);
-            config.agents = mergedAgents;
+            const explicitExtraMap = Object.assign(Object.create(null), IS.explicitAgents || {});
+            for (const p of interop.extraAgents) {
+                const pl = cleanAgent(p.name).toLowerCase();
+                if (pl) explicitExtraMap[pl] = true;
+            }
+            const usePersonFilter = config.personOnlyMindFilter ?? Boolean(S.PERSON_ONLY_MIND_FILTER);
+            config.agents = usePersonFilter
+                ? mergedAgents.filter(a => !isNonPersonOrPossessive(a, storyCards, explicitExtraMap, true))
+                : mergedAgents;
             config.aliasMap = mergedAliasMap;
+        } else if (config.personOnlyMindFilter ?? Boolean(S.PERSON_ONLY_MIND_FILTER)) {
+            const explicitExtraMap = Object.assign(Object.create(null), IS.explicitAgents || {});
+            config.agents = (Array.isArray(config.agents) ? config.agents : [])
+                .filter(a => !isNonPersonOrPossessive(a, storyCards, explicitExtraMap, true));
         }
         if (!config.allow) {
             // Early exit if Inner Self is disabled
             IS.forceAgent = "";
+            IS.pendingForce = null;
             deactivateThoughtCard();
             IS.encoding = "";
             text ||= " ";
@@ -2036,6 +2154,14 @@ function InnerSelf(hook) {
         // (this block is blazingly fast)
         const possibilities = [];
         let forcedAgent = "";
+        if ((!IS.forceAgent || !String(IS.forceAgent).trim()) && IS.pendingForce && typeof IS.pendingForce === "object") {
+            const curHash = historyHash();
+            if (IS.pendingForce.hash === curHash && IS.pendingForce.agent) {
+                IS.forceAgent = IS.pendingForce.agent;
+            } else {
+                IS.pendingForce = null;
+            }
+        }
         if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
             const lowerForce = foldAccent(cleanAgent(IS.forceAgent)).toLowerCase();
             const canonical = config.agents.find(a => foldAccent(cleanAgent(a)).toLowerCase() === lowerForce);
@@ -2239,6 +2365,18 @@ function InnerSelf(hook) {
                 scores.push(score);
                 if (best < score) {
                     best = score;
+                }
+            }
+            if ((config.repeatedMotifFilter ?? Boolean(S.REPEATED_MOTIF_FILTER)) && scores.filter(s => s > 0).length > 1) {
+                best = 0;
+                for (let [a, n] = [0, config.agents.length]; a < n; a++) {
+                    if (scores[a] > 0) {
+                        const motif = detectRepeatedMotifs(new Agent(config.agents[a]).brain);
+                        if (motif.hasLoop) {
+                            scores[a] = Math.max(1, scores[a] - 1);
+                        }
+                    }
+                    if (best < scores[a]) best = scores[a];
                 }
             }
             if (0 < best) {
@@ -2601,7 +2739,47 @@ function InnerSelf(hook) {
             // above it already shows exactly that.
             const agentHint = interop.promptHints.get(cleanAgent(agent.name).toLowerCase()) || "";
             const hintLine = agentHint ? `\n- ${agentHint}` : "";
-            const taskInstructions = () => `<SYSTEM>
+            const useMotifFilter = config.repeatedMotifFilter ?? Boolean(S.REPEATED_MOTIF_FILTER);
+            const motifInfo = useMotifFilter ? detectRepeatedMotifs(agent.brain) : { repeatedTerms: [], hasLoop: false };
+            const motifLine = motifInfo.repeatedTerms.length > 0
+                ? `\n  - Avoid repeating: ${motifInfo.repeatedTerms.join(", ")}; react to what is happening now.`
+                : "";
+            const shortReplyMode = isLowTokenBudget(info, config);
+            const effectiveRefocus = shortReplyMode ? "" : refocusLine;
+            // Seed or detect manual edits to Brain card.description for 1-turn edit hold
+            try {
+                const bCard = agent.card;
+                const bKey = cleanAgent(agent.name).toLowerCase();
+                if (bCard && bKey) {
+                    const curBHash = cardBodyHash(bCard.description);
+                    const hashes = (IS.brainHashes ??= {});
+                    if (!(bKey in hashes)) {
+                        hashes[bKey] = curBHash;
+                    } else if (hashes[bKey] !== curBHash) {
+                        (IS.editHold ??= {})[bKey] = { turn: curTurn, hash: curBHash };
+                        hashes[bKey] = curBHash;
+                    }
+                }
+            } catch (_) {}
+            const taskInstructions = () => shortReplyMode
+                ? `<SYSTEM>
+# OPERATING ENVIRONMENT
+- ${agent.name} is an agent with private thoughts about ${config.player}'s scene.${hintLine}
+
+Write or overwrite a thought (section 1).
+
+## 1) THOUGHT-WRITING FORMAT
+Start your output **immediately** with:
+   **(any_key_name = \`One brief sentence.\`)**
+- Keep thought to 1 brief sentence as "I" for ${agent.name}; skip agenda if already set.${motifLine}
+
+## SHARED RULES
+1. THE FIRST CHAR OF THE WHOLE OUTPUT MUST BE "(".
+2. One operation only. Nothing before it, and no extra parentheses.
+3. The block above is ${ownership(agent.name)} thought alone, no other character's.
+4. Then one space, then continue the story from ${ownership(config.player)} ${pov} person perspective.
+</SYSTEM>`
+                : `<SYSTEM>
 # OPERATING ENVIRONMENT
 - ${config.player} is the "you" character of the story AND the real player.
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
@@ -2614,9 +2792,9 @@ Start your output **immediately** with:
    **(any_key_name = \`One thought sentence.\`)**
 - Key: 1-4 words, snake_case, letters and underscores only. ${agent.name} picks it: distinct, specific, easy to recall.
 - Then **ONE SINGLE SENTENCE:**
-  - Write as "I" for ${agent.name}. Never write "${agent.name}" in the sentence.${refocusLine}
+  - Write as "I" for ${agent.name}. Never write "${agent.name}" in the sentence.${effectiveRefocus}
   - Name every other character directly. Never "she", "he", "they" or "you".
-  - Never repeat, novelty and uniqueness are top priorities.
+  - Never repeat, novelty and uniqueness are top priorities.${motifLine}
   - ${ownership(agent.name)} thought must be short. Never hallucinate facts.
 - End the sentence with a period and backtick **inside** the parentheses; close with ".\`)".
 Reusing an existing key overwrites that thought; a new key creates one.${interop.compactPrompt ? "" : `
@@ -2939,8 +3117,10 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
                     const cancelled = IS.forceAgent;
                     IS.forceAgent = "";
+                    IS.pendingForce = null;
                     cmdOutput = `/IE cancel -> Cancelled queued thought for "${cancelled}".`;
                 } else {
+                    IS.pendingForce = null;
                     cmdOutput = `/IE cancel -> No queued thought is pending.`;
                 }
             } else if (hasAdd) {
@@ -2968,6 +3148,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     } else {
                         const existingCanonical = agents.find(a => cleanAgent(a).toLowerCase() === cleanName.toLowerCase());
                         const canonicalName = existingCanonical || cleanName;
+                        (IS.explicitAgents ??= {})[canonicalName.toLowerCase()] = true;
                         if (!existingCanonical) {
                             Config.get(new Set([canonicalName]));
                         }
@@ -2977,6 +3158,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                             } else {
                                 new Agent(canonicalName).card;
                                 IS.forceAgent = canonicalName;
+                                IS.pendingForce = { agent: canonicalName, hash: historyHash() };
                                 cmdOutput = `/IE add -> ${existingCanonical ? `"${canonicalName}" is already in Inner Entity` : `Added "${canonicalName}" to Inner Entity`} & initialized Brain card. Thought queued for next turn.`;
                             }
                         } else {
@@ -3015,6 +3197,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     } else {
                         new Agent(canonicalName).card;
                         IS.forceAgent = canonicalName;
+                        IS.pendingForce = { agent: canonicalName, hash: historyHash() };
                         cmdOutput = `/IE think -> Thought queued for "${canonicalName}" on next turn.`;
                     }
                 }
@@ -3956,16 +4139,29 @@ I hope you will have lots of fun!
     }
     // ==================== OPERATION EXECUTOR ====================
     // Execute queued brain operations and persist changes
+    const hash = historyHash();
+    if (IS.pendingForce && IS.pendingForce.hash !== hash) {
+        IS.pendingForce = null;
+    }
     if ((operations.length === 0) || (agent === null)) {
         // No operations to execute, we're done
         return;
     }
-    const hash = historyHash();
     if (IS.hash === hash) {
         // Same history hash means this turn was a retry or erase + continue
         // This prevents duplicate brain modifications on retry (cached outputs cause problems)
         return;
-    } else if (typeof agent.card.entry !== "string") {
+    }
+    IS.pendingForce = null;
+    const agentKey = cleanAgent(agent.name).toLowerCase();
+    if (IS.editHold && IS.editHold[agentKey]) {
+        // Manual edit detected prior to this turn: hold automated Brain writes for 1 committed turn
+        delete IS.editHold[agentKey];
+        IS.hash = hash;
+        IS.encoding = "";
+        return;
+    }
+    if (typeof agent.card.entry !== "string") {
         // Initialize the brain card entry if it's not a string (shouldn't happen, but safety first)
         agent.card.entry = "";
     } else if (agent.card.entry.endsWith("UTC") && agent.card.entry.startsWith("// initialized @")) {
@@ -4013,6 +4209,7 @@ I hope you will have lots of fun!
     const keys = Object.keys(brain);
     if (keys.length === 0) {
         agent.card.description = "{}";
+        (IS.brainHashes ??= {})[agentKey] = cardBodyHash(agent.card.description);
         return;
     }
     // Build the JSON-like string manually for each key-value pair
@@ -4034,6 +4231,7 @@ I hope you will have lots of fun!
         appendPair(keys[i]);
     }
     agent.card.description = serialized;
+    (IS.brainHashes ??= {})[agentKey] = cardBodyHash(agent.card.description);
     return;
 }
 
