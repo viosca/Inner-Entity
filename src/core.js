@@ -3402,7 +3402,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
             if (outRes.handled) {
                 if (!outFdObj.allowAiTurn) {
                     if (outFdObj.redirects[1] === "action" || outFdObj.redirects[1] === "default") {
-                        text = outRes.text ? `\n${outRes.text.trim()}\n` : "\n";
+                        text = outRes.text ? `\n\n${outRes.text.trim()}\n\n` : "\n";
                     } else {
                         text = typeof text === "string" && text.trim() ? text : " ";
                     }
