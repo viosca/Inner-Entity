@@ -1,11 +1,11 @@
 # Inner-Entity (IE) — Test Results
 
 - **Status:** PASS
-- **Timestamp:** `2026-12-23T07:33:52.586Z` (started `2026-12-23T07:32:09.324Z`)
-- **Version:** `v3.2.0` | **Branch:** `feat/v4-0-6-hardening` | **Git:** `fff6ae0`
-- **Build:** 2026-12-23 07:29:45 UTC
-- **Runtime:** /IE version -> Inner Entity Ver.3_2_0 [minds] (git: fff6ae0)
-- **Draft Testbed:** Scenario `TjmtlNhiq34d` / Adventure `VbbjLbIkKwR6`
+- **Timestamp:** `2026-12-25T07:44:14.055Z` (started `2026-12-25T07:42:11.016Z`)
+- **Version:** `v3.2.0` | **Branch:** `feat/v4-0-6-hardening` | **Git:** `8a37018`
+- **Build:** 2026-12-25 06:22:57 UTC
+- **Runtime:** /IE version -> Inner Entity Ver.3_2_0 [minds] (git: b83578b)
+- **Draft Testbed:** Scenario `TjmtlNhiq34d` / Adventure `eJlzO4CB8Aoq`
 
 ## Unit Suites
 - test_lifecycle.js
