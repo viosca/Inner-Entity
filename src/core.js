@@ -3388,6 +3388,16 @@ The key must already exist and the thought is erased permanently. Choose the mos
     const outFdObj = typeof state !== "undefined" && state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output
         ? state._aid_fd
         : null;
+    if (typeof state === "object" && state && !(state._aid_fd && state._aid_fd.redirects && state._aid_fd.redirects[2] === "null")) {
+        const ieVer = String(globalThis.INNER_ENTITY_BUILD || "Ver.3_2_0");
+        const ieGit = String(globalThis.INNER_ENTITY_GIT_HASH || "dev");
+        const bootKey = `inner-entity@${ieVer}:${ieGit}`;
+        state._aid_boot_toasts ??= {};
+        if (!state._aid_boot_toasts[bootKey]) {
+            state._aid_boot_toasts[bootKey] = true;
+            aidEmitToast(`[Inner-Entity] ${ieVer} (${ieGit}) loaded`);
+        }
+    }
     if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || outFdObj)) {
         const cmdOut = state.InnerEntity?.commandOutput || outFdObj?.stdout || "";
         if (state.InnerEntity) delete state.InnerEntity.commandOutput;

@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_0)
 //
-//   Build Generation: 2026-12-25 05:22:33 UTC
-//   Git Commit:       14fb83a
+//   Build Generation: 2026-12-25 06:22:57 UTC
+//   Git Commit:       b83578b
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-25 05:22:33 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-25 06:22:57 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "14fb83a";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (14fb83a)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "14fb83a", buildTime: "2026-12-25 05:22:33 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "b83578b";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_0 [minds] (b83578b)"; const _iem = { name: "inner-entity", version: "3.2.0", flavor: "minds", gitHash: "b83578b", buildTime: "2026-12-25 06:22:57 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -3397,6 +3397,16 @@ The key must already exist and the thought is erased permanently. Choose the mos
     const outFdObj = typeof state !== "undefined" && state?._aid_fd?.ownerMod === "inner-entity" && !state._aid_fd.flushed?.output
         ? state._aid_fd
         : null;
+    if (typeof state === "object" && state && !(state._aid_fd && state._aid_fd.redirects && state._aid_fd.redirects[2] === "null")) {
+        const ieVer = String(globalThis.INNER_ENTITY_BUILD || "Ver.3_2_0");
+        const ieGit = String(globalThis.INNER_ENTITY_GIT_HASH || "dev");
+        const bootKey = `inner-entity@${ieVer}:${ieGit}`;
+        state._aid_boot_toasts ??= {};
+        if (!state._aid_boot_toasts[bootKey]) {
+            state._aid_boot_toasts[bootKey] = true;
+            aidEmitToast(`[Inner-Entity] ${ieVer} (${ieGit}) loaded`);
+        }
+    }
     if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || outFdObj)) {
         const cmdOut = state.InnerEntity?.commandOutput || outFdObj?.stdout || "";
         if (state.InnerEntity) delete state.InnerEntity.commandOutput;
