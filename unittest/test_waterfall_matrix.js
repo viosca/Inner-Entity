@@ -105,6 +105,12 @@ function createAdventure(useCacheEfficient) {
 
         seedECSpontaneousCandidate(title = "Vaelen") {
             if (this.state.AutoCards && this.state.AutoCards.generation && this.state.AutoCards.database) {
+                if (this.state.AutoCards.config) this.state.AutoCards.config.cardCreationTrigger = "auto";
+                for (const c of this.storyCards) {
+                    if (c && c.type === "SysConfig" && typeof c.entry === "string") {
+                        c.entry = c.entry.replace("> Card creation trigger: manual", "> Card creation trigger: auto");
+                    }
+                }
                 this.state.AutoCards.generation.cooldown = 0;
                 const cands = this.state.AutoCards.database.titles.candidates;
                 if (!cands.some(c => Array.isArray(c) && c[0] === title)) {
