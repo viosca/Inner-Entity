@@ -80,10 +80,10 @@ v3.2.0 — Scene-Presence Filtering, Alias Parsing, FD Redirections & CSCP Inter
 
 ### Update Body
 ```markdown
-• Scene-Presence Trigger Filtering (`/ie --scene [on|off]`): skips hearsay, written notes, negated presence, and departed NPCs during lookback scoring.
+• Scene-Presence Trigger Filtering (`/ie --scene [on|off]`): skips hearsay, written notes, negated presence, and departed NPCs during lookback scoring, plus `Person` entity-type filtering, motif-loop guard, short-reply mode, 1-turn edit hold, and `Retry >100` guard.
 • `Name (Alias1, Alias2)` Parsing (`/ie --aliases [on|off]`): balanced-parenthesis alias matching, span-deduped scoring, `-Name` exclusion, `[-*>]` config prefixes, and `NFD` accent folding (`Élodie` ↔ `Elodie`).
 • Output Sanitization (`/ie --sanitize [on|off]`): repairs split thoughts, strips leaked prompt headers, skips routine filler inputs (overridden by `--think`), and strips `[Sealed]` lines/cards.
-• Shared `AIDStdio` & `AIDMp` Integration: `FD 0–4` redirections (`0>null`, `>toast(actor)`, `>llm`, `>-toast`, `>+action`, `2>null`, `>>card`, `4>card`), 4-point multiplayer player exclusion, and actor-scoped `/ie` toasts.
+• Shared `AIDStdio` & `AIDMp` Integration: `FD 0–4` redirections (`0>null`, `>toast(actor)`, `>llm`, `>-toast`, `>+action`, `2>null`, `>>card`, `4>card`), 4-point multiplayer player exclusion, actor-scoped `/ie` toasts, and `Container` sync.
 • Structured `IE::<OP>::<char>` toasts and generic CSCP `InteropPort` (`HandoverAdapter` + `cscp-interop`) with Dec 20 ecosystem guards (`Neme.sys v2`, `Mundus`, `Stats`, `Return by Death`, `Inner Self v4` / `Animus v2`).
 ```
 
