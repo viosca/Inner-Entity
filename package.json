@@ -1,6 +1,6 @@
 {
   "name": "inner-entity",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Inner Entity: Modular Inner Self character cognition with Optimized Context prompt caching for AI Dungeon",
   "main": "src/library.js",
   "scripts": {

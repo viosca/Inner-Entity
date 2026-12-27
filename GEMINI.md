@@ -15,4 +15,5 @@
   2. By creating ephemeral unpublished test scenarios that are discarded after test completion.
 
 ### 3. Graceful Handling of Moderation & Rate Limits
-- If an operation encounters `getAiModerationUsageOfUser` limits or moderation staleness, stop immediately and report to the user rather than spinning in retries or attempting to reserve new moderation tickets.
+- If `getAiModerationUsageOfUser` shows the daily quota is exhausted (or an error occurs during moderation), stop immediately and report to the user rather than spinning in retries.
+- Only when the user explicitly commands a publish with `--force` (or `{ force: true }`) and encounters moderation staleness, the agent may reserve **at most one** moderation ticket per target scenario after checking `getAiModerationUsageOfUser` for sufficient remaining quota.

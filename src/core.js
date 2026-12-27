@@ -2,7 +2,7 @@
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.3_2_0)
+//                      Inner Entity Minds (Ver.3_2_1)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
 //   do not add to it. If an older copy is left anywhere below,
@@ -12,7 +12,7 @@
 //   cognition with Optimized Context prompt caching (XloSky patch) and CSCP v1.2.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.3_2_0 ===
+//   line reads: === Inner Entity build Ver.3_2_1 ===
 //
 // ============================================================================
 
@@ -37,7 +37,7 @@ const IE_HELP_TEXT =
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.3_2_0";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -3079,7 +3079,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     agents = descLines;
                 }
             }
-            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_2_0";
+            const buildVer = globalThis.INNER_ENTITY_BUILD || "Ver.3_2_1";
             const gitHash = globalThis.INNER_ENTITY_GIT_HASH || "unknown";
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
@@ -3389,7 +3389,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
         ? state._aid_fd
         : null;
     if (typeof state === "object" && state && !(state._aid_fd && state._aid_fd.redirects && state._aid_fd.redirects[2] === "null")) {
-        const ieVer = String(globalThis.INNER_ENTITY_BUILD || "Ver.3_2_0");
+        const ieVer = String(globalThis.INNER_ENTITY_BUILD || "Ver.3_2_1");
         const ieGit = String(globalThis.INNER_ENTITY_GIT_HASH || "dev");
         const bootKey = `inner-entity@${ieVer}:${ieGit}`;
         state._aid_boot_toasts ??= {};

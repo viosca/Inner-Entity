@@ -82,7 +82,7 @@ runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR
     if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity Ver.3_2_0 [minds]")) {
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_2_1 [minds]")) {
         throw new Error(`/ie -v failed on output: got '${s.text}'`);
     }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");

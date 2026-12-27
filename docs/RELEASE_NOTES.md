@@ -1,4 +1,4 @@
-# Release Kit — Inner Entity (Minds) (`v3.2.0`)
+# Release Kit — Inner Entity (Minds) (`v3.2.1`)
 
 > Scenario ID: [`bL_qS9DsI5wI`](https://play.aidungeon.com/scenario/bL_qS9DsI5wI)  
 > Every field below is placed in a fenced code block for one-click copying.
@@ -12,7 +12,7 @@ Inner Entity (Minds)
 
 ## 2. Scenario Description
 ```text
-Pure modular autonomous character minds, scene-presence filtering, alias parsing, output sanitization, IE::<OP> toasts, shell FD redirections, and CSCP v1.2 InteropPort (v3.2.0)
+Pure modular autonomous character minds, scene-presence filtering, alias parsing, output sanitization, v4.0.6 hardening, IE::<OP> toasts, shell FD redirections, and CSCP v1.2 InteropPort (v3.2.1)
 ```
 
 ## 2b. Scenario Markdown Description (Full)
@@ -52,7 +52,7 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 
 ### Recommended Slot Setup (Pure Modular)
 * **Solo (Character Minds only):** Add **Inner Entity (Minds)** by itself — runs 100% standalone with zero extra scripts required.
-* **Multi-Script Stack (with Entity Cards or other CSCP scripts):** Place **AID-Modules (`v1.2.1`)** in **Slot 1**, and place **Entity Cards (`v3.1.0`)** and **Inner Entity (Minds `v3.2.0`)** in **Slots 2 & 3** (in either order). No separate `AID-Getopt` slot is needed.
+* **Multi-Script Stack (with Entity Cards or other CSCP scripts):** Place **AID-Modules (`v1.3.1`)** in **Slot 1**, and place **Entity Cards (`v3.2.0`)** and **Inner Entity (Minds `v3.2.1`)** in **Slots 2 & 3** (in either order). No separate `AID-Getopt` slot is needed.
 
 ---
 
@@ -75,7 +75,7 @@ Inner Entity brings autonomous memory, private goals, secrets, and self-reflecti
 
 ### Update Title
 ```text
-v3.2.0 — Scene-Presence Filtering, Alias Parsing, FD Redirections & CSCP InteropPort
+v3.2.1 — Scene-Presence Filtering, Alias Parsing, v4.0.6 Hardening, FD Redirections & CSCP InteropPort
 ```
 
 ### Update Body
@@ -91,7 +91,7 @@ v3.2.0 — Scene-Presence Filtering, Alias Parsing, FD Redirections & CSCP Inter
 
 ## 4. Discord Announcement (< 2,000 chars)
 ```markdown
-🎭 **Inner Entity (Minds) v3.2.0 Released**
+🎭 **Inner Entity (Minds) v3.2.1 Released**
 
 **What's New:**
 • **Scene-Presence & Accent Folding (`/ie --scene [on|off]`):** Skips hearsay/departed NPCs and folds `NFD` diacritics (`Élodie` ↔ `Elodie`), plus routine filler-input skip and `[Sealed]` line/card stripping.
@@ -110,12 +110,12 @@ v3.2.0 — Scene-Presence Filtering, Alias Parsing, FD Redirections & CSCP Inter
 
 ### Reddit Title
 ```text
-[Release] Inner Entity (Minds) v3.2.0 — Scene-Presence Filtering, Alias/Accent Matching, FD 0–4 & Multiplayer Support
+[Release] Inner Entity (Minds) v3.2.1 — Scene-Presence Filtering, Alias/Accent Matching, v4.0.6 Hardening, FD 0–4 & Multiplayer Support
 ```
 
 ### Reddit Body
 ```markdown
-**Inner Entity (Minds) v3.2.0** is now live!
+**Inner Entity (Minds) v3.2.1** is now live!
 
 ### What's New
 * **Scene-Presence Trigger Filtering (`/ie --scene [on|off]`):** Skips hearsay, written notes, negated presence, and departed NPCs during mention lookback scoring (bypassed for `/ie --think`), plus routine filler-input skip and `[Sealed]` line/card stripping.
