@@ -93,12 +93,9 @@ v3.2.1 — Scene-Presence Filtering, Alias Parsing, v4.0.6 Hardening, FD Redirec
 ```markdown
 🎭 **Inner Entity (Minds) v3.2.1 Released**
 
-**What's New:**
-• **Scene-Presence & Accent Folding (`/ie --scene [on|off]`):** Skips hearsay/departed NPCs and folds `NFD` diacritics (`Élodie` ↔ `Elodie`), plus routine filler-input skip and `[Sealed]` line/card stripping.
-• **`Name (Alias1, Alias2)` Parsing (`/ie --aliases [on|off]`):** Span-deduped alias scoring, `-Name` exclusion, flexible `[-*>]` config prefixes, and `/ie --think <alias>`.
-• **Output Sanitization (`/ie --sanitize [on|off]`):** Repairs split thoughts and strips leaked prompt/system headers.
-• **Shared `AIDStdio` & Multiplayer (`0>`–`4>`, `AIDMp`):** Route `/ie` and `/is` with `0>null`, `>toast(actor)`, `>llm`, `>-toast`, `>>card`, or `4>card`, with 4-point MP player exclusion and actor-scoped toasts.
-• **CSCP `InteropPort` & Dec 20 Guards:** Coexists cleanly with `Entity Cards`, `AID-Modules`, and 3rd-party modules (`BONDS`, `Neme.sys v2`, `Mundus`, `STATS`, `Return by Death`).
+**What's New (since v3.2.0):**
+• **Hardening Parity:** Added `NFD` accent folding (`Élodie` ↔ `Elodie`), routine filler-input skip (overridden by `--think`), `[Sealed]` line/card stripping, `Person` entity-type filtering, motif-loop guard, short-reply mode, 1-turn edit hold, and `Retry >100` guard.
+• **`aid-stdio v1.1.0` Sync:** Updated vendored `AIDStdio` with `Container` / `wrapContextLore`.
 
 🔗 **AI Dungeon:** <https://play.aidungeon.com/scenario/bL_qS9DsI5wI>
 🔗 **GitHub:** <https://github.com/viosca/Inner-Entity>

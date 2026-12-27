@@ -17,3 +17,7 @@
 ### 3. Graceful Handling of Moderation & Rate Limits
 - If `getAiModerationUsageOfUser` shows the daily quota is exhausted (or an error occurs during moderation), stop immediately and report to the user rather than spinning in retries.
 - Only when the user explicitly commands a publish with `--force` (or `{ force: true }`) and encounters moderation staleness, the agent may reserve **at most one** moderation ticket per target scenario after checking `getAiModerationUsageOfUser` for sufficient remaining quota.
+
+### 4. Incremental-Only Community Announcements
+- **Delta Only (No Restating Prior Releases):** Release posts (including minor and patch releases) must highlight **only what changed since the previous announced release**. Do not repeat or re-summarize features from earlier releases so readers don't have to reread the same notes.
+- **Keep Patch Notes Concise:** For patch/sync updates (`x.y.z+1`), keep the Discord/Reddit update brief (just the incremental delta or a short bundled note).
