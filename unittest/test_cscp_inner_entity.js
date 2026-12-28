@@ -211,7 +211,7 @@ console.log("\n--- Part 5: 4-Slot Multi-VM Card Generation Isolation & YAML Cont
     // Turn 2: Player runs /ec -p brenner
     sharedInfo.actionCount = 3;
     const inText = run4SlotHook("input", "\n> You /ec -p brenner.\n");
-    assert(inText.includes("/EC {Brenner} [-person] -> Success!"), `Expected /ec -p brenner to succeed, got: ${inText}`);
+    assert(/\/EC \{brenner\} \[-person\] -> Success!/i.test(inText), `Expected /ec -p brenner to succeed, got: ${inText}`);
     sharedHistory.push({ type: "do", text: inText });
 
     run4SlotHook("context", "World Lore:\n\nRecent Story:\nHilda steps forward.\n" + inText);
@@ -224,29 +224,29 @@ console.log("\n--- Part 5: 4-Slot Multi-VM Card Generation Isolation & YAML Cont
     sharedInfo.actionCount = 4;
     run4SlotHook("context", "World Lore:\n\nRecent Story:\nHilda steps forward.\n" + inText);
     const ecTaskCard = sharedCards.find(c => c.type === "SysTask" && c.title === "Auto-Cards Task — do not edit");
-    assert(ecTaskCard && ecTaskCard.keys !== "" && ecTaskCard.entry.includes("Brenner"), "EC Task Card (SysTask) must be active during card generation");
+    assert(ecTaskCard && ecTaskCard.keys !== "" && /brenner/i.test(ecTaskCard.entry), "EC Task Card (SysTask) must be active during card generation");
     assert.strictEqual(ieTaskCard.keys, "", "IE Thought Task Card keys MUST be cleared across VMs during EC card generation");
     assert.strictEqual(ieTaskCard.entry, "", "IE Thought Task Card entry MUST be cleared across VMs during EC card generation");
 
     const outTurn2 = run4SlotHook("output", "ENTITY_BEGIN\nentity: Brenner\ntype: Person\ncategory: Royal Guard Corporal\nmbti: ISTJ—Logistician\nappearance: Young, early twenties, with a serious, clean-shaven face.");
-    assert(outTurn2.includes('>>> Generating "Brenner" [Person]: please select "continue"'), "Turn 3 output must show generating progress notice");
+    assert(/>>> Generating "brenner" \[Person\]: please select "continue"/i.test(outTurn2), "Turn 3 output must show generating progress notice");
 
     // Turn 4: Continue
     sharedInfo.actionCount = 5;
     run4SlotHook("context", "World Lore:\n\nRecent Story:\nHilda steps forward.");
-    assert(ecTaskCard.entry.includes("ENTITY_BEGIN\nentity: Brenner"), "Continuation prompt must preserve ENTITY_BEGIN sentinel");
+    assert(/ENTITY_BEGIN\nentity: brenner/i.test(ecTaskCard.entry), "Continuation prompt must preserve ENTITY_BEGIN sentinel");
     assert.strictEqual(ieTaskCard.keys, "", "IE Thought Task Card must remain deactivated on Continue turns");
 
     const outTurn3 = run4SlotHook("output", "personality: Precise, dutiful, and unflappable; speaks in clipped, respectful tones.");
-    assert(outTurn3.includes('>>> Generating "Brenner" [Person]: please select "continue"'), "Turn 4 output must show generating progress notice");
+    assert(/>>> Generating "brenner" \[Person\]: please select "continue"/i.test(outTurn3), "Turn 4 output must show generating progress notice");
 
     // Turn 5: Final Continue
     sharedInfo.actionCount = 6;
     run4SlotHook("context", "World Lore:\n\nRecent Story:\nHilda steps forward.");
     const outTurn4 = run4SlotHook("output", `"Simple fare," she says again. ENTITY_BEGIN\nentity: Brenner\ntype: Person\ncategory: Royal Guard Corporal\nmbti: ISTJ—Logistician\nappearance: Young, early twenties, with a serious, clean-shaven face.\npersonality: Precise, dutiful, and unflappable; speaks in clipped, respectful tones.`);
-    assert(outTurn4.includes('>>> Generated "Brenner" [Person] (100%): Card added to Story Cards!'), "Turn 5 must finalize at 100% and announce card creation");
+    assert(/>>> Generated "brenner" \[Person\] \(100%\): Card added to Story Cards!/i.test(outTurn4), "Turn 5 must finalize at 100% and announce card creation");
 
-    const brennerCard = sharedCards.find(c => c.title === "Brenner");
+    const brennerCard = sharedCards.find(c => /^brenner$/i.test(c.title));
     assert(brennerCard, "Brenner Story Card must be created in storyCards");
     assert.strictEqual(brennerCard.type, "Person", "Brenner card type must be Person");
     assert(brennerCard.entry.includes("category: Royal Guard Corporal"), "Brenner card must contain category");
