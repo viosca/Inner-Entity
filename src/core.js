@@ -2284,8 +2284,8 @@ function InnerSelf(hook) {
             return { stateMap, awayReasons };
         };
         const stripOocBlocks = (str) => String(str || "")
-            .replace(/\[\s*OOC\b[^\]]*\]|\(\s*OOC\b[^)]*\)/gi, " ")
-            .replace(/(?:^|\n)\s*OOC\s*:[^\n]*/gi, " ");
+            .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
+            .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
         const useOocFilter = (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS));
         const suppressedAgents = getSuppressedAgents();
         const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
@@ -2304,7 +2304,7 @@ function InnerSelf(hook) {
             if (/\[Sealed\]/i.test(actionText)) {
                 actionText = stripSealedLines(actionText);
             }
-            if (useOocFilter && /\bOOC\b/i.test(actionText)) {
+            if (useOocFilter && /\bOO[BC]\b/i.test(actionText)) {
                 actionText = stripOocBlocks(actionText);
             }
             scan: {

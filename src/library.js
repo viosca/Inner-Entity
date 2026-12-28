@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_1)
 //
-//   Build Generation: 2026-12-28 20:16:33 UTC
-//   Git Commit:       cf2c239
+//   Build Generation: 2026-12-28 20:18:35 UTC
+//   Git Commit:       1a2b589
 //   Submodules:       AID-Getopt: 14635c6
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-28 20:16:33 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-28 20:18:35 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "cf2c239";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (cf2c239)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "cf2c239", buildTime: "2026-12-28 20:16:33 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "1a2b589";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (1a2b589)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "1a2b589", buildTime: "2026-12-28 20:18:35 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -2293,8 +2293,8 @@ function InnerSelf(hook) {
             return { stateMap, awayReasons };
         };
         const stripOocBlocks = (str) => String(str || "")
-            .replace(/\[\s*OOC\b[^\]]*\]|\(\s*OOC\b[^)]*\)/gi, " ")
-            .replace(/(?:^|\n)\s*OOC\s*:[^\n]*/gi, " ");
+            .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
+            .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
         const useOocFilter = (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS));
         const suppressedAgents = getSuppressedAgents();
         const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
@@ -2313,7 +2313,7 @@ function InnerSelf(hook) {
             if (/\[Sealed\]/i.test(actionText)) {
                 actionText = stripSealedLines(actionText);
             }
-            if (useOocFilter && /\bOOC\b/i.test(actionText)) {
+            if (useOocFilter && /\bOO[BC]\b/i.test(actionText)) {
                 actionText = stripOocBlocks(actionText);
             }
             scan: {

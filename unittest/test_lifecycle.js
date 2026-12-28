@@ -990,7 +990,7 @@ console.log(`==================================================================`
     // OOC mentions of Elena must NOT trigger a thought when ignoreOocBlocks is On (default)
     s.history = [
         { text: "[OOC: Keep Elena off-screen for a bit.]", type: "story" },
-        { text: "(OOC: Focus on the dockyard instead of Elena.)", type: "story" },
+        { text: "(OOB: Focus on the dockyard instead of Elena.)", type: "story" },
         { text: "OOC: Elena will arrive later.\nThe rain fell over the empty pier.", type: "story" }
     ];
     s.text = "World Lore:\nRecent Story:\nThe rain fell over the empty pier.";
