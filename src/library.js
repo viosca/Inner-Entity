@@ -4,9 +4,9 @@
 //
 //                      Inner Entity Minds (Ver.3_2_1)
 //
-//   Build Generation: 2026-12-27 10:36:40 UTC
-//   Git Commit:       da98c57
-//   Submodules:       AID-Getopt: 14635c6
+//   Build Generation: 2026-12-28 15:08:57 UTC
+//   Git Commit:       f166d8c
+//   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
 //   Paste this whole file as your ENTIRE "Library" tab. Replace what is there,
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-27 10:36:40 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-28 15:08:57 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "da98c57";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (da98c57)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "da98c57", buildTime: "2026-12-27 10:36:40 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "f166d8c";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (f166d8c)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "f166d8c", buildTime: "2026-12-28 15:08:57 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
