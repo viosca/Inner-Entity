@@ -21,7 +21,7 @@
 // Shared command help text used by both `/ie -h` and AID_MODULES registration
 const IE_HELP_TEXT =
     "Inner Entity Commands:\n" +
-    "  /ie -a, --add <name> [-t]   Add NPC (requires Story Card); -t/--think cues thought\n" +
+    "  /ie -a, --add <name> [-t] [-f] Add NPC (Story Card or PE; -f forces, -t cues)\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
     "  /ie --toast [ops]           Set/toggle brain-op toast (off|thought|rename|forget|all)\n" +
@@ -1114,6 +1114,16 @@ function InnerSelf(hook) {
             }
         }
         return null;
+    };
+    const hasCharacterInPlotEssentials = (name = "") => {
+        const cleanName = cleanAgent(name);
+        const pe = (typeof state === "object" && state && state.memory && typeof state.memory.context === "string")
+            ? state.memory.context
+            : "";
+        if (!cleanName || !pe) return false;
+        const esc = cleanName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const rx = new RegExp(`(?:^|[\\s"'(\\[*•-])${esc}(?=$|[\\s.,!?;:'")\\]*])`, "i");
+        return rx.test(pe);
     };
     /**
      * Config class - Manages the Inner Self configuration card
@@ -3084,7 +3094,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
-                "add|a": { type: "string", description: "Add NPC to Inner Entity (requires existing Story Card)" },
+                "add|a": { type: "string", description: "Add NPC to Inner Entity (Story Card or Plot Essentials)" },
+                "force|f": { type: "boolean", description: "Allow adding NPC even without a Story Card or PE mention" },
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
                 "cancel|abort": { type: "boolean", description: "Cancel a queued --think request" },
                 "toast": { type: "string", optionalArg: true, description: "Set/toggle brain-op toast (off|thought|rename|forget|all)" },
@@ -3107,6 +3118,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
+            const hasForce = cli ? cli.hasFlag("force") : /(?:^|\s)(?:[-]{1,2}(?:f|force))(?:\s|$)/i.test(argsStr);
             const hasToast = cli ? cli.isPresent("toast") : /(?:^|\s)(?:[-]{1,2}toast)(?:\s|$)/i.test(argsStr);
             const hasScene = cli ? cli.isPresent("scene") : /(?:^|\s)(?:[-]{1,2}scene)(?:\s|$)/i.test(argsStr);
             const hasSanitize = cli ? cli.isPresent("sanitize") : /(?:^|\s)(?:[-]{1,2}sanitize)(?:\s|$)/i.test(argsStr);
@@ -3143,8 +3155,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     cmdOutput = `/IE add -> Unexpected extra text "${extraTarget}". Wrap multi-word names in quotes: /ie -a "${combined}"${hasThink ? " --think" : ""}`;
                 } else {
                     const loreCard = findLoreStoryCard(cleanName);
-                    if (!loreCard) {
-                        cmdOutput = `/IE add -> No Story Card found for "${cleanName}". Create one first, then run /ie -a "${cleanName}".`;
+                    if (!loreCard && !hasForce && !hasCharacterInPlotEssentials(cleanName)) {
+                        cmdOutput = `/IE add -> No Story Card found for "${cleanName}". Create one first (or define them in Plot Essentials), or pass --force (-f).`;
                     } else {
                         const existingCanonical = agents.find(a => cleanAgent(a).toLowerCase() === cleanName.toLowerCase());
                         const canonicalName = existingCanonical || cleanName;

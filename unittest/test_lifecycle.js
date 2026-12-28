@@ -910,6 +910,58 @@ console.log(`==================================================================`
     console.log("   ✔ Person filter, motif loop, short-reply mode, 1-turn edit hold, & Retry >100 verified");
 }
 
+// =========================================================================
+// Test 10: Plot Essentials (PE) /ie --add & --force (-f)
+// =========================================================================
+{
+    console.log("[Test 10] Testing /ie --add Plot Essentials lookup & --force (-f)...");
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    s.state.memory = {
+        context: "Élodie is a quiet archivist at the Athenaeum.\nDr. House runs the clinic."
+    };
+    s.InnerEntity("context");
+
+    // 1. Missing from both Story Cards and PE -> refused cleanly
+    s.text = '/ie -a "Ghost"';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes('/IE add -> No Story Card found for "Ghost"')) {
+        throw new Error(`Expected missing-card rejection for Ghost, got: ${s.text}`);
+    }
+
+    // 2. Non-ASCII name in PE ("Élodie") -> succeeds without Story Card
+    s.text = '/ie -a "Élodie"';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes('/IE add -> Added "Élodie"')) {
+        throw new Error(`Expected PE match to add Élodie, got: ${s.text}`);
+    }
+
+    // 3. Punctuated name in PE ("Dr. House") -> succeeds without Story Card
+    s.text = '/ie -a "Dr. House"';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes('/IE add -> Added "Dr. House"')) {
+        throw new Error(`Expected PE match to add Dr. House, got: ${s.text}`);
+    }
+
+    // 4. --force (-f) adds NPC even when absent from both Story Cards and PE
+    s.text = '/ie -a "Vesper" -f';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes('/IE add -> Added "Vesper"')) {
+        throw new Error(`Expected -f/--force to add Vesper, got: ${s.text}`);
+    }
+
+    console.log("   ✔ /ie --add Plot Essentials lookup & --force (-f) verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);
