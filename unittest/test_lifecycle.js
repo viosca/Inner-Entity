@@ -962,6 +962,68 @@ console.log(`==================================================================`
     console.log("   ✔ /ie --add Plot Essentials lookup & --force (-f) verified");
 }
 
+// ----------------------------------------------------------------------------
+// Test 11: [OOC: ...] / (OOC: ...) / OOC: stripping & /ie --ooc [on|off]
+// ----------------------------------------------------------------------------
+{
+    console.log("\n[Test 11] Testing OOC block filtering & /ie --ooc [on|off]...");
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    vm.runInContext(`
+    globalThis.MainSettings = class MainSettings {
+        static InnerEntity = {
+            IMPORTANT_SCENARIO_CHARACTERS: "Elena",
+            THOUGHT_FORMATION_CHANCE_PER_TURN: 100,
+            IS_THOUGHT_CHANCE_HALF_FOR_DO_SAY_STORY: false
+        };
+        static InnerSelf = MainSettings.InnerEntity;
+        #config;
+        constructor(...scripts) {
+            if (scripts.some(k => MainSettings[k])) {
+                this.#config = MainSettings[scripts.find(k => MainSettings[k])];
+            }
+        }
+        merge(obj) { Object.assign(obj, this.#config || {}); }
+    };`, ctx);
+
+    // OOC mentions of Elena must NOT trigger a thought when ignoreOocBlocks is On (default)
+    s.history = [
+        { text: "[OOC: Keep Elena off-screen for a bit.]", type: "story" },
+        { text: "(OOC: Focus on the dockyard instead of Elena.)", type: "story" },
+        { text: "OOC: Elena will arrive later.\nThe rain fell over the empty pier.", type: "story" }
+    ];
+    s.text = "World Lore:\nRecent Story:\nThe rain fell over the empty pier.";
+    s.InnerEntity("context");
+    if (s.text.includes("Elena")) {
+        throw new Error(`Expected OOC mentions of Elena to be ignored, got: ${s.text}`);
+    }
+
+    // /ie --ooc off enables OOC mentions to trigger lookback
+    s.text = "/ie --ooc off";
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes("Ignore OOC blocks in trigger scan: Off")) {
+        throw new Error(`Expected --ooc off confirmation, got: ${s.text}`);
+    }
+    s.text = "World Lore:\nRecent Story:\nThe rain fell over the empty pier.";
+    s.InnerEntity("context");
+    if (!s.text.includes("Elena")) {
+        throw new Error(`With --ooc off, Elena in OOC block should trigger lookback, got: ${s.text}`);
+    }
+
+    // /ie --ooc on restores OOC filtering
+    s.text = "/ie --ooc on";
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes("Ignore OOC blocks in trigger scan: On")) {
+        throw new Error(`Expected --ooc on confirmation, got: ${s.text}`);
+    }
+    console.log("   ✔ OOC block filtering & /ie --ooc [on|off] verified");
+}
+
 console.log(`\n==================================================================`);
 console.log(`  🎉 ALL UNIT TEST SUITES PASSED CLEANLY! (100% SUCCESS)`);
 console.log(`==================================================================\n`);

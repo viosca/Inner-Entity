@@ -318,6 +318,10 @@ globalThis.MainSettings = (class MainSettings {
     SCENE_PRESENCE_FILTER: true
     // (true or false)
     ,
+    // Should Inner Entity ignore [OOC: ...], (OOC: ...), and OOC: lines during trigger lookback?
+    IGNORE_OOC_BLOCKS: true
+    // (true or false)
+    ,
     // Should Inner Entity repair split thoughts and scrub leaked task/prompt headers from model output?
     SANITIZE_OUTPUT: true
     // (true or false)
@@ -530,6 +534,10 @@ function InnerSelf(hook) {
     ,
     // Should Inner Entity filter lookback triggers by physical scene presence?
     SCENE_PRESENCE_FILTER: true
+    // (true or false)
+    ,
+    // Should Inner Entity ignore [OOC: ...], (OOC: ...), and OOC: lines during trigger lookback?
+    IGNORE_OOC_BLOCKS: true
     // (true or false)
     ,
     // Should Inner Entity repair split thoughts and scrub leaked task/prompt headers from model output?
@@ -1165,6 +1173,7 @@ function InnerSelf(hook) {
             scenePresence: true,
             sanitizeOutput: true,
             aliasParsing: true,
+            ignoreOocBlocks: true,
             personOnlyMindFilter: true,
             repeatedMotifFilter: true,
             shortReplyLowTokens: true,
@@ -1345,6 +1354,9 @@ function InnerSelf(hook) {
                 { message: "Parse character aliases in parentheses:", ...factory(
                     "aliasParsing", S.ALIAS_PARSING
                 ) },
+                { message: "Ignore OOC blocks in trigger scan:", ...factory(
+                    "ignoreOocBlocks", S.IGNORE_OOC_BLOCKS
+                ) },
                 { message: "Filter non-person & possessive places:", ...factory(
                     "personOnlyMindFilter", S.PERSON_ONLY_MIND_FILTER
                 ) },
@@ -1514,7 +1526,7 @@ function InnerSelf(hook) {
         );
         if (config.card === null) {
             if (IS.configBackup && typeof IS.configBackup === "object") {
-                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "personOnlyMindFilter", "repeatedMotifFilter", "shortReplyLowTokens", "diagErrorLimit"]) {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "ignoreOocBlocks", "personOnlyMindFilter", "repeatedMotifFilter", "shortReplyLowTokens", "diagErrorLimit"]) {
                     if (IS.configBackup[key] !== undefined) {
                         config[key] = IS.configBackup[key];
                     }
@@ -1614,6 +1626,7 @@ function InnerSelf(hook) {
             scenePresence: config.scenePresence,
             sanitizeOutput: config.sanitizeOutput,
             aliasParsing: config.aliasParsing,
+            ignoreOocBlocks: config.ignoreOocBlocks,
             personOnlyMindFilter: config.personOnlyMindFilter,
             repeatedMotifFilter: config.repeatedMotifFilter,
             shortReplyLowTokens: config.shortReplyLowTokens,
@@ -2270,6 +2283,10 @@ function InnerSelf(hook) {
             }
             return { stateMap, awayReasons };
         };
+        const stripOocBlocks = (str) => String(str || "")
+            .replace(/\[\s*OOC\b[^\]]*\]|\(\s*OOC\b[^)]*\)/gi, " ")
+            .replace(/(?:^|\n)\s*OOC\s*:[^\n]*/gi, " ");
+        const useOocFilter = (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS));
         const suppressedAgents = getSuppressedAgents();
         const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
         const scenePresenceInfo = useScenePresence ? evaluateScenePresence() : { stateMap: {}, awayReasons: {} };
@@ -2286,6 +2303,9 @@ function InnerSelf(hook) {
             }
             if (/\[Sealed\]/i.test(actionText)) {
                 actionText = stripSealedLines(actionText);
+            }
+            if (useOocFilter && /\bOOC\b/i.test(actionText)) {
+                actionText = stripOocBlocks(actionText);
             }
             scan: {
                 // Check if this action has any meaningful content
@@ -3102,6 +3122,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 "scene": { type: "string", optionalArg: true, description: "Set/toggle scene-presence trigger filtering (on|off)" },
                 "sanitize": { type: "string", optionalArg: true, description: "Set/toggle split-thought & prompt-leak cleanup (on|off)" },
                 "aliases": { type: "string", optionalArg: true, description: "Set/toggle Name (Alias) config parsing (on|off)" },
+                "ooc": { type: "string", optionalArg: true, description: "Set/toggle ignoring OOC blocks in trigger scan (on|off)" },
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
                 "info|i|diag|you": { type: "boolean", description: "Display cognitive engine diagnostics" },
                 "characters|c": { type: "boolean", description: "List configured scenario NPCs" },
@@ -3123,6 +3144,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasScene = cli ? cli.isPresent("scene") : /(?:^|\s)(?:[-]{1,2}scene)(?:\s|$)/i.test(argsStr);
             const hasSanitize = cli ? cli.isPresent("sanitize") : /(?:^|\s)(?:[-]{1,2}sanitize)(?:\s|$)/i.test(argsStr);
             const hasAliases = cli ? cli.isPresent("aliases") : /(?:^|\s)(?:[-]{1,2}aliases)(?:\s|$)/i.test(argsStr);
+            const hasOoc = cli ? cli.isPresent("ooc") : /(?:^|\s)(?:[-]{1,2}ooc)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
             if (hasCancel) {
@@ -3230,14 +3252,15 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Scene Presence: ${(config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) ? "On" : "Off"}\n` +
                        `  Output Sanitize: ${(config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT)) ? "On" : "Off"}\n` +
                        `  Alias Parsing: ${(config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) ? "On" : "Off"}\n` +
+                       `  Ignore OOC: ${(config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS)) ? "On" : "Off"}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
                        `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
                        (interopInfo.statusLines.length > 0 ? `\n  Interop: ${interopInfo.statusLines.join(" | ")}` : "") +
                        (interopInfo.standDown ? `\n  Interop Status: Standing down (un-bridged peer config detected)` : "") +
                        ((IS.sceneAway && Object.keys(IS.sceneAway).length > 0) ? `\n  Scene Filtered: ${Object.entries(IS.sceneAway).map(([k, v]) => `${k} (${v})`).join(", ")}` : "") +
                        ((Array.isArray(IS.hookErrors) && IS.hookErrors.length > 0) ? `\n  Recent Hook Errors:\n    ${IS.hookErrors.join("\n    ")}` : "");
-            } else if (hasScene || hasSanitize || hasAliases) {
-                const modeFlag = hasScene ? "scene" : (hasSanitize ? "sanitize" : "aliases");
+            } else if (hasScene || hasSanitize || hasAliases || hasOoc) {
+                const modeFlag = hasScene ? "scene" : (hasSanitize ? "sanitize" : (hasAliases ? "aliases" : "ooc"));
                 const rawArg = cli
                     ? (typeof cli.flags[modeFlag] === "string"
                         ? [cli.flags[modeFlag], ...(cli.operands || [])].join(" ").trim()
@@ -3247,14 +3270,18 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     ? (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER))
                     : (hasSanitize
                         ? (config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT))
-                        : (config.aliasParsing ?? Boolean(S.ALIAS_PARSING)));
+                        : (hasAliases
+                            ? (config.aliasParsing ?? Boolean(S.ALIAS_PARSING))
+                            : (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS))));
                 let nextVal = !curVal;
                 const norm = String(rawArg || "").trim().toLowerCase();
                 if (/^(?:true|on|1|yes|enable|enabled)$/i.test(norm)) nextVal = true;
                 else if (/^(?:false|off|0|no|disable|disabled)$/i.test(norm)) nextVal = false;
                 const entryLabel = hasScene
                     ? "Filter triggers by scene presence"
-                    : (hasSanitize ? "Clean split thoughts and prompt leaks" : "Parse character aliases in parentheses");
+                    : (hasSanitize
+                        ? "Clean split thoughts and prompt leaks"
+                        : (hasAliases ? "Parse character aliases in parentheses" : "Ignore OOC blocks in trigger scan"));
                 if (config.card && typeof config.card.entry === "string") {
                     const rx = new RegExp(`^(>\\s*${entryLabel}:\\s*)[^\\n]*`, "im");
                     if (rx.test(config.card.entry)) {
