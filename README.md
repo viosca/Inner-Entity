@@ -119,7 +119,7 @@ When your adventure begins, Inner Entity creates:
 *(For automated story card generation alongside Inner Entity, pair with standalone **Entity-Cards** and **AID-Modules** in AI Dungeon's Script Manager.)*
 
 ### Slash Commands (`/ie` or `/is`)
-- `/ie -a "<name>" [-t]`, `/ie --add "<name>" [--think]`: Add an NPC to Inner Entity (requires an existing Story Card for that character). With `-t` / `--think`, also initializes their Brain card immediately and cues thought formation on the next turn.
+- `/ie -a "<name>" [-t] [-f]`, `/ie --add "<name>" [--think] [--force]`: Add an NPC to Inner Entity (requires an existing Story Card or mention/definition in Plot Essentials, unless `-f` / `--force` is passed). With `-t` / `--think`, also initializes their Brain card immediately and cues thought formation on the next turn.
 - `/ie -t "<name>"`, `/ie --think "<name>"`: Cue immediate thought formation for an already-configured NPC on the next turn (bypassing mention lookback and chance roll).
 - `/ie --cancel`, `/ie --abort`: Cancel a queued `--think` request before the next turn.
 - `/ie -s`, `/ie --status`, `/ie --list`: Display all simulated character minds, recent thoughts, and cognitive state.
