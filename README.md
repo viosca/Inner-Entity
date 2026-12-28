@@ -2,10 +2,10 @@
 
 ![Inner Entity Hero Banner](assets/hero-banner.png)
 
-### *Autonomous Character Minds for AI Dungeon (Pure Modular v3.0.0)*
+### *Autonomous Character Minds for AI Dungeon (Pure Modular v3.2.1)*
 
 [![Based on Inner Self](https://img.shields.io/badge/minds-Inner%20Self%20by%20LewdLeah-ff69b4.svg)](https://github.com/LewdLeah/Inner-Self)
-[![Companion: Entity Cards](https://img.shields.io/badge/lore-Entity%20Cards%20v3.0.0-ff69b4.svg)](https://github.com/viosca/Entity-Cards)
+[![Companion: Entity Cards](https://img.shields.io/badge/lore-Entity%20Cards%20v3.2.0-ff69b4.svg)](https://github.com/viosca/Entity-Cards)
 [![Specification: CSCP v1.2.0](https://img.shields.io/badge/spec-CSCP%20v1.2.0-purple.svg)](https://github.com/viosca/aid-modules/blob/main/SPECIFICATION.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -17,7 +17,7 @@
 
 ## Overview
 
-**Inner Entity (`v3.0.0`)** is a **pure modular** character-cognition script built on LewdLeah's **Inner Self** and XloSky's **Optimized Context** compatibility patch. Starting in v3.0.0, Inner Entity ships cleanly as a single Minds engine (`src/library.js`) and pairs effortlessly with standalone [**Entity Cards (`v3.0.0`)**](https://github.com/viosca/Entity-Cards) and [**AID-Modules (`v1.2.0`)**](https://github.com/viosca/aid-modules) in AI Dungeon's Script Manager.
+**Inner Entity (`v3.2.1`)** is a **pure modular** character-cognition script built on LewdLeah's **Inner Self** and XloSky's **Optimized Context** compatibility patch. Starting in v3.0.0, Inner Entity ships cleanly as a single Minds engine (`src/library.js`) and pairs effortlessly with standalone [**Entity Cards (`v3.2.0`)**](https://github.com/viosca/Entity-Cards) and [**AID-Modules (`v1.3.1`)**](https://github.com/viosca/aid-modules) in AI Dungeon's Script Manager.
 
 Simulated NPCs build, reflect upon, and maintain their own private mental state (goals, secrets, opinions, private plans) while optional companion scripts generate structured lore in parallel with zero cross-slot collisions.
 
@@ -43,10 +43,10 @@ Simulated NPCs build, reflect upon, and maintain their own private mental state 
 
 ## Script Manager Setup (Solo or Multi-Slot — No `AID-Getopt` Needed)
 
-* **Solo (Character Minds only):** Load **Inner Entity (`bL_qS9DsI5wI`)** by itself. `aid-getopt` (`v1.2.0`) and `loadCSCP()` are bundled directly inside [`src/library.js`](src/library.js), so zero companion slots are required.
+* **Solo (Character Minds only):** Load **Inner Entity (`bL_qS9DsI5wI`)** by itself. `aid-getopt` (`v1.2.1`) and `loadCSCP()` are bundled directly inside [`src/library.js`](src/library.js), so zero companion slots are required.
 * **Multi-Slot Stack (with Entity Cards or other CSCP scripts):**
-  * **Slot 1:** `AID-Modules` (`jHwEbn7_bYGC`, `v1.2.0`)
-  * **Slots 2 & 3 (either order):** `Entity Cards` (`05_w3s9zrrvt`, `v3.0.0`) + `Inner Entity (Minds)` (`bL_qS9DsI5wI`, `v3.0.0`)
+  * **Slot 1:** `AID-Modules` (`jHwEbn7_bYGC`, `v1.3.1`)
+  * **Slots 2 & 3 (either order):** `Entity Cards` (`05_w3s9zrrvt`, `v3.2.0`) + `Inner Entity (Minds)` (`bL_qS9DsI5wI`, `v3.2.1`)
 * **No `AID-Getopt` slot required:** `AID-Getopt` is now a developer library only and does not need to be added to your adventure or scenario Script Manager.
 
 ---
@@ -125,7 +125,7 @@ When your adventure begins, Inner Entity creates:
 - `/ie -s`, `/ie --status`, `/ie --list`: Display all simulated character minds, recent thoughts, and cognitive state.
 - `/ie -i`, `/ie --info`, `/ie --diag`: Output complete cognitive engine diagnostics (active NPCs, thought chance, trigger lookback distance, visual indicator, prompt caching tier, Entity-Cards link status).
 - `/ie -c`, `/ie --characters`: List configured scenario NPCs registered to develop minds.
-- `/ie -v`, `/ie --version`: Display script build version (`Ver.3_0_0-IE [minds]`) and git commit hash.
+- `/ie -v`, `/ie --version`: Display script build version (`Ver.3_2_1 [minds]`) and git commit hash.
 - `/ie -h`, `/ie --help`: Display the in-game command help listing.
 
 *(Prior `/ie` / `/is` commands and `/IE ->` responses are automatically scrubbed from `Recent Story:` in `context` so the story LLM never reacts to them. All `/ie` and `/is` commands also support shell FD redirections such as `0>null`, `>toast`, `>llm`, `>-toast`, and `>+action`.)*
