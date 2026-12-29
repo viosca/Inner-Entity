@@ -42,3 +42,12 @@ Do you want automated Lore / Story Cards (Entity Cards)?
                            Slots 2 & 3: Entity Cards + Inner Entity (either order)
                            *(Or 2-Slot Pair: EC + IE without AID-Modules)*
 ```
+
+---
+
+## 3. Multilingual 4-Slot Setup (`+ Loca-LoLa`) & `SysDict` Packs
+
+When adding **`Loca-LoLa`** (our modular CSCP + Optimized Context fork of LewdLeah's *Localized Languages*) to play in another language:
+
+- **Recommended Run Order:** **`AM → EC / IE *(either order)* → Loca-LoLa`** (putting `Loca-LoLa` **last** so `EC` and `IE` run against canonical English context headers before `Loca-LoLa` localizes them and injects `<SYSTEM lang="...">`).
+- **Locale Broadcasting (`AIDDict`):** `Loca-LoLa` broadcasts its active ISO code (`es`, `de`, `ja`, etc.) via CSCP and its `Loca-LoLa [ON]` `SysConfig` card so `EC` and `IE` automatically activate matching `type: "SysDict"` locale/genre packs (`keys: ""` = zero LLM leakage). Starter packs live in `aid-stdio/examples/dict-packs/`.
