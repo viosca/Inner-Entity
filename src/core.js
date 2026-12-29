@@ -946,7 +946,16 @@ function InnerSelf(hook) {
                     "journal", "diary", "ledger"
                 ],
                 "ie.scene_almost_quals": ["almost", "nearly", "all but", "half"],
-                "ie.scene_non_exit_complements": ["you", "me", "us", "him", "her", "them", "it", "behind", "alone", "speechless", "stunned"]
+                "ie.scene_non_exit_complements": ["you", "me", "us", "him", "her", "them", "it", "behind", "alone", "speechless", "stunned"],
+                "ie.scene_negated_phrases": [
+                    "is not here", "isn't here", "was not here", "wasn't here",
+                    "is not present", "isn't present", "was not present", "wasn't present",
+                    "is not around", "isn't around", "was not around", "wasn't around",
+                    "is not there", "isn't there", "was not there", "wasn't there",
+                    "is no longer here", "was no longer here", "is never here",
+                    "is not with you", "is not with us", "is not with me",
+                    "are not here", "aren't here", "were not here", "weren't here"
+                ]
             }
         });
     }
@@ -1133,6 +1142,24 @@ function InnerSelf(hook) {
                     if ((playerLower && aliasLower === playerLower) || isPlayerChar(alias)) continue;
                     if (!existing.some(e => e.toLowerCase() === aliasLower)) {
                         existing.push(alias);
+                    }
+                }
+            }
+            if (enableAliasParsing && ieDictApi && typeof ieDictApi.getMap === "function") {
+                const packAliases = ieDictApi.getMap("ie.aliases", { includeEn: true });
+                const rawPackVal = packAliases ? packAliases[canonLower] : null;
+                if (rawPackVal) {
+                    const packList = Array.isArray(rawPackVal)
+                        ? rawPackVal
+                        : String(rawPackVal).split(/[,;/]/);
+                    for (const part of packList) {
+                        const alias = cleanAgent(String(part).replace(/[()]/g, ""));
+                        const aliasLower = alias.toLowerCase();
+                        if (!alias || alias.length < 2) continue;
+                        if ((playerLower && aliasLower === playerLower) || isPlayerChar(alias)) continue;
+                        if (!existing.some(e => e.toLowerCase() === aliasLower)) {
+                            existing.push(alias);
+                        }
                     }
                 }
             }
@@ -2297,7 +2324,12 @@ function InnerSelf(hook) {
             const alt = terms.map(escapeRegExp).join("|");
             const mentionRx = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu");
             if (!mentionRx.test(foldedSentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
-            const negated = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const negatedAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_negated_phrases", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "";
+            const negated = negatedAlt
+                ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:${negatedAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence)
+                : new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
             const almostQualAlt = ieDictApi
                 ? [...ieDictApi.getList("ie.scene_almost_quals", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
                 : "almost|nearly|all\\s+but|half";
