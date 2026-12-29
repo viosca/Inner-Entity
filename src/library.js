@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_1)
 //
-//   Build Generation: 2026-12-29 08:48:04 UTC
-//   Git Commit:       c79c8fc
+//   Build Generation: 2026-12-29 22:17:17 UTC
+//   Git Commit:       cbd35b8
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-29 08:48:04 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-29 22:17:17 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "c79c8fc";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (c79c8fc)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "c79c8fc", buildTime: "2026-12-29 08:48:04 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "cbd35b8";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (cbd35b8)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "cbd35b8", buildTime: "2026-12-29 22:17:17 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -859,6 +859,21 @@ function InnerSelf(hook) {
      * @param {string} [msg] - Payload text
      * @returns {string} Formatted toast line
      */
+    const ieUi = (key, fallback, vars) => {
+        let tpl = fallback;
+        try {
+            const dict = typeof globalThis !== "undefined" ? globalThis.AIDDict : null;
+            if (dict && typeof dict.getMap === "function") {
+                const sc = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
+                const map = dict.getMap("ie.ui", { storyCards: sc, lowercase: false });
+                if (map && typeof map[key] === "string" && map[key]) {
+                    tpl = map[key];
+                }
+            }
+        } catch (_) {}
+        if (!vars || typeof tpl !== "string") return tpl;
+        return tpl.replace(/\{([a-z0-9_]+)\}/gi, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+    };
     const aidFormatToast = (mod, op, subject, msg) => (
         (msg === undefined || subject === undefined || subject === null || subject === "")
             ? `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${msg === undefined ? subject : msg}`
@@ -3504,7 +3519,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 }
                 cmdOutput = `/IE status -> ${statusLines}`;
             } else {
-                cmdOutput = `/IE help -> ${IE_HELP_TEXT}`;
+                cmdOutput = `/IE help -> ${ieUi("help", IE_HELP_TEXT)}`;
             }
 
             try {
@@ -3598,7 +3613,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
         state._aid_boot_toasts ??= {};
         if (!state._aid_boot_toasts[bootKey]) {
             state._aid_boot_toasts[bootKey] = true;
-            aidEmitToast(`[Inner-Entity] ${ieVer} (${ieGit}) loaded`);
+            aidEmitToast(ieUi("boot_loaded", "[Inner-Entity] {version} ({git}) loaded", { version: ieVer, git: ieGit }));
         }
     }
     if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || outFdObj)) {
@@ -4404,7 +4419,10 @@ I hope you will have lots of fun!
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
             .filter(item => allowAll || allowedSet.has(item.configKey))
-            .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
+            .map(item => {
+                const opLabel = ieUi("op_" + String(item.op || "").toLowerCase(), item.op);
+                return aidFormatToast("IE", opLabel, agent.name, item.payload);
+            });
         aidEmitToast(toastLines);
     }
     text ||= "\u200B";
@@ -5741,8 +5759,8 @@ globalThis.InnerEntity = InnerEntity;
 // ============================================================================
 
 var AID_STDIO_VERSION = "1.1.0";
-var AID_STDIO_GIT_HASH = "9a069cc";
-var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
+var AID_STDIO_GIT_HASH = "561790f";
+var AID_STDIO_TIMESTAMP = "2026-12-29 22:16:29 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon
@@ -6203,7 +6221,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
     "use strict";
 
     const RUNTIME_KEY = "_AID_DICT_RUNTIME";
-    const SECTION_HEADER_RX = /^([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)\s*:$/i;
+    const SECTION_HEADER_RX = /^([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)(?:\s*\[([a-z0-9_,\s*-]+)\])?\s*:$/i;
     const META_LINE_RX = /^#?\s*(id|version|lang|priority|mode)\s*:\s*(.+)$/i;
     const DISABLED_TITLE_RX = /\[(?:OFF|Disabled)\]\s*$/i;
 
@@ -6239,21 +6257,40 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
             .replace(/^-+|-+$/g, "") || "unnamed-pack";
     }
 
-    function normalizeLang(raw) {
+    function normalizeLangToken(raw) {
         const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
         if (!s || s === "all" || s === "any") return "*";
         return s;
     }
 
+    function normalizeLang(raw) {
+        const str = String(raw || "").trim();
+        if (!str) return "*";
+        if (str.includes(",")) {
+            const tokens = str.split(",").map(normalizeLangToken).filter(Boolean);
+            if (!tokens.length) return "*";
+            return tokens.includes("*") ? "*" : [...new Set(tokens)].join(",");
+        }
+        return normalizeLangToken(str);
+    }
+
     function langMatches(packLang, activeLang, includeEn) {
-        const pLang = normalizeLang(packLang);
-        const aLang = normalizeLang(activeLang);
-        if (pLang === "*" || aLang === "*") return true;
-        if (pLang === aLang) return true;
-        const pBase = pLang.split("-")[0];
-        const aBase = aLang.split("-")[0];
-        if (pBase && aBase && pBase === aBase) return true;
-        if (includeEn && pBase === "en") return true;
+        const pRaw = normalizeLang(packLang);
+        const aRaw = normalizeLang(activeLang);
+        if (pRaw === "*" || aRaw === "*") return true;
+        const pTokens = pRaw.split(",");
+        const aTokens = aRaw.split(",");
+        for (const pLang of pTokens) {
+            if (pLang === "*") return true;
+            const pBase = pLang.split("-")[0];
+            if (includeEn && pBase === "en") return true;
+            for (const aLang of aTokens) {
+                if (aLang === "*") return true;
+                if (pLang === aLang) return true;
+                const aBase = aLang.split("-")[0];
+                if (pBase && aBase && pBase === aBase) return true;
+            }
+        }
         return false;
     }
 
@@ -6300,7 +6337,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
             if (!/^(?:Loca-?LoLa|Localized\s+Languages)\b/i.test(title)) continue;
             if (DISABLED_TITLE_RX.test(title)) continue;
             const entry = String(c.entry || "");
-            const m = entry.match(/(?:ISO\s*Code\s*:\s*([a-z0-9-]+)|Active\s+Language\s*:[^\n(]*\(([a-z0-9-]+)\))/i);
+            const m = entry.match(/(?:(?:ISO|Language)\s*Code\s*:\s*([a-z0-9-]+)|Active\s+Language\s*:[^\n(]*\(([a-z0-9-]+)\))/i);
             if (m && (m[1] || m[2])) {
                 return normalizeLang(m[1] || m[2]);
             }
@@ -6407,7 +6444,15 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
 
     function unquoteValue(raw) {
         const s = String(raw || "").trim();
-        if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+        if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+            return s.slice(1, -1).replace(/\\([nrt"\\])/g, (_, ch) => {
+                if (ch === "n") return "\n";
+                if (ch === "r") return "\r";
+                if (ch === "t") return "\t";
+                return ch;
+            });
+        }
+        if (s.startsWith("'") && s.endsWith("'") && s.length >= 2) {
             return s.slice(1, -1);
         }
         return s;
@@ -6437,6 +6482,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
     function parseSubsetYamlBody(body, packId, defaultMode, warnings) {
         const dicts = Object.create(null);
         let curNs = null;
+        let curSec = null;
         const lines = String(body || "").split(/\r?\n/);
 
         for (let idx = 0; idx < lines.length; idx++) {
@@ -6444,25 +6490,32 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
             const trimmed = rawLine.trim();
             if (!trimmed || trimmed.startsWith("#")) continue;
 
-            // Unindented `<domain>.<key>:` header
+            // Unindented `<domain>.<key>:` or `<domain>.<key> [lang1,lang2]:` header
             if (!/^\s/.test(rawLine)) {
                 const secMatch = trimmed.match(SECTION_HEADER_RX);
                 if (secMatch) {
                     curNs = secMatch[1].toLowerCase();
-                    if (!dicts[curNs]) {
-                        dicts[curNs] = { op: defaultMode, add: [], remove: [], map: null };
+                    const secLang = secMatch[2] ? normalizeLang(secMatch[2]) : null;
+                    if (!Array.isArray(dicts[curNs])) {
+                        dicts[curNs] = [];
                     }
+                    let existing = dicts[curNs].find(s => s.lang === secLang);
+                    if (!existing) {
+                        existing = { lang: secLang, op: defaultMode, add: [], remove: [], map: null };
+                        dicts[curNs].push(existing);
+                    }
+                    curSec = existing;
                     continue;
                 }
             }
 
-            if (!curNs) {
+            if (!curNs || !curSec) {
                 if (META_LINE_RX.test(trimmed)) continue;
                 warnings.push({ packId, line: idx + 1, text: trimmed.slice(0, 80), reason: "Content outside namespace section" });
                 continue;
             }
 
-            const sec = dicts[curNs];
+            const sec = curSec;
             if (trimmed.startsWith("+ ") || trimmed === "+") {
                 const term = unquoteValue(trimmed.slice(1));
                 if (term) sec.add.push(term);
@@ -6477,7 +6530,40 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
             const kvMatch = trimmed.match(/^([^:]+?)\s*:\s*(.*)$/);
             if (kvMatch) {
                 const k = unquoteValue(kvMatch[1]);
-                const v = unquoteValue(kvMatch[2]);
+                const rawVal = kvMatch[2].trim();
+                // YAML literal block scalar: `key: |`
+                if (rawVal === "|") {
+                    const keyIndent = (rawLine.match(/^\s*/) || [""])[0].length;
+                    const blockLines = [];
+                    let stripIndent = null;
+                    let j = idx + 1;
+                    for (; j < lines.length; j++) {
+                        const nextRaw = lines[j];
+                        if (!nextRaw.trim()) {
+                            blockLines.push(null);
+                            continue;
+                        }
+                        const lineIndent = (nextRaw.match(/^\s*/) || [""])[0].length;
+                        if (lineIndent <= keyIndent) break;
+                        if (stripIndent === null || lineIndent < stripIndent) {
+                            stripIndent = lineIndent;
+                        }
+                        blockLines.push(nextRaw);
+                    }
+                    while (blockLines.length > 0 && blockLines[blockLines.length - 1] === null) {
+                        blockLines.pop();
+                    }
+                    const joined = blockLines
+                        .map(l => (l === null ? "" : l.slice(stripIndent || 0)))
+                        .join("\n");
+                    if (k) {
+                        sec.map ??= Object.create(null);
+                        sec.map[k] = joined;
+                    }
+                    idx = j - 1;
+                    continue;
+                }
+                const v = unquoteValue(rawVal);
                 if (k.toLowerCase() === "mode" && (v === "merge" || v === "replace")) {
                     sec.op = v;
                 } else if (k) {
@@ -6491,6 +6577,20 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
         }
 
         return dicts;
+    }
+
+    function normalizeSingleSection(val, defaultMode) {
+        if (!val || typeof val !== "object") return null;
+        if (Array.isArray(val.add) || Array.isArray(val.remove) || val.op || val.map || Object.prototype.hasOwnProperty.call(val, "lang")) {
+            return {
+                lang: val.lang ? normalizeLang(val.lang) : null,
+                op: val.op === "replace" ? "replace" : (val.op === "remove" ? "remove" : defaultMode),
+                add: Array.isArray(val.add) ? val.add.map(String).filter(Boolean) : [],
+                remove: Array.isArray(val.remove) ? val.remove.map(String).filter(Boolean) : [],
+                map: (val.map && typeof val.map === "object") ? Object.assign(Object.create(null), val.map) : null
+            };
+        }
+        return { lang: null, op: defaultMode, add: [], remove: [], map: Object.assign(Object.create(null), val) };
     }
 
     function normalizePackSpec(raw, defaultPriority = 50, source = "code") {
@@ -6507,18 +6607,15 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
                 const ns = String(rawNs || "").trim().toLowerCase();
                 if (!ns) continue;
                 if (Array.isArray(val)) {
-                    dicts[ns] = { op: mode, add: val.map(String).filter(Boolean), remove: [], map: null };
-                } else if (val && typeof val === "object") {
-                    if (Array.isArray(val.add) || Array.isArray(val.remove) || val.op || val.map) {
-                        dicts[ns] = {
-                            op: val.op === "replace" ? "replace" : (val.op === "remove" ? "remove" : mode),
-                            add: Array.isArray(val.add) ? val.add.map(String).filter(Boolean) : [],
-                            remove: Array.isArray(val.remove) ? val.remove.map(String).filter(Boolean) : [],
-                            map: (val.map && typeof val.map === "object") ? Object.assign(Object.create(null), val.map) : null
-                        };
+                    if (val.length > 0 && typeof val[0] === "object" && val[0] !== null) {
+                        const secs = val.map(v => normalizeSingleSection(v, mode)).filter(Boolean);
+                        if (secs.length) dicts[ns] = secs;
                     } else {
-                        dicts[ns] = { op: mode, add: [], remove: [], map: Object.assign(Object.create(null), val) };
+                        dicts[ns] = [{ lang: null, op: mode, add: val.map(String).filter(Boolean), remove: [], map: null }];
                     }
+                } else if (val && typeof val === "object") {
+                    const sec = normalizeSingleSection(val, mode);
+                    if (sec) dicts[ns] = [sec];
                 }
             }
         }
@@ -6656,49 +6753,53 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
         };
 
         for (const pack of matching) {
-            const sec = pack.dicts[key];
-            if (!sec) continue;
-            if (sec.op === "replace") {
-                list.length = 0;
-                seen.clear();
-                for (const k of Object.keys(map)) delete map[k];
-                trace.clear();
-            }
-            if (sec.op !== "remove" && Array.isArray(sec.add)) {
-                for (const rawTerm of sec.add) {
-                    const tok = normToken(rawTerm);
+            const rawSecs = pack.dicts[key];
+            const sections = Array.isArray(rawSecs) ? rawSecs : [rawSecs];
+            for (const sec of sections) {
+                if (!sec) continue;
+                if (!langMatches(sec.lang || pack.lang, activeLang, includeEn)) continue;
+                if (sec.op === "replace") {
+                    list.length = 0;
+                    seen.clear();
+                    for (const k of Object.keys(map)) delete map[k];
+                    trace.clear();
+                }
+                if (sec.op !== "remove" && Array.isArray(sec.add)) {
+                    for (const rawTerm of sec.add) {
+                        const tok = normToken(rawTerm);
+                        if (!tok) continue;
+                        const lKey = tok.toLowerCase();
+                        if (!seen.has(lKey)) {
+                            seen.set(lKey, list.length);
+                            list.push(tok);
+                        }
+                        const hist = trace.get(lKey) || [];
+                        hist.push(`+${pack.id}`);
+                        trace.set(lKey, hist);
+                    }
+                }
+                const removals = sec.op === "remove"
+                    ? [...(sec.add || []), ...(sec.remove || [])]
+                    : (sec.remove || []);
+                for (const rawRem of removals) {
+                    const tok = normToken(rawRem);
                     if (!tok) continue;
                     const lKey = tok.toLowerCase();
-                    if (!seen.has(lKey)) {
-                        seen.set(lKey, list.length);
-                        list.push(tok);
+                    if (seen.has(lKey)) {
+                        seen.delete(lKey);
                     }
                     const hist = trace.get(lKey) || [];
-                    hist.push(`+${pack.id}`);
+                    hist.push(`-${pack.id}`);
                     trace.set(lKey, hist);
+                    if (Object.prototype.hasOwnProperty.call(map, lKey)) {
+                        delete map[lKey];
+                    }
                 }
-            }
-            const removals = sec.op === "remove"
-                ? [...(sec.add || []), ...(sec.remove || [])]
-                : (sec.remove || []);
-            for (const rawRem of removals) {
-                const tok = normToken(rawRem);
-                if (!tok) continue;
-                const lKey = tok.toLowerCase();
-                if (seen.has(lKey)) {
-                    seen.delete(lKey);
-                }
-                const hist = trace.get(lKey) || [];
-                hist.push(`-${pack.id}`);
-                trace.set(lKey, hist);
-                if (Object.prototype.hasOwnProperty.call(map, lKey)) {
-                    delete map[lKey];
-                }
-            }
-            if (sec.map && typeof sec.map === "object") {
-                for (const [mk, mv] of Object.entries(sec.map)) {
-                    const mKey = lowercase ? String(mk).trim().toLowerCase() : String(mk).trim();
-                    if (mKey) map[mKey] = mv;
+                if (sec.map && typeof sec.map === "object") {
+                    for (const [mk, mv] of Object.entries(sec.map)) {
+                        const mKey = lowercase ? String(mk).trim().toLowerCase() : String(mk).trim();
+                        if (mKey) map[mKey] = mv;
+                    }
                 }
             }
         }
@@ -6762,14 +6863,29 @@ var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
     }
 
     function listPacks(opts = {}) {
-        return collectPacks(opts).map(p => ({
-            id: p.id,
-            version: p.version,
-            lang: p.lang,
-            priority: p.priority,
-            source: p.source,
-            namespaces: Object.keys(p.dicts || {})
-        }));
+        const activeLang = getActiveLang(opts);
+        const includeEn = Boolean(opts.includeEn);
+        const includeAll = Boolean(opts.includeAll);
+        const out = [];
+        for (const p of collectPacks(opts)) {
+            const activeNamespaces = [];
+            for (const [ns, rawSecs] of Object.entries(p.dicts || {})) {
+                const sections = Array.isArray(rawSecs) ? rawSecs : [rawSecs];
+                if (includeAll || sections.some(sec => sec && langMatches(sec.lang || p.lang, activeLang, includeEn))) {
+                    activeNamespaces.push(ns);
+                }
+            }
+            if (!includeAll && activeNamespaces.length === 0) continue;
+            out.push({
+                id: p.id,
+                version: p.version,
+                lang: p.lang,
+                priority: p.priority,
+                source: p.source,
+                namespaces: activeNamespaces
+            });
+        }
+        return out;
     }
 
     function explain(ns, opts = {}) {

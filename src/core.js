@@ -850,6 +850,21 @@ function InnerSelf(hook) {
      * @param {string} [msg] - Payload text
      * @returns {string} Formatted toast line
      */
+    const ieUi = (key, fallback, vars) => {
+        let tpl = fallback;
+        try {
+            const dict = typeof globalThis !== "undefined" ? globalThis.AIDDict : null;
+            if (dict && typeof dict.getMap === "function") {
+                const sc = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
+                const map = dict.getMap("ie.ui", { storyCards: sc, lowercase: false });
+                if (map && typeof map[key] === "string" && map[key]) {
+                    tpl = map[key];
+                }
+            }
+        } catch (_) {}
+        if (!vars || typeof tpl !== "string") return tpl;
+        return tpl.replace(/\{([a-z0-9_]+)\}/gi, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+    };
     const aidFormatToast = (mod, op, subject, msg) => (
         (msg === undefined || subject === undefined || subject === null || subject === "")
             ? `${String(mod).toUpperCase()}::${String(op).toUpperCase()}::${msg === undefined ? subject : msg}`
@@ -3495,7 +3510,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 }
                 cmdOutput = `/IE status -> ${statusLines}`;
             } else {
-                cmdOutput = `/IE help -> ${IE_HELP_TEXT}`;
+                cmdOutput = `/IE help -> ${ieUi("help", IE_HELP_TEXT)}`;
             }
 
             try {
@@ -3589,7 +3604,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
         state._aid_boot_toasts ??= {};
         if (!state._aid_boot_toasts[bootKey]) {
             state._aid_boot_toasts[bootKey] = true;
-            aidEmitToast(`[Inner-Entity] ${ieVer} (${ieGit}) loaded`);
+            aidEmitToast(ieUi("boot_loaded", "[Inner-Entity] {version} ({git}) loaded", { version: ieVer, git: ieGit }));
         }
     }
     if (typeof state !== "undefined" && (state?.InnerEntity?.commandOutput || outFdObj)) {
@@ -4395,7 +4410,10 @@ I hope you will have lots of fun!
         const allowedSet = allowAll ? null : new Set(configuredToastOps.split(",").map(s => s.trim().toLowerCase()));
         const toastLines = toastOps
             .filter(item => allowAll || allowedSet.has(item.configKey))
-            .map(item => aidFormatToast("IE", item.op, agent.name, item.payload));
+            .map(item => {
+                const opLabel = ieUi("op_" + String(item.op || "").toLowerCase(), item.op);
+                return aidFormatToast("IE", opLabel, agent.name, item.payload);
+            });
         aidEmitToast(toastLines);
     }
     text ||= "\u200B";
