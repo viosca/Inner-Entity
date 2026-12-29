@@ -415,6 +415,7 @@ function InnerSelf(hook) {
     // were mistakenly listed again, current output could not be eaten by it.
     const SYS_CONFIG_TYPE = "SysConfig";
     const SYS_TASK_TYPE = "SysTask";
+    const SYS_DICT_TYPE = "SysDict";
     const OWN_STAMP = "// Inner Self " + globalThis.INNER_SELF_OC_BUILD;
     const sanitizeTaskCards = () => {
         try {
@@ -897,6 +898,58 @@ function InnerSelf(hook) {
     const stripSealedLines = (s = "") => String(s || "")
         .replace(/^[^\n]*\[Sealed\][^\n]*(?:\n|$)/gim, "")
         .replace(/\n{3,}/g, "\n\n");
+    const ieDictApi = (typeof globalThis !== "undefined" && globalThis.AIDDict && typeof globalThis.AIDDict.registerPack === "function")
+        ? globalThis.AIDDict
+        : null;
+    if (ieDictApi) {
+        ieDictApi.registerPack({
+            id: "ie-core-en",
+            version: "1.0.0",
+            lang: "en",
+            priority: 0,
+            mode: "merge",
+            dicts: {
+                "ie.motif_stopwords": [
+                    "that", "this", "with", "from", "have", "will", "would", "could", "should",
+                    "about", "they", "them", "their", "there", "here", "what", "when", "where",
+                    "which", "while", "just", "into", "over", "than", "then", "some", "more",
+                    "been", "were", "your", "still", "need", "must", "keep", "make", "only"
+                ],
+                "ie.filler_inputs": [
+                    "ok", "okay", "k", "kk", "yes", "yeah", "yep", "yup", "no", "nope", "nah",
+                    "nod", "nods", "wait", "waits", "continue", "hm", "hmm", "hmmm", "uh", "uhh",
+                    "um", "umm", "mhm", "sure", "alright", "fine", "go on", "keep going"
+                ],
+                "ie.scene_depart_verbs": [
+                    "leaves", "leave", "left", "departs", "depart", "departed", "exits", "exit", "exited",
+                    "vanishes", "vanish", "vanished", "disappears", "disappear", "disappeared",
+                    "walks out", "walk out", "walked out", "storms out", "storm out", "stormed out",
+                    "slips away", "slip away", "slipped away"
+                ],
+                "ie.scene_arrive_verbs": [
+                    "arrives", "arrive", "arrived", "enters", "enter", "entered",
+                    "walks in", "walk in", "walked in", "steps in", "step in", "stepped in",
+                    "returns", "return", "returned", "joins", "join", "joined",
+                    "appears", "appear", "appeared", "sits", "sit", "sat",
+                    "stands", "stand", "stood", "speaks", "speak", "spoke",
+                    "says", "say", "said", "asks", "ask", "asked",
+                    "replies", "reply", "replied", "looks", "look", "looked",
+                    "glances", "glance", "glanced", "smiles", "smile", "smiled",
+                    "frowns", "frown", "frowned", "nods", "nod", "nodded"
+                ],
+                "ie.scene_hearsay_terms": [
+                    "says", "say", "said", "claims", "claim", "claimed",
+                    "mentions", "mention", "mentioned", "reports", "report", "reported",
+                    "hears", "hear", "heard", "learns", "learn", "learned",
+                    "tells", "tell", "told", "rumors", "rumor", "rumours", "rumour",
+                    "gossip", "note", "letter", "sign", "message", "scroll",
+                    "journal", "diary", "ledger"
+                ],
+                "ie.scene_almost_quals": ["almost", "nearly", "all but", "half"],
+                "ie.scene_non_exit_complements": ["you", "me", "us", "him", "her", "them", "it", "behind", "alone", "speechless", "stunned"]
+            }
+        });
+    }
     const isRoutineFillerInput = (action) => {
         if (!action || typeof action !== "object") return false;
         const type = String(action.type || "").toLowerCase();
@@ -908,6 +961,13 @@ function InnerSelf(hook) {
         if (!raw) return true;
         if (/^[\s.,!?;:\-—–…"'()[\]{}*~`]+$/.test(raw)) return true;
         const stripped = raw.replace(/^["'\s]+|["'\s.!?…]+$/g, "").toLowerCase();
+        if (ieDictApi) {
+            const rx = ieDictApi.getRegex("ie.filler_inputs", (list, _m, h) => {
+                const sorted = [...list].sort((a, b) => b.length - a.length);
+                return sorted.length ? new RegExp(`^(?:${sorted.map(h.escapeRegExp).join("|")})$`, "iu") : /(?!)/;
+            }, { cacheTag: "ie-filler", includeEn: true });
+            return rx.test(stripped);
+        }
         return /^(?:ok|okay|k|kk|yes|yeah|yep|yup|no|nope|nah|nod|nods|wait|waits|continue|hm+|hmm+|uh+|um+|mhm|sure|alright|fine|go on|keep going)$/.test(stripped);
     };
     const normalizeCardBody = (s = "") => String(s || "").replace(/\r\n/g, "\n").trim();
@@ -919,11 +979,20 @@ function InnerSelf(hook) {
         }
         return n.toString(16);
     };
-    const NON_PERSON_CARD_TYPES = new Set([
-        "location", "place", "organization", "faction", "thing", "item", "object",
-        "event", "lore", "concept", "race", "species"
-    ]);
-    const POSSESSIVE_PLACE_RX = /(?:'s|\u2019s)\s+(?:[a-z0-9'-]+\s+){0,2}(?:tavern|inn|shop|store|market|guild|clinic|academy|school|castle|fortress|palace|tower|temple|church|shrine|hall|chamber|room|office|house|manor|estate|warehouse|workshop|forge|bakery|apothecary|library|archive|dock|pier|gate)\b/i;
+    const NON_PERSON_CARD_TYPES = ieDictApi
+        ? ieDictApi.getSet("common.non_person_types")
+        : new Set([
+            "location", "place", "organization", "faction", "thing", "item", "object",
+            "event", "lore", "concept", "race", "species"
+        ]);
+    const POSSESSIVE_PLACE_RX = ieDictApi
+        ? ieDictApi.getRegex("common.venues", (list, _m, h) => {
+            const sorted = [...list].sort((a, b) => b.length - a.length);
+            return sorted.length
+                ? new RegExp(`(?:'s|\\u2019s)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:${sorted.map(h.escapeRegExp).join("|")})(?![\\p{L}\\p{N}_])`, "iu")
+                : /(?!)/;
+        }, { cacheTag: "ie-possessive-place", includeEn: true })
+        : /(?:'s|\u2019s)\s+(?:[a-z0-9'-]+\s+){0,2}(?:tavern|inn|shop|store|market|guild|clinic|academy|school|castle|fortress|palace|tower|temple|church|shrine|hall|chamber|room|office|house|manor|estate|warehouse|workshop|forge|bakery|apothecary|library|archive|dock|pier|gate)\b/i;
     const isNonPersonOrPossessive = (name = "", cards = [], explicitMap = null, enabled = true) => {
         if (!enabled) return false;
         const clean = cleanAgent(name);
@@ -942,12 +1011,14 @@ function InnerSelf(hook) {
         }
         return false;
     };
-    const MOTIF_STOPWORDS = new Set([
-        "that", "this", "with", "from", "have", "will", "would", "could", "should",
-        "about", "they", "them", "their", "there", "here", "what", "when", "where",
-        "which", "while", "just", "into", "over", "than", "then", "some", "more",
-        "been", "were", "your", "still", "need", "must", "keep", "make", "only"
-    ]);
+    const MOTIF_STOPWORDS = ieDictApi
+        ? ieDictApi.getSet("ie.motif_stopwords", { includeEn: true })
+        : new Set([
+            "that", "this", "with", "from", "have", "will", "would", "could", "should",
+            "about", "they", "them", "their", "there", "here", "what", "when", "where",
+            "which", "while", "just", "into", "over", "than", "then", "some", "more",
+            "been", "were", "your", "still", "need", "must", "keep", "make", "only"
+        ]);
     const detectRepeatedMotifs = (brainObj, maxHistory = 4) => {
         if (!brainObj || typeof brainObj !== "object") return { repeatedTerms: [], hasLoop: false };
         const vals = Object.values(brainObj).filter(v => typeof v === "string" && v.trim()).slice(-maxHistory);
@@ -1095,7 +1166,7 @@ function InnerSelf(hook) {
             if (!card) continue;
             const cardType = String(card.type || "").trim();
             const lowerType = cardType.toLowerCase();
-            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || lowerType === "brain") {
+            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict") {
                 continue;
             }
             if (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:")) {
@@ -2197,11 +2268,20 @@ function InnerSelf(hook) {
             }
         }
         const escapeRegExp = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const splitSentences = (raw = "") => String(raw || "")
-            .replace(/\r/g, "")
-            .split(/(?<!\b(?:Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Lt|Sgt|Capt|Gen|Col|Prof)\.)(?<=[.!?]["')\u201d\u2019]*)\s+|\n+/i)
-            .map(s => s.trim())
-            .filter(Boolean);
+        const splitSentences = (raw = "") => {
+            const abbrAlt = ieDictApi
+                ? ieDictApi.getList("common.abbreviations", { lowercase: false, includeEn: true })
+                    .map(t => t.replace(/\.$/, ""))
+                    .filter(Boolean)
+                    .sort((a, b) => b.length - a.length)
+                    .map(escapeRegExp)
+                    .join("|")
+                : "Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Lt|Sgt|Capt|Gen|Col|Prof";
+            const splitRx = abbrAlt
+                ? new RegExp(`(?<!(?<![\\p{L}\\p{N}_])(?:${abbrAlt})\\.)(?<=[.!?]["')\\u201d\\u2019]*)\\s+|\\n+`, "iu")
+                : /(?<=[.!?]["')\u201d\u2019]*)\s+|\n+/u;
+            return String(raw || "").replace(/\r/g, "").split(splitRx).map(s => s.trim()).filter(Boolean);
+        };
         const getAgentTerms = (canonical = "") => {
             const canonLower = cleanAgent(canonical).toLowerCase();
             const useAliases = config.aliasParsing ?? Boolean(S.ALIAS_PARSING);
@@ -2215,14 +2295,33 @@ function InnerSelf(hook) {
             if (!sentence || terms.length === 0) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
             const foldedSentence = foldAccent(sentence);
             const alt = terms.map(escapeRegExp).join("|");
-            const mentionRx = new RegExp(`\\b(?:${alt})\\b`, "i");
+            const mentionRx = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu");
             if (!mentionRx.test(foldedSentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
-            const negated = new RegExp(`\\b(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))\\b`, "i").test(foldedSentence);
-            const almostLeave = /\b(?:almost|nearly|all\s+but|half)\s+(?:rises?|stands?|turns?|starts?|begins?|goes\s+to\s+)?(?:leaves?|left|departs?|departed|exits?|exited|walks?\s+out|walked\s+out)/i.test(foldedSentence);
-            const nonExitLeft = /\bleft\s+(?:you|me|us|him|her|them|it|behind|alone|speechless|stunned|[A-Z][a-z]+\s+(?:alone|speechless|stunned|behind))\b/i.test(foldedSentence);
-            const departed = !almostLeave && !nonExitLeft && new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away)\\b`, "i").test(foldedSentence);
-            const arrived = new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded)\\b`, "i").test(foldedSentence);
-            const hearsay = new RegExp(`\\b(?:says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger)\\b[^.!?\\n]{0,80}\\b(?:${alt})\\b`, "i").test(foldedSentence);
+            const negated = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const almostQualAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_almost_quals", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "almost|nearly|all\\s+but|half";
+            const departAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_depart_verbs", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away";
+            const arriveAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_arrive_verbs", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded";
+            const hearsayAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_hearsay_terms", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger";
+            const nonExitAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_non_exit_complements", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "you|me|us|him|her|them|it|behind|alone|speechless|stunned";
+            const almostLeave = almostQualAlt && departAlt
+                ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${almostQualAlt})\\s+(?:rises?|stands?|turns?|starts?|begins?|goes\\s+to\\s+)?(?:${departAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence)
+                : false;
+            const nonExitLeft = nonExitAlt
+                ? new RegExp(`(?<![\\p{L}\\p{N}_])left\\s+(?:${nonExitAlt}|[A-Z][a-z]+\\s+(?:alone|speechless|stunned|behind))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence)
+                : false;
+            const departed = !almostLeave && !nonExitLeft && Boolean(departAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:[\\p{L}]+ly\\s+)?(?:${departAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const arrived = Boolean(arriveAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:[\\p{L}]+ly\\s+)?(?:${arriveAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const hearsay = Boolean(hearsayAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${hearsayAlt})(?![\\p{L}\\p{N}_])[^.!?\\n]{0,80}(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
             return { mentioned: true, hearsay, departed, negated, arrived };
         };
         const getSuppressedAgents = () => {
@@ -2283,9 +2382,23 @@ function InnerSelf(hook) {
             }
             return { stateMap, awayReasons };
         };
-        const stripOocBlocks = (str) => String(str || "")
-            .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
-            .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
+        const oocMarkerRx = ieDictApi
+            ? ieDictApi.getRegex("common.ooc_markers", (list, _m, h) => {
+                const alt = [...list].map(t => t.replace(/:+$/, "")).filter(Boolean).sort((a, b) => b.length - a.length).map(h.escapeRegExp).join("|") || "ooc|oob";
+                return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu");
+            }, { cacheTag: "ie-ooc-detect" })
+            : /\bOO[BC]\b/i;
+        const stripOocBlocks = (str) => {
+            if (ieDictApi) {
+                const alt = [...ieDictApi.getList("common.ooc_markers")].map(t => t.replace(/:+$/, "")).filter(Boolean).sort((a, b) => b.length - a.length).map(escapeRegExp).join("|") || "ooc|oob";
+                return String(str || "")
+                    .replace(new RegExp(`\\[\\s*(?:${alt})(?![\\p{L}\\p{N}_])[^\\]]*\\]|\\(\\s*(?:${alt})(?![\\p{L}\\p{N}_])[^)]*\\)`, "giu"), " ")
+                    .replace(new RegExp(`(?:^|\\n)\\s*(?:${alt})\\s*:[^\\n]*`, "giu"), " ");
+            }
+            return String(str || "")
+                .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
+                .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
+        };
         const useOocFilter = (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS));
         const suppressedAgents = getSuppressedAgents();
         const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
@@ -2304,7 +2417,7 @@ function InnerSelf(hook) {
             if (/\[Sealed\]/i.test(actionText)) {
                 actionText = stripSealedLines(actionText);
             }
-            if (useOocFilter && /\bOO[BC]\b/i.test(actionText)) {
+            if (useOocFilter && oocMarkerRx.test(actionText)) {
                 actionText = stripOocBlocks(actionText);
             }
             scan: {
@@ -3255,6 +3368,15 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Ignore OOC: ${(config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS)) ? "On" : "Off"}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
                        `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
+                       (() => {
+                           if (!ieDictApi) return "";
+                           const packs = ieDictApi.listPacks({ storyCards: Array.isArray(storyCards) ? storyCards : [] });
+                           const custom = packs.filter(p => p && p.source !== "builtin" && p.id !== "ie-core-en");
+                           const warns = typeof ieDictApi.getWarnings === "function" ? ieDictApi.getWarnings() : [];
+                           return `\n  Dictionary Packs: ${packs.length} active (lang=${ieDictApi.getActiveLang()})` +
+                               (custom.length > 0 ? ` [${custom.map(p => p.id).join(", ")}]` : "") +
+                               (warns.length > 0 ? ` (${warns.length} warnings)` : "");
+                       })() +
                        (interopInfo.statusLines.length > 0 ? `\n  Interop: ${interopInfo.statusLines.join(" | ")}` : "") +
                        (interopInfo.standDown ? `\n  Interop Status: Standing down (un-bridged peer config detected)` : "") +
                        ((IS.sceneAway && Object.keys(IS.sceneAway).length > 0) ? `\n  Scene Filtered: ${Object.entries(IS.sceneAway).map(([k, v]) => `${k} (${v})`).join(", ")}` : "") +
@@ -3318,6 +3440,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const brainCards = allCards.filter(c => c && (
                     c.type !== SYS_CONFIG_TYPE &&
                     c.type !== SYS_TASK_TYPE &&
+                    c.type !== SYS_DICT_TYPE &&
                     (
                         String(c.type).toLowerCase() === "brain" ||
                         String(c.title).includes(config.indicator || "🎭") ||

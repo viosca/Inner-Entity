@@ -14,6 +14,7 @@ const BONDS_V2_CARD_RX = /^\s*(?:(?:Inner Self\s*\/\s*)?Bonds\s+(?:Settings|Diag
 const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
 const NEMESIS_V2_CARD_RX = /^\s*(?:Neme\.?sys\b.*|Nemesis\s*(?::\s*.+|Roster|Facts|Settings|Diagnostics|Task.*)|Mundus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Stats(?:\s*:.*|\s+(?:Settings|Data|Diagnostics|Task)\b)|Animus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Return\s+by\s+Death|Time\s+Loop|Current\s+Loop)\s*$/i;
 const DEC20_ECOSYSTEM_CARD_RX = /^\s*(?:Mind:\s*.+|Atlas:\s*.+|Territory:\s*.+|Faction:\s*.+|Loop\s+Settings|(?:Secrets|Deadlines|Time\s+Loop)\s+Bridge|Current\s+Territory|Your\s+Realm|Active\s+(?:Secrets|Deadlines)|Inner\s+Self\s+Settings)\s*$/i;
+const LOCA_LOLA_CARD_RX = /^\s*(?:Loca-?LoLa|Localized\s+Languages)\b/i;
 const OTHER_MIND_ENGINE_RX = /^\s*(?:Inner\s+Self\s+Settings|Animus\s+Settings)\s*$/i;
 const GENERIC_SYS_TITLE_RX = /^\s*(?:Configure\s+.+|.+\s+(?:Settings|Diagnostics|record\s+data)|.+\s+Task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))\s*$/i;
 const FOREIGN_TASK_TITLE_RX = /\bTask(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)\s*$|^(?:Bonds|Neme\.?sys|Stats|Mundus|Animus|Auto-?Cards)\s+Task\b/i;
@@ -248,6 +249,7 @@ if (typeof registerInteropAdapter === "function") {
                     NEMESIS_CONFIG_RX,
                     NEMESIS_V2_CARD_RX,
                     DEC20_ECOSYSTEM_CARD_RX,
+                    LOCA_LOLA_CARD_RX,
                     GENERIC_SYS_TITLE_RX
                 ],
                 statusLines,

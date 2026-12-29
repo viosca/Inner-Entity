@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_1)
 //
-//   Build Generation: 2026-12-29 00:14:24 UTC
-//   Git Commit:       723f531
+//   Build Generation: 2026-12-29 08:22:25 UTC
+//   Git Commit:       4f0b7bb
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -43,10 +43,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-29 00:14:24 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-29 08:22:25 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "723f531";
-try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (723f531)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "723f531", buildTime: "2026-12-29 00:14:24 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "4f0b7bb";
+try { const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (4f0b7bb)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "4f0b7bb", buildTime: "2026-12-29 08:22:25 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: () => _helpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -424,6 +424,7 @@ function InnerSelf(hook) {
     // were mistakenly listed again, current output could not be eaten by it.
     const SYS_CONFIG_TYPE = "SysConfig";
     const SYS_TASK_TYPE = "SysTask";
+    const SYS_DICT_TYPE = "SysDict";
     const OWN_STAMP = "// Inner Self " + globalThis.INNER_SELF_OC_BUILD;
     const sanitizeTaskCards = () => {
         try {
@@ -906,6 +907,58 @@ function InnerSelf(hook) {
     const stripSealedLines = (s = "") => String(s || "")
         .replace(/^[^\n]*\[Sealed\][^\n]*(?:\n|$)/gim, "")
         .replace(/\n{3,}/g, "\n\n");
+    const ieDictApi = (typeof globalThis !== "undefined" && globalThis.AIDDict && typeof globalThis.AIDDict.registerPack === "function")
+        ? globalThis.AIDDict
+        : null;
+    if (ieDictApi) {
+        ieDictApi.registerPack({
+            id: "ie-core-en",
+            version: "1.0.0",
+            lang: "en",
+            priority: 0,
+            mode: "merge",
+            dicts: {
+                "ie.motif_stopwords": [
+                    "that", "this", "with", "from", "have", "will", "would", "could", "should",
+                    "about", "they", "them", "their", "there", "here", "what", "when", "where",
+                    "which", "while", "just", "into", "over", "than", "then", "some", "more",
+                    "been", "were", "your", "still", "need", "must", "keep", "make", "only"
+                ],
+                "ie.filler_inputs": [
+                    "ok", "okay", "k", "kk", "yes", "yeah", "yep", "yup", "no", "nope", "nah",
+                    "nod", "nods", "wait", "waits", "continue", "hm", "hmm", "hmmm", "uh", "uhh",
+                    "um", "umm", "mhm", "sure", "alright", "fine", "go on", "keep going"
+                ],
+                "ie.scene_depart_verbs": [
+                    "leaves", "leave", "left", "departs", "depart", "departed", "exits", "exit", "exited",
+                    "vanishes", "vanish", "vanished", "disappears", "disappear", "disappeared",
+                    "walks out", "walk out", "walked out", "storms out", "storm out", "stormed out",
+                    "slips away", "slip away", "slipped away"
+                ],
+                "ie.scene_arrive_verbs": [
+                    "arrives", "arrive", "arrived", "enters", "enter", "entered",
+                    "walks in", "walk in", "walked in", "steps in", "step in", "stepped in",
+                    "returns", "return", "returned", "joins", "join", "joined",
+                    "appears", "appear", "appeared", "sits", "sit", "sat",
+                    "stands", "stand", "stood", "speaks", "speak", "spoke",
+                    "says", "say", "said", "asks", "ask", "asked",
+                    "replies", "reply", "replied", "looks", "look", "looked",
+                    "glances", "glance", "glanced", "smiles", "smile", "smiled",
+                    "frowns", "frown", "frowned", "nods", "nod", "nodded"
+                ],
+                "ie.scene_hearsay_terms": [
+                    "says", "say", "said", "claims", "claim", "claimed",
+                    "mentions", "mention", "mentioned", "reports", "report", "reported",
+                    "hears", "hear", "heard", "learns", "learn", "learned",
+                    "tells", "tell", "told", "rumors", "rumor", "rumours", "rumour",
+                    "gossip", "note", "letter", "sign", "message", "scroll",
+                    "journal", "diary", "ledger"
+                ],
+                "ie.scene_almost_quals": ["almost", "nearly", "all but", "half"],
+                "ie.scene_non_exit_complements": ["you", "me", "us", "him", "her", "them", "it", "behind", "alone", "speechless", "stunned"]
+            }
+        });
+    }
     const isRoutineFillerInput = (action) => {
         if (!action || typeof action !== "object") return false;
         const type = String(action.type || "").toLowerCase();
@@ -917,6 +970,13 @@ function InnerSelf(hook) {
         if (!raw) return true;
         if (/^[\s.,!?;:\-—–…"'()[\]{}*~`]+$/.test(raw)) return true;
         const stripped = raw.replace(/^["'\s]+|["'\s.!?…]+$/g, "").toLowerCase();
+        if (ieDictApi) {
+            const rx = ieDictApi.getRegex("ie.filler_inputs", (list, _m, h) => {
+                const sorted = [...list].sort((a, b) => b.length - a.length);
+                return sorted.length ? new RegExp(`^(?:${sorted.map(h.escapeRegExp).join("|")})$`, "iu") : /(?!)/;
+            }, { cacheTag: "ie-filler", includeEn: true });
+            return rx.test(stripped);
+        }
         return /^(?:ok|okay|k|kk|yes|yeah|yep|yup|no|nope|nah|nod|nods|wait|waits|continue|hm+|hmm+|uh+|um+|mhm|sure|alright|fine|go on|keep going)$/.test(stripped);
     };
     const normalizeCardBody = (s = "") => String(s || "").replace(/\r\n/g, "\n").trim();
@@ -928,11 +988,20 @@ function InnerSelf(hook) {
         }
         return n.toString(16);
     };
-    const NON_PERSON_CARD_TYPES = new Set([
-        "location", "place", "organization", "faction", "thing", "item", "object",
-        "event", "lore", "concept", "race", "species"
-    ]);
-    const POSSESSIVE_PLACE_RX = /(?:'s|\u2019s)\s+(?:[a-z0-9'-]+\s+){0,2}(?:tavern|inn|shop|store|market|guild|clinic|academy|school|castle|fortress|palace|tower|temple|church|shrine|hall|chamber|room|office|house|manor|estate|warehouse|workshop|forge|bakery|apothecary|library|archive|dock|pier|gate)\b/i;
+    const NON_PERSON_CARD_TYPES = ieDictApi
+        ? ieDictApi.getSet("common.non_person_types")
+        : new Set([
+            "location", "place", "organization", "faction", "thing", "item", "object",
+            "event", "lore", "concept", "race", "species"
+        ]);
+    const POSSESSIVE_PLACE_RX = ieDictApi
+        ? ieDictApi.getRegex("common.venues", (list, _m, h) => {
+            const sorted = [...list].sort((a, b) => b.length - a.length);
+            return sorted.length
+                ? new RegExp(`(?:'s|\\u2019s)\\s+(?:[a-z0-9'-]+\\s+){0,2}(?:${sorted.map(h.escapeRegExp).join("|")})(?![\\p{L}\\p{N}_])`, "iu")
+                : /(?!)/;
+        }, { cacheTag: "ie-possessive-place", includeEn: true })
+        : /(?:'s|\u2019s)\s+(?:[a-z0-9'-]+\s+){0,2}(?:tavern|inn|shop|store|market|guild|clinic|academy|school|castle|fortress|palace|tower|temple|church|shrine|hall|chamber|room|office|house|manor|estate|warehouse|workshop|forge|bakery|apothecary|library|archive|dock|pier|gate)\b/i;
     const isNonPersonOrPossessive = (name = "", cards = [], explicitMap = null, enabled = true) => {
         if (!enabled) return false;
         const clean = cleanAgent(name);
@@ -951,12 +1020,14 @@ function InnerSelf(hook) {
         }
         return false;
     };
-    const MOTIF_STOPWORDS = new Set([
-        "that", "this", "with", "from", "have", "will", "would", "could", "should",
-        "about", "they", "them", "their", "there", "here", "what", "when", "where",
-        "which", "while", "just", "into", "over", "than", "then", "some", "more",
-        "been", "were", "your", "still", "need", "must", "keep", "make", "only"
-    ]);
+    const MOTIF_STOPWORDS = ieDictApi
+        ? ieDictApi.getSet("ie.motif_stopwords", { includeEn: true })
+        : new Set([
+            "that", "this", "with", "from", "have", "will", "would", "could", "should",
+            "about", "they", "them", "their", "there", "here", "what", "when", "where",
+            "which", "while", "just", "into", "over", "than", "then", "some", "more",
+            "been", "were", "your", "still", "need", "must", "keep", "make", "only"
+        ]);
     const detectRepeatedMotifs = (brainObj, maxHistory = 4) => {
         if (!brainObj || typeof brainObj !== "object") return { repeatedTerms: [], hasLoop: false };
         const vals = Object.values(brainObj).filter(v => typeof v === "string" && v.trim()).slice(-maxHistory);
@@ -1104,7 +1175,7 @@ function InnerSelf(hook) {
             if (!card) continue;
             const cardType = String(card.type || "").trim();
             const lowerType = cardType.toLowerCase();
-            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || lowerType === "brain") {
+            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict") {
                 continue;
             }
             if (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:")) {
@@ -2206,11 +2277,20 @@ function InnerSelf(hook) {
             }
         }
         const escapeRegExp = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const splitSentences = (raw = "") => String(raw || "")
-            .replace(/\r/g, "")
-            .split(/(?<!\b(?:Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Lt|Sgt|Capt|Gen|Col|Prof)\.)(?<=[.!?]["')\u201d\u2019]*)\s+|\n+/i)
-            .map(s => s.trim())
-            .filter(Boolean);
+        const splitSentences = (raw = "") => {
+            const abbrAlt = ieDictApi
+                ? ieDictApi.getList("common.abbreviations", { lowercase: false, includeEn: true })
+                    .map(t => t.replace(/\.$/, ""))
+                    .filter(Boolean)
+                    .sort((a, b) => b.length - a.length)
+                    .map(escapeRegExp)
+                    .join("|")
+                : "Mr|Mrs|Ms|Mx|Dr|St|Sr|Jr|Lt|Sgt|Capt|Gen|Col|Prof";
+            const splitRx = abbrAlt
+                ? new RegExp(`(?<!(?<![\\p{L}\\p{N}_])(?:${abbrAlt})\\.)(?<=[.!?]["')\\u201d\\u2019]*)\\s+|\\n+`, "iu")
+                : /(?<=[.!?]["')\u201d\u2019]*)\s+|\n+/u;
+            return String(raw || "").replace(/\r/g, "").split(splitRx).map(s => s.trim()).filter(Boolean);
+        };
         const getAgentTerms = (canonical = "") => {
             const canonLower = cleanAgent(canonical).toLowerCase();
             const useAliases = config.aliasParsing ?? Boolean(S.ALIAS_PARSING);
@@ -2224,14 +2304,33 @@ function InnerSelf(hook) {
             if (!sentence || terms.length === 0) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
             const foldedSentence = foldAccent(sentence);
             const alt = terms.map(escapeRegExp).join("|");
-            const mentionRx = new RegExp(`\\b(?:${alt})\\b`, "i");
+            const mentionRx = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu");
             if (!mentionRx.test(foldedSentence)) return { mentioned: false, hearsay: false, departed: false, negated: false, arrived: false };
-            const negated = new RegExp(`\\b(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))\\b`, "i").test(foldedSentence);
-            const almostLeave = /\b(?:almost|nearly|all\s+but|half)\s+(?:rises?|stands?|turns?|starts?|begins?|goes\s+to\s+)?(?:leaves?|left|departs?|departed|exits?|exited|walks?\s+out|walked\s+out)/i.test(foldedSentence);
-            const nonExitLeft = /\bleft\s+(?:you|me|us|him|her|them|it|behind|alone|speechless|stunned|[A-Z][a-z]+\s+(?:alone|speechless|stunned|behind))\b/i.test(foldedSentence);
-            const departed = !almostLeave && !nonExitLeft && new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away)\\b`, "i").test(foldedSentence);
-            const arrived = new RegExp(`\\b(?:${alt})\\s+(?:[a-z]+ly\\s+)?(?:arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded)\\b`, "i").test(foldedSentence);
-            const hearsay = new RegExp(`\\b(?:says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger)\\b[^.!?\\n]{0,80}\\b(?:${alt})\\b`, "i").test(foldedSentence);
+            const negated = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:is|was|are|were)(?:n't|\\s+not|\\s+never|\\s+no\\s+longer)\\s+(?:here|present|around|there|with\\s+(?:you|us|me))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const almostQualAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_almost_quals", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "almost|nearly|all\\s+but|half";
+            const departAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_depart_verbs", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "leaves?|left|departs?|departed|exits?|exited|vanishes?|vanished|disappears?|disappeared|walks?\\s+out|walked\\s+out|storms?\\s+out|stormed\\s+out|slips?\\s+away|slipped\\s+away";
+            const arriveAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_arrive_verbs", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "arrives?|arrived|enters?|entered|walks?\\s+in|walked\\s+in|steps?\\s+in|stepped\\s+in|returns?|returned|joins?|joined|appears?|appeared|sits?|sat|stands?|stood|speaks?|spoke|says?|said|asks?|asked|replies?|replied|looks?|looked|glances?|glanced|smiles?|smiled|frowns?|frowned|nods?|nodded";
+            const hearsayAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_hearsay_terms", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "says?|said|claims?|claimed|mentions?|mentioned|reports?|reported|hears?|heard|learns?|learned|tells?|told|rumou?rs?|gossip|note|letter|sign|message|scroll|journal|diary|report|ledger";
+            const nonExitAlt = ieDictApi
+                ? [...ieDictApi.getList("ie.scene_non_exit_complements", { includeEn: true })].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|")
+                : "you|me|us|him|her|them|it|behind|alone|speechless|stunned";
+            const almostLeave = almostQualAlt && departAlt
+                ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${almostQualAlt})\\s+(?:rises?|stands?|turns?|starts?|begins?|goes\\s+to\\s+)?(?:${departAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence)
+                : false;
+            const nonExitLeft = nonExitAlt
+                ? new RegExp(`(?<![\\p{L}\\p{N}_])left\\s+(?:${nonExitAlt}|[A-Z][a-z]+\\s+(?:alone|speechless|stunned|behind))(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence)
+                : false;
+            const departed = !almostLeave && !nonExitLeft && Boolean(departAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:[\\p{L}]+ly\\s+)?(?:${departAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const arrived = Boolean(arriveAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})\\s+(?:[\\p{L}]+ly\\s+)?(?:${arriveAlt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
+            const hearsay = Boolean(hearsayAlt) && new RegExp(`(?<![\\p{L}\\p{N}_])(?:${hearsayAlt})(?![\\p{L}\\p{N}_])[^.!?\\n]{0,80}(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu").test(foldedSentence);
             return { mentioned: true, hearsay, departed, negated, arrived };
         };
         const getSuppressedAgents = () => {
@@ -2292,9 +2391,23 @@ function InnerSelf(hook) {
             }
             return { stateMap, awayReasons };
         };
-        const stripOocBlocks = (str) => String(str || "")
-            .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
-            .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
+        const oocMarkerRx = ieDictApi
+            ? ieDictApi.getRegex("common.ooc_markers", (list, _m, h) => {
+                const alt = [...list].map(t => t.replace(/:+$/, "")).filter(Boolean).sort((a, b) => b.length - a.length).map(h.escapeRegExp).join("|") || "ooc|oob";
+                return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, "iu");
+            }, { cacheTag: "ie-ooc-detect" })
+            : /\bOO[BC]\b/i;
+        const stripOocBlocks = (str) => {
+            if (ieDictApi) {
+                const alt = [...ieDictApi.getList("common.ooc_markers")].map(t => t.replace(/:+$/, "")).filter(Boolean).sort((a, b) => b.length - a.length).map(escapeRegExp).join("|") || "ooc|oob";
+                return String(str || "")
+                    .replace(new RegExp(`\\[\\s*(?:${alt})(?![\\p{L}\\p{N}_])[^\\]]*\\]|\\(\\s*(?:${alt})(?![\\p{L}\\p{N}_])[^)]*\\)`, "giu"), " ")
+                    .replace(new RegExp(`(?:^|\\n)\\s*(?:${alt})\\s*:[^\\n]*`, "giu"), " ");
+            }
+            return String(str || "")
+                .replace(/\[\s*OO[BC]\b[^\]]*\]|\(\s*OO[BC]\b[^)]*\)/gi, " ")
+                .replace(/(?:^|\n)\s*OO[BC]\s*:[^\n]*/gi, " ");
+        };
         const useOocFilter = (config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS));
         const suppressedAgents = getSuppressedAgents();
         const useScenePresence = (config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) && !forcedAgent;
@@ -2313,7 +2426,7 @@ function InnerSelf(hook) {
             if (/\[Sealed\]/i.test(actionText)) {
                 actionText = stripSealedLines(actionText);
             }
-            if (useOocFilter && /\bOO[BC]\b/i.test(actionText)) {
+            if (useOocFilter && oocMarkerRx.test(actionText)) {
                 actionText = stripOocBlocks(actionText);
             }
             scan: {
@@ -3264,6 +3377,15 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Ignore OOC: ${(config.ignoreOocBlocks ?? Boolean(S.IGNORE_OOC_BLOCKS)) ? "On" : "Off"}\n` +
                        `  Prompt Cache: ${isOC ? "Optimized Context" : "Standard"}\n` +
                        `  Auto-Cards Linked: ${acLinked ? "Yes" : "No"}` +
+                       (() => {
+                           if (!ieDictApi) return "";
+                           const packs = ieDictApi.listPacks({ storyCards: Array.isArray(storyCards) ? storyCards : [] });
+                           const custom = packs.filter(p => p && p.source !== "builtin" && p.id !== "ie-core-en");
+                           const warns = typeof ieDictApi.getWarnings === "function" ? ieDictApi.getWarnings() : [];
+                           return `\n  Dictionary Packs: ${packs.length} active (lang=${ieDictApi.getActiveLang()})` +
+                               (custom.length > 0 ? ` [${custom.map(p => p.id).join(", ")}]` : "") +
+                               (warns.length > 0 ? ` (${warns.length} warnings)` : "");
+                       })() +
                        (interopInfo.statusLines.length > 0 ? `\n  Interop: ${interopInfo.statusLines.join(" | ")}` : "") +
                        (interopInfo.standDown ? `\n  Interop Status: Standing down (un-bridged peer config detected)` : "") +
                        ((IS.sceneAway && Object.keys(IS.sceneAway).length > 0) ? `\n  Scene Filtered: ${Object.entries(IS.sceneAway).map(([k, v]) => `${k} (${v})`).join(", ")}` : "") +
@@ -3327,6 +3449,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 const brainCards = allCards.filter(c => c && (
                     c.type !== SYS_CONFIG_TYPE &&
                     c.type !== SYS_TASK_TYPE &&
+                    c.type !== SYS_DICT_TYPE &&
                     (
                         String(c.type).toLowerCase() === "brain" ||
                         String(c.title).includes(config.indicator || "🎭") ||
@@ -5586,8 +5709,8 @@ globalThis.InnerEntity = InnerEntity;
 // ============================================================================
 
 var AID_STDIO_VERSION = "1.1.0";
-var AID_STDIO_GIT_HASH = "00a20f0";
-var AID_STDIO_TIMESTAMP = "2026-12-27 10:34:59 UTC";
+var AID_STDIO_GIT_HASH = "9a069cc";
+var AID_STDIO_TIMESTAMP = "2026-12-29 08:22:13 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon
@@ -6026,6 +6149,638 @@ var AID_STDIO_TIMESTAMP = "2026-12-27 10:34:59 UTC";
 })(typeof globalThis !== "undefined" ? globalThis : this);
 
 /**
+ * AID-Dict — Modular Dictionary Pack Registry & Resolver for AI Dungeon
+ *
+ * Zero-dependency, QuickJS-safe, lazy per-namespace dictionary resolver supporting:
+ * - Built-in `common.*` canonical baseline (eliminates EC/IE cross-repo drift)
+ * - In-VM code packs (`globalThis.AID_DICTS` / `AIDDict.registerPack`)
+ * - Plaintext `SysDict` Story Cards (empty `keys` = zero LLM context leakage)
+ * - Strict subset-YAML (`<ns>:\n  + term\n  - term\n  k: v`) and JSON opt-in
+ * - Deterministic merge/replace/remove by `(priority asc, id asc)` and `lang`
+ * - Safe escaped RegExp & Unicode-aware word-boundary helpers
+ *
+ * License: MIT
+ */
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === "object" && module.exports) {
+        module.exports = api;
+    }
+    root.AIDDict = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+    "use strict";
+
+    const RUNTIME_KEY = "_AID_DICT_RUNTIME";
+    const SECTION_HEADER_RX = /^([a-z][a-z0-9_]*\.[a-z][a-z0-9_]*)\s*:$/i;
+    const META_LINE_RX = /^#?\s*(id|version|lang|priority|mode)\s*:\s*(.+)$/i;
+    const DISABLED_TITLE_RX = /\[(?:OFF|Disabled)\]\s*$/i;
+
+    function getRuntime() {
+        const g = typeof globalThis !== "undefined" ? globalThis : {};
+        if (!g[RUNTIME_KEY] || typeof g[RUNTIME_KEY] !== "object") {
+            g[RUNTIME_KEY] = {
+                activeLang: null,
+                codePacks: new Map(),
+                resolved: new Map(),
+                cardCache: new Map(),
+                warnings: []
+            };
+        }
+        return g[RUNTIME_KEY];
+    }
+
+    function escapeRegExp(str) {
+        return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function foldAccent(str) {
+        return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function slugifyId(raw) {
+        return String(raw || "")
+            .replace(/^Dict\s*Pack\s*:\s*/i, "")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "") || "unnamed-pack";
+    }
+
+    function normalizeLang(raw) {
+        const s = String(raw || "").trim().toLowerCase().replace(/_/g, "-");
+        if (!s || s === "all" || s === "any") return "*";
+        return s;
+    }
+
+    function langMatches(packLang, activeLang, includeEn) {
+        const pLang = normalizeLang(packLang);
+        const aLang = normalizeLang(activeLang);
+        if (pLang === "*" || aLang === "*") return true;
+        if (pLang === aLang) return true;
+        const pBase = pLang.split("-")[0];
+        const aBase = aLang.split("-")[0];
+        if (pBase && aBase && pBase === aBase) return true;
+        if (includeEn && pBase === "en") return true;
+        return false;
+    }
+
+    function fnv1a32(str) {
+        let h = 0x811c9dc5;
+        const s = String(str || "");
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16);
+    }
+
+    function getStoryCards(opts) {
+        if (opts && Array.isArray(opts.storyCards)) return opts.storyCards;
+        if (typeof storyCards !== "undefined" && Array.isArray(storyCards)) return storyCards;
+        if (typeof globalThis !== "undefined" && Array.isArray(globalThis.storyCards)) return globalThis.storyCards;
+        return [];
+    }
+
+    function detectCSCPActiveLang(opts) {
+        const cscp = (opts && opts.cscp)
+            || (typeof globalThis !== "undefined" ? globalThis.AID_CSCP : null);
+        if (cscp && typeof cscp.read === "function") {
+            try {
+                const pkt = cscp.read();
+                if (pkt && pkt.modules && typeof pkt.modules === "object") {
+                    for (const mod of Object.values(pkt.modules)) {
+                        if (mod && typeof mod.lang === "string" && mod.lang.trim()) {
+                            return normalizeLang(mod.lang);
+                        }
+                    }
+                }
+                if (pkt && typeof pkt.lang === "string" && pkt.lang.trim()) {
+                    return normalizeLang(pkt.lang);
+                }
+            } catch (_) {}
+        }
+        const cards = getStoryCards(opts);
+        for (const c of cards) {
+            if (!c || typeof c !== "object") continue;
+            if (String(c.type || "").trim() !== "SysConfig") continue;
+            const title = String(c.title || "").trim();
+            if (!/^(?:Loca-?LoLa|Localized\s+Languages)\b/i.test(title)) continue;
+            if (DISABLED_TITLE_RX.test(title)) continue;
+            const entry = String(c.entry || "");
+            const m = entry.match(/(?:ISO\s*Code\s*:\s*([a-z0-9-]+)|Active\s+Language\s*:[^\n(]*\(([a-z0-9-]+)\))/i);
+            if (m && (m[1] || m[2])) {
+                return normalizeLang(m[1] || m[2]);
+            }
+        }
+        return null;
+    }
+
+    function setActiveLang(lang) {
+        const rt = getRuntime();
+        rt.activeLang = lang ? normalizeLang(lang) : null;
+        rt.resolved.clear();
+        return rt.activeLang;
+    }
+
+    function getActiveLang(opts = {}) {
+        if (opts && typeof opts.lang === "string" && opts.lang.trim()) {
+            return normalizeLang(opts.lang);
+        }
+        const rt = getRuntime();
+        if (rt.activeLang) return rt.activeLang;
+        const cscpLang = detectCSCPActiveLang(opts);
+        if (cscpLang) return cscpLang;
+        return "en";
+    }
+
+    // ========================================================================
+    // Canonical Tier-0 Shared Baseline (`common.*`)
+    // ========================================================================
+
+    const BUILTIN_COMMON_PACKS = [
+        {
+            id: "common-universal",
+            version: "1.0.0",
+            lang: "*",
+            priority: 0,
+            mode: "merge",
+            dicts: {
+                "common.ooc_markers": ["ooc", "oob"],
+                "common.non_person_types": [
+                    "location", "place", "organization", "faction",
+                    "thing", "item", "object", "event", "lore",
+                    "concept", "race", "species"
+                ],
+                "common.bool_true": ["true", "t", "yes", "y", "on"],
+                "common.bool_false": ["false", "f", "no", "n", "off"],
+                "common.reserved_cards": [
+                    "shared library", "input modifier", "context modifier",
+                    "output modifier", "lsiv2 guide", "state display",
+                    "console log", "debug log", "critical data",
+                    "debug data", "edit to enable auto-cards"
+                ]
+            }
+        },
+        {
+            id: "common-en",
+            version: "1.0.0",
+            lang: "en",
+            priority: 0,
+            mode: "merge",
+            dicts: {
+                "common.venues": [
+                    "tavern", "inn", "shop", "store", "market", "guild",
+                    "clinic", "academy", "school", "castle", "fortress",
+                    "palace", "tower", "temple", "church", "shrine",
+                    "hall", "chamber", "room", "office", "house", "manor",
+                    "estate", "warehouse", "workshop", "forge", "bakery",
+                    "apothecary", "library", "archive", "dock", "pier", "gate"
+                ],
+                "common.honorifics": ["mr.", "ms.", "mrs.", "mx.", "dr."],
+                "common.abbreviations": [
+                    "Dr", "Mrs", "Mr", "Ms", "Mx", "Jr", "Sr", "Prof", "Gen",
+                    "Col", "Capt", "Maj", "Lt", "Cpl", "Sgt", "Pvt",
+                    "e.g", "i.e", "etc", "vs", "cf", "viz", "et al", "ibid", "id",
+                    "in", "ft", "yd", "mi", "km", "cm", "mm", "kg", "g", "mg",
+                    "lb", "oz", "ml", "L", "cc", "sq", "cu", "F", "C",
+                    "St", "Ave", "Blvd", "Rd", "Ct", "Pl", "P.O", "Co", "Corp",
+                    "Inc", "Ltd", "Assn", "Dept", "Univ", "Gov", "Mfg",
+                    "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep",
+                    "Oct", "Nov", "Dec",
+                    "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
+                    "A.M", "P.M",
+                    "Ph.D", "M.D", "B.A", "B.S", "M.A", "J.D", "Esq",
+                    "U.S", "U.S.A", "U.K", "E.U", "N.A.S.A", "F.B.I",
+                    "C.I.A", "D.E.A", "I.C.E",
+                    "Vol", "Chap", "Sec", "Para", "App", "Conf", "Min", "Max",
+                    "Avg", "No", "Fig", "ex."
+                ],
+                "common.pe_headings": [
+                    "setting", "style", "writing style", "world", "notes",
+                    "plot", "rules", "instructions", "ai instructions",
+                    "summary", "genre", "tone", "theme", "pov", "perspective",
+                    "author's note", "authors note", "memory", "backstory",
+                    "character", "characters", "protagonist", "you", "player",
+                    "inventory", "stats", "skills", "location", "system",
+                    "format", "constraints", "guidelines", "entity", "card"
+                ]
+            }
+        }
+    ];
+
+    // ========================================================================
+    // Pack Parsing (`SysDict` subset-YAML & JSON)
+    // ========================================================================
+
+    function unquoteValue(raw) {
+        const s = String(raw || "").trim();
+        if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+            return s.slice(1, -1);
+        }
+        return s;
+    }
+
+    function parseMetaLines(text, target) {
+        for (const rawLine of String(text || "").split(/\r?\n/)) {
+            const line = rawLine.trim();
+            if (!line) continue;
+            if (SECTION_HEADER_RX.test(line)) break;
+            const m = line.match(META_LINE_RX);
+            if (!m) continue;
+            const k = m[1].toLowerCase();
+            const v = unquoteValue(m[2]);
+            if (k === "id" && v) target.id = slugifyId(v);
+            else if (k === "version" && v) target.version = v;
+            else if (k === "lang" && v) target.lang = normalizeLang(v);
+            else if (k === "priority") {
+                const n = Number(v);
+                if (Number.isFinite(n)) target.priority = n;
+            } else if (k === "mode" && (v === "merge" || v === "replace")) {
+                target.mode = v;
+            }
+        }
+    }
+
+    function parseSubsetYamlBody(body, packId, defaultMode, warnings) {
+        const dicts = Object.create(null);
+        let curNs = null;
+        const lines = String(body || "").split(/\r?\n/);
+
+        for (let idx = 0; idx < lines.length; idx++) {
+            const rawLine = lines[idx];
+            const trimmed = rawLine.trim();
+            if (!trimmed || trimmed.startsWith("#")) continue;
+
+            // Unindented `<domain>.<key>:` header
+            if (!/^\s/.test(rawLine)) {
+                const secMatch = trimmed.match(SECTION_HEADER_RX);
+                if (secMatch) {
+                    curNs = secMatch[1].toLowerCase();
+                    if (!dicts[curNs]) {
+                        dicts[curNs] = { op: defaultMode, add: [], remove: [], map: null };
+                    }
+                    continue;
+                }
+            }
+
+            if (!curNs) {
+                if (META_LINE_RX.test(trimmed)) continue;
+                warnings.push({ packId, line: idx + 1, text: trimmed.slice(0, 80), reason: "Content outside namespace section" });
+                continue;
+            }
+
+            const sec = dicts[curNs];
+            if (trimmed.startsWith("+ ") || trimmed === "+") {
+                const term = unquoteValue(trimmed.slice(1));
+                if (term) sec.add.push(term);
+                continue;
+            }
+            if (trimmed.startsWith("- ") || trimmed === "-") {
+                const term = unquoteValue(trimmed.slice(1));
+                if (term) sec.remove.push(term);
+                continue;
+            }
+
+            const kvMatch = trimmed.match(/^([^:]+?)\s*:\s*(.*)$/);
+            if (kvMatch) {
+                const k = unquoteValue(kvMatch[1]);
+                const v = unquoteValue(kvMatch[2]);
+                if (k.toLowerCase() === "mode" && (v === "merge" || v === "replace")) {
+                    sec.op = v;
+                } else if (k) {
+                    sec.map ??= Object.create(null);
+                    sec.map[k] = v;
+                }
+                continue;
+            }
+
+            warnings.push({ packId, line: idx + 1, text: trimmed.slice(0, 80), reason: "Unrecognized SysDict line" });
+        }
+
+        return dicts;
+    }
+
+    function normalizePackSpec(raw, defaultPriority = 50, source = "code") {
+        if (!raw || typeof raw !== "object") return null;
+        const id = slugifyId(raw.id || raw.name || "pack");
+        const priority = Number.isFinite(Number(raw.priority)) ? Number(raw.priority) : defaultPriority;
+        const lang = normalizeLang(raw.lang || "*");
+        const mode = raw.mode === "replace" ? "replace" : "merge";
+        const version = String(raw.version || "1.0.0").trim();
+        const dicts = Object.create(null);
+
+        if (raw.dicts && typeof raw.dicts === "object") {
+            for (const [rawNs, val] of Object.entries(raw.dicts)) {
+                const ns = String(rawNs || "").trim().toLowerCase();
+                if (!ns) continue;
+                if (Array.isArray(val)) {
+                    dicts[ns] = { op: mode, add: val.map(String).filter(Boolean), remove: [], map: null };
+                } else if (val && typeof val === "object") {
+                    if (Array.isArray(val.add) || Array.isArray(val.remove) || val.op || val.map) {
+                        dicts[ns] = {
+                            op: val.op === "replace" ? "replace" : (val.op === "remove" ? "remove" : mode),
+                            add: Array.isArray(val.add) ? val.add.map(String).filter(Boolean) : [],
+                            remove: Array.isArray(val.remove) ? val.remove.map(String).filter(Boolean) : [],
+                            map: (val.map && typeof val.map === "object") ? Object.assign(Object.create(null), val.map) : null
+                        };
+                    } else {
+                        dicts[ns] = { op: mode, add: [], remove: [], map: Object.assign(Object.create(null), val) };
+                    }
+                }
+            }
+        }
+
+        return { id, version, lang, priority, mode, source, dicts };
+    }
+
+    function parseSysDictCard(card, warnings) {
+        if (!card || typeof card !== "object") return null;
+        if (String(card.type || "").trim().toLowerCase() !== "sysdict") return null;
+        const title = String(card.title || "").trim();
+        if (DISABLED_TITLE_RX.test(title)) return null;
+
+        const entry = String(card.entry || "");
+        const desc = String(card.description || "");
+        const rt = getRuntime();
+        const cacheKey = `${title}::${fnv1a32(entry + "\n" + desc)}`;
+        if (rt.cardCache.has(cacheKey)) {
+            return rt.cardCache.get(cacheKey);
+        }
+
+        const meta = {
+            id: slugifyId(title),
+            version: "1.0.0",
+            lang: "*",
+            priority: 80,
+            mode: "merge"
+        };
+        parseMetaLines(entry, meta);
+
+        const trimmedDesc = desc.trim();
+        let pack = null;
+        if (trimmedDesc.startsWith("{")) {
+            try {
+                const parsed = JSON.parse(trimmedDesc);
+                pack = normalizePackSpec(Object.assign({}, meta, parsed), meta.priority, "card");
+            } catch (err) {
+                warnings.push({ packId: meta.id, line: 1, text: trimmedDesc.slice(0, 80), reason: `Invalid JSON: ${err.message}` });
+                return null;
+            }
+        } else {
+            parseMetaLines(desc, meta);
+            const dicts = parseSubsetYamlBody(desc, meta.id, meta.mode, warnings);
+            pack = {
+                id: meta.id,
+                version: meta.version,
+                lang: meta.lang,
+                priority: meta.priority,
+                mode: meta.mode,
+                source: "card",
+                dicts
+            };
+        }
+
+        rt.cardCache.set(cacheKey, pack);
+        return pack;
+    }
+
+    // ========================================================================
+    // Pack Discovery & Resolution
+    // ========================================================================
+
+    function registerPack(rawPack) {
+        const norm = normalizePackSpec(rawPack, 50, "code");
+        if (!norm) return null;
+        const rt = getRuntime();
+        rt.codePacks.set(norm.id, norm);
+        rt.resolved.clear();
+        return norm;
+    }
+
+    function collectPacks(opts = {}) {
+        const rt = getRuntime();
+        const activeLang = getActiveLang(opts);
+        const includeEn = Boolean(opts.includeEn);
+        const all = [];
+
+        for (const p of BUILTIN_COMMON_PACKS) {
+            all.push(normalizePackSpec(p, 0, "builtin"));
+        }
+
+        if (typeof globalThis !== "undefined" && globalThis.AID_DICTS && typeof globalThis.AID_DICTS === "object") {
+            const list = Array.isArray(globalThis.AID_DICTS)
+                ? globalThis.AID_DICTS
+                : Object.values(globalThis.AID_DICTS);
+            for (const raw of list) {
+                const p = normalizePackSpec(raw, 25, "global");
+                if (p) all.push(p);
+            }
+        }
+
+        for (const p of rt.codePacks.values()) {
+            all.push(p);
+        }
+
+        const cards = getStoryCards(opts);
+        for (const c of cards) {
+            const p = parseSysDictCard(c, rt.warnings);
+            if (p) all.push(p);
+        }
+
+        return all
+            .filter(p => p && langMatches(p.lang, activeLang, includeEn))
+            .sort((a, b) => (a.priority - b.priority) || (a.id < b.id ? -1 : (a.id > b.id ? 1 : 0)));
+    }
+
+    function resolveNamespace(ns, opts = {}) {
+        const key = String(ns || "").trim().toLowerCase();
+        const activeLang = getActiveLang(opts);
+        const includeEn = Boolean(opts.includeEn);
+        const lowercase = opts.lowercase !== false;
+        const fold = Boolean(opts.foldAccent);
+        const rt = getRuntime();
+
+        const packs = collectPacks(opts);
+        const matching = packs.filter(p => p.dicts && Object.prototype.hasOwnProperty.call(p.dicts, key));
+        const fp = `${key}|${activeLang}|${includeEn ? 1 : 0}|${lowercase ? 1 : 0}|${fold ? 1 : 0}|`
+            + matching.map(p => `${p.id}@${p.version}:${p.priority}`).join(",");
+
+        // Only reuse cache when no custom storyCards array was passed
+        const canCache = !(opts && opts.storyCards);
+        if (canCache && rt.resolved.has(fp)) {
+            return rt.resolved.get(fp);
+        }
+
+        const list = [];
+        const seen = new Map(); // normalized -> index in list (null if removed)
+        const map = Object.create(null);
+        const trace = new Map();
+
+        const normToken = (t) => {
+            let s = String(t || "").trim();
+            if (fold) s = foldAccent(s);
+            return lowercase ? s.toLowerCase() : s;
+        };
+
+        for (const pack of matching) {
+            const sec = pack.dicts[key];
+            if (!sec) continue;
+            if (sec.op === "replace") {
+                list.length = 0;
+                seen.clear();
+                for (const k of Object.keys(map)) delete map[k];
+                trace.clear();
+            }
+            if (sec.op !== "remove" && Array.isArray(sec.add)) {
+                for (const rawTerm of sec.add) {
+                    const tok = normToken(rawTerm);
+                    if (!tok) continue;
+                    const lKey = tok.toLowerCase();
+                    if (!seen.has(lKey)) {
+                        seen.set(lKey, list.length);
+                        list.push(tok);
+                    }
+                    const hist = trace.get(lKey) || [];
+                    hist.push(`+${pack.id}`);
+                    trace.set(lKey, hist);
+                }
+            }
+            const removals = sec.op === "remove"
+                ? [...(sec.add || []), ...(sec.remove || [])]
+                : (sec.remove || []);
+            for (const rawRem of removals) {
+                const tok = normToken(rawRem);
+                if (!tok) continue;
+                const lKey = tok.toLowerCase();
+                if (seen.has(lKey)) {
+                    seen.delete(lKey);
+                }
+                const hist = trace.get(lKey) || [];
+                hist.push(`-${pack.id}`);
+                trace.set(lKey, hist);
+                if (Object.prototype.hasOwnProperty.call(map, lKey)) {
+                    delete map[lKey];
+                }
+            }
+            if (sec.map && typeof sec.map === "object") {
+                for (const [mk, mv] of Object.entries(sec.map)) {
+                    const mKey = lowercase ? String(mk).trim().toLowerCase() : String(mk).trim();
+                    if (mKey) map[mKey] = mv;
+                }
+            }
+        }
+
+        const finalList = Object.freeze(list.filter(item => seen.has(item.toLowerCase())));
+        const set = new Set(finalList.map(item => item.toLowerCase()));
+        const entry = {
+            fingerprint: fp,
+            list: finalList,
+            set,
+            map: Object.freeze(map),
+            trace,
+            regexes: new Map()
+        };
+
+        if (canCache) {
+            rt.resolved.set(fp, entry);
+        }
+        return entry;
+    }
+
+    function getList(ns, opts) {
+        return resolveNamespace(ns, opts).list;
+    }
+
+    function getSet(ns, opts) {
+        return resolveNamespace(ns, opts).set;
+    }
+
+    function getMap(ns, opts) {
+        return resolveNamespace(ns, opts).map;
+    }
+
+    function has(ns, value, opts) {
+        const set = resolveNamespace(ns, opts).set;
+        const needle = opts && opts.foldAccent
+            ? foldAccent(String(value || "").trim()).toLowerCase()
+            : String(value || "").trim().toLowerCase();
+        return set.has(needle);
+    }
+
+    function unicodeWordRx(terms, flags = "iu") {
+        const sorted = [...new Set((Array.isArray(terms) ? terms : []).map(t => String(t || "").trim()).filter(Boolean))]
+            .sort((a, b) => b.length - a.length);
+        if (sorted.length === 0) return /(?!)/;
+        const alt = sorted.map(escapeRegExp).join("|");
+        return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alt})(?![\\p{L}\\p{N}_])`, flags);
+    }
+
+    function getRegex(ns, builderFn, opts = {}) {
+        const res = resolveNamespace(ns, opts);
+        const cacheTag = String(opts.cacheTag || "default");
+        if (res.regexes.has(cacheTag)) {
+            return res.regexes.get(cacheTag);
+        }
+        const rx = typeof builderFn === "function"
+            ? builderFn(res.list, res.map, { escapeRegExp, unicodeWordRx })
+            : unicodeWordRx(res.list, opts.flags || "iu");
+        res.regexes.set(cacheTag, rx);
+        return rx;
+    }
+
+    function listPacks(opts = {}) {
+        return collectPacks(opts).map(p => ({
+            id: p.id,
+            version: p.version,
+            lang: p.lang,
+            priority: p.priority,
+            source: p.source,
+            namespaces: Object.keys(p.dicts || {})
+        }));
+    }
+
+    function explain(ns, opts = {}) {
+        const res = resolveNamespace(ns, opts);
+        const out = [];
+        for (const [term, history] of res.trace.entries()) {
+            out.push({ term, active: res.set.has(term), history: [...history] });
+        }
+        return out;
+    }
+
+    function getWarnings() {
+        return [...getRuntime().warnings];
+    }
+
+    function clearCache() {
+        const rt = getRuntime();
+        rt.resolved.clear();
+        rt.cardCache.clear();
+        rt.warnings.length = 0;
+    }
+
+    return {
+        BUILTIN_COMMON_PACKS,
+        escapeRegExp,
+        foldAccent,
+        unicodeWordRx,
+        registerPack,
+        setActiveLang,
+        getActiveLang,
+        getList,
+        getSet,
+        getMap,
+        has,
+        getRegex,
+        listPacks,
+        explain,
+        getWarnings,
+        clearCache
+    };
+});
+
+/**
  * AID-Stdio — Shared Unix-Style FD 0-4 I/O Redirection, Story Card Routing & Toast Library
  *
  * Centralizes command unwrapping, quote/paren-aware FD 0-4 redirection parsing
@@ -6047,7 +6802,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-27 10:34:59 UTC";
 
     const DLL_START = "\u200D\uFE00\u200D";
     const STAMP_START = "\u200D\u200C\u200D";
-    const SYSTEM_CARD_TYPES = new Set(["sysconfig", "systask", "sysdata"]);
+    const SYSTEM_CARD_TYPES = new Set(["sysconfig", "systask", "sysdata", "sysdict"]);
     const RESERVED_SYSTEM_TITLES = new Set([
         "shared library",
         "input modifier",
@@ -6061,7 +6816,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-27 10:34:59 UTC";
         "debug data",
         "edit to enable auto-cards"
     ]);
-    const SYSTEM_TITLE_RX = /^(?:configure\s+.+|system\s+modules.*|auto-?cards.*|entity\s+cards.*|inner\s+entity.*|inner\s+self.*|.+\s+(?:settings|diagnostics|record\s+data)|.+\s+task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))$/i;
+    const SYSTEM_TITLE_RX = /^(?:configure\s+.+|system\s+modules.*|auto-?cards.*|entity\s+cards.*|inner\s+entity.*|inner\s+self.*|loca-?lola.*|localized\s+languages.*|.+\s+(?:settings|diagnostics|record\s+data)|.+\s+task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)|.+\s+directive\s+—\s+do\s+not\s+edit)$/i;
     const SYSTEM_KEYS_RX = /do_not_edit|do not edit|\{[a-z0-9_-]+:task\}/i;
 
     function cleanPlayerName(name) {
@@ -7035,7 +7790,7 @@ var AID_STDIO_TIMESTAMP = "2026-12-27 10:34:59 UTC";
         const minLen = Number.isInteger(options.minLen) ? options.minLen : 15;
         const isSystemCard = typeof options.isSystemCard === "function"
             ? options.isSystemCard
-            : (c) => !c || c.type === "SysConfig" || c.type === "SysTask" || c.isPinned === true;
+            : (c) => !c || c.type === "SysConfig" || c.type === "SysTask" || c.type === "SysDict" || c.isPinned === true;
 
         const recentMatch = text.match(/(?:^|\n)[ \t]*Recent\s+Story\s*:/i);
         const loreEnd = recentMatch ? recentMatch.index : text.length;
@@ -7107,6 +7862,7 @@ const BONDS_V2_CARD_RX = /^\s*(?:(?:Inner Self\s*\/\s*)?Bonds\s+(?:Settings|Diag
 const NEMESIS_CONFIG_RX = /^\s*(?:Configure\s+Nemesis|\u2694\s*Nemesis\b|\u2699\s*Nemesis\b)\s*$/i;
 const NEMESIS_V2_CARD_RX = /^\s*(?:Neme\.?sys\b.*|Nemesis\s*(?::\s*.+|Roster|Facts|Settings|Diagnostics|Task.*)|Mundus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Stats(?:\s*:.*|\s+(?:Settings|Data|Diagnostics|Task)\b)|Animus\s*(?::\s*.+|\s+(?:Settings|Diagnostics|Task.*))|Return\s+by\s+Death|Time\s+Loop|Current\s+Loop)\s*$/i;
 const DEC20_ECOSYSTEM_CARD_RX = /^\s*(?:Mind:\s*.+|Atlas:\s*.+|Territory:\s*.+|Faction:\s*.+|Loop\s+Settings|(?:Secrets|Deadlines|Time\s+Loop)\s+Bridge|Current\s+Territory|Your\s+Realm|Active\s+(?:Secrets|Deadlines)|Inner\s+Self\s+Settings)\s*$/i;
+const LOCA_LOLA_CARD_RX = /^\s*(?:Loca-?LoLa|Localized\s+Languages)\b/i;
 const OTHER_MIND_ENGINE_RX = /^\s*(?:Inner\s+Self\s+Settings|Animus\s+Settings)\s*$/i;
 const GENERIC_SYS_TITLE_RX = /^\s*(?:Configure\s+.+|.+\s+(?:Settings|Diagnostics|record\s+data)|.+\s+Task(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit))\s*$/i;
 const FOREIGN_TASK_TITLE_RX = /\bTask(?:\s*[—–-]*\s*\(do not edit\)|\s+—\s+do\s+not\s+edit)\s*$|^(?:Bonds|Neme\.?sys|Stats|Mundus|Animus|Auto-?Cards)\s+Task\b/i;
@@ -7341,6 +8097,7 @@ if (typeof registerInteropAdapter === "function") {
                     NEMESIS_CONFIG_RX,
                     NEMESIS_V2_CARD_RX,
                     DEC20_ECOSYSTEM_CARD_RX,
+                    LOCA_LOLA_CARD_RX,
                     GENERIC_SYS_TITLE_RX
                 ],
                 statusLines,
