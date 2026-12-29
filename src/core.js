@@ -1130,7 +1130,7 @@ function InnerSelf(hook) {
             : "";
         if (!cleanName || !pe) return false;
         const esc = cleanName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const rx = new RegExp(`(?:^|[\\s"'(\\[*•-])${esc}(?=$|[\\s.,!?;:'")\\]*])`, "i");
+        const rx = new RegExp(`(?:^|[\\s"'(\\[{*•-])${esc}(?=$|[\\s.,!?;:'")\\]}*])`, "i");
         return rx.test(pe);
     };
     /**

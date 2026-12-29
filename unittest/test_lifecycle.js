@@ -919,7 +919,7 @@ console.log(`==================================================================`
     const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
     vm.runInContext(libCode, ctx);
     s.state.memory = {
-        context: "Élodie is a quiet archivist at the Athenaeum.\nDr. House runs the clinic."
+        context: "Élodie is a quiet archivist at the Athenaeum.\nDr. House runs the clinic.\n{Joe: Veteran mechanic at the yard.}"
     };
     s.InnerEntity("context");
 
@@ -948,6 +948,15 @@ console.log(`==================================================================`
     s.InnerEntity("output");
     if (!s.text.includes('/IE add -> Added "Dr. House"')) {
         throw new Error(`Expected PE match to add Dr. House, got: ${s.text}`);
+    }
+
+    // 3b. Containerized single-line PE entry ("{Joe: ...}") -> succeeds without Story Card
+    s.text = '/ie -a "Joe"';
+    s.InnerEntity("input");
+    s.text = "";
+    s.InnerEntity("output");
+    if (!s.text.includes('/IE add -> Added "Joe"')) {
+        throw new Error(`Expected containerized PE match to add Joe, got: ${s.text}`);
     }
 
     // 4. --force (-f) adds NPC even when absent from both Story Cards and PE
