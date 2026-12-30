@@ -2,10 +2,10 @@
 
 ![Inner Entity Hero Banner](assets/hero-banner.png)
 
-### *Autonomous Character Minds for AI Dungeon (Pure Modular v3.2.1)*
+### *Autonomous Character Minds for AI Dungeon (Pure Modular v3.3.0)*
 
 [![Based on Inner Self](https://img.shields.io/badge/minds-Inner%20Self%20by%20LewdLeah-ff69b4.svg)](https://github.com/LewdLeah/Inner-Self)
-[![Companion: Entity Cards](https://img.shields.io/badge/lore-Entity%20Cards%20v3.2.0-ff69b4.svg)](https://github.com/viosca/Entity-Cards)
+[![Companion: Entity Cards](https://img.shields.io/badge/lore-Entity%20Cards%20v3.3.0-ff69b4.svg)](https://github.com/viosca/Entity-Cards)
 [![Specification: CSCP v1.2.0](https://img.shields.io/badge/spec-CSCP%20v1.2.0-purple.svg)](https://github.com/viosca/aid-modules/blob/main/SPECIFICATION.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -17,7 +17,7 @@
 
 ## Overview
 
-**Inner Entity (`v3.2.1`)** is a **pure modular** character-cognition script built on LewdLeah's **Inner Self** and XloSky's **Optimized Context** compatibility patch. Starting in v3.0.0, Inner Entity ships cleanly as a single Minds engine (`src/library.js`) and pairs effortlessly with standalone [**Entity Cards (`v3.2.0`)**](https://github.com/viosca/Entity-Cards) and [**AID-Modules (`v1.3.1`)**](https://github.com/viosca/aid-modules) in AI Dungeon's Script Manager.
+**Inner Entity (`v3.3.0`)** is a **pure modular** character-cognition script built on LewdLeah's **Inner Self** and XloSky's **Optimized Context** compatibility patch. Starting in v3.0.0, Inner Entity ships cleanly as a single Minds engine (`src/library.js`) and pairs effortlessly with standalone [**Entity Cards (`v3.3.0`)**](https://github.com/viosca/Entity-Cards) and [**AID-Modules (`v1.3.2`)**](https://github.com/viosca/aid-modules) in AI Dungeon's Script Manager.
 
 Simulated NPCs build, reflect upon, and maintain their own private mental state (goals, secrets, opinions, private plans) while optional companion scripts generate structured lore in parallel with zero cross-slot collisions.
 
@@ -32,9 +32,13 @@ Simulated NPCs build, reflect upon, and maintain their own private mental state 
 | **Smart Trigger Scoring** | Narration mentions outweigh dialogue mentions (3:1), preventing absent characters from thinking |
 | **Clean `SysConfig` / `SysTask` Cards** | Persistent `"Inner Entity [ON\|OFF]"` (`SysConfig`) and `"Inner Entity Task — do not edit"` (`SysTask`) cards stay isolated from `Brain` & story lore tabs, clean up UI duplicates automatically, and auto-respawn with your NPC list intact if accidentally deleted |
 | **CSCP Multi-Slot Coordination** | Coordinates seamlessly with standalone **Entity-Cards** and **AID-Modules** via CSCP v1.2, pausing NPC thoughts during `/ec` card generation and reconciling `[Disabled]` badges cleanly if disabled in Script Manager |
+| **Brain Memory Cap (`maxBrainChars`)** | Configurable global cap (`4000` default; `0` = percent-only) with per-NPC overrides and recency-preserving FIFO eviction to prevent `Brain` card bloat on 16K–128K contexts (respects manual `editHold`) |
+| **Cognitive Metaphor Framing (`ie.frames` / `ie.senses`)** | Toggleable plugin engine (`off` \| `constrained` \| `always`) that draws on the science of cognitive linguistic metaphor (Lakoff, Johnson & Turner). Auto-seeds `Dict: IE Cognitive Frames` (8 embodied senses, 23 universal frames) on Turn 1 (`/ie --packs` to restore), with per-NPC Story Card inheritance (`frames:`, `senses:`, `max_brain:`) |
 | **100% Backward Compatible** | Works with legacy `InnerSelf()` hooks, `MainSettings.InnerSelf` / `MainSettings.InnerEntity`, and `/is` command aliases |
 
 > 🧭 **Architecture & Documentation:**
+> * [Cognitive Framing & Brain Memory Management](docs/COGNITIVE_FRAMING_AND_BRAIN_MEMORY.md): How `Inner-Entity` adapts cognitive linguistic metaphor (Lakoff, Johnson & Turner) plus `maxBrainChars` FIFO protection for 16K–128K adventures.
+> * [Entity Ecosystem Guide](https://github.com/viosca/aid-modules/blob/main/docs/ENTITY_ECOSYSTEM_GUIDE.md): How `AID-Modules`, `Entity-Cards`, `Inner-Entity`, `BONDS`/`Neme.sys`, and `Loca-LoLa` play together in a waterfall.
 > * [Dynamic Slot Management & Graceful Degradation Guide](docs/DYNAMIC_SLOT_MANAGEMENT_GUIDE.md): What happens when slots are toggled on/off, reordered, or removed mid-adventure.
 > * [Cross-Slot Protocol (CSCP) Guide](docs/CROSS_SLOT_PROTOCOL.md): Multi-slot arbitration between AID-Modules, Entity-Cards, and Inner-Entity.
 > * [Execution Flow & Lifecycle Guide](docs/EXECUTION_FLOW.md): Step-by-step state diagrams and edge conditionals across each turn phase.
@@ -45,13 +49,17 @@ Simulated NPCs build, reflect upon, and maintain their own private mental state 
 
 * **Solo (Character Minds only):** Load **Inner Entity (`bL_qS9DsI5wI`)** by itself. `aid-getopt` (`v1.2.1`) and `loadCSCP()` are bundled directly inside [`src/library.js`](src/library.js), so zero companion slots are required.
 * **Multi-Slot Stack (with Entity Cards or other CSCP scripts):**
-  * **Slot 1:** `AID-Modules` (`jHwEbn7_bYGC`, `v1.3.1`)
-  * **Slots 2 & 3 (either order):** `Entity Cards` (`05_w3s9zrrvt`, `v3.2.0`) + `Inner Entity (Minds)` (`bL_qS9DsI5wI`, `v3.2.1`)
+  * **Slot 1:** `AID-Modules` (`jHwEbn7_bYGC`, `v1.3.2`)
+  * **Slots 2 & 3 (either order):** `Entity Cards` (`05_w3s9zrrvt`, `v3.3.0`) + `Inner Entity (Minds)` (`bL_qS9DsI5wI`, `v3.3.0`)
+  * **Slot 4 (Last, optional):** `Loca-LoLa` (`v1.1.0`) — for multilingual adventures & auto-seeded regional locale packs
 * **No `AID-Getopt` slot required:** `AID-Getopt` is now a developer library only and does not need to be added to your adventure or scenario Script Manager.
 
 ---
 
 ## Scenario Script Installation Guide
+
+<details>
+<summary>Manual Installation (For Scenario Creators — Copy-Paste Script Tabs)</summary>
 
 1. Open the [AI Dungeon website](https://aidungeon.com/) on desktop.
 2. Edit an existing scenario or create a new one.
@@ -101,6 +109,8 @@ modifier(text);
 5. Click the yellow **SAVE** button in the top right.
 
 *Note: Existing scenarios referencing `InnerSelf("input")`, `InnerSelf("context")`, and `InnerSelf("output")` remain fully supported via backward-compatibility aliases.*
+
+</details>
 
 ---
 
