@@ -77,6 +77,48 @@ function loadBundledStdio() {
     ].join("\n");
 }
 
+const FRAMES_VENDOR_PATH = path.join(ROOT_DIR, "vendor", "aid-stdio", "frames-core.md");
+const FRAMES_CANDIDATES = [
+    path.resolve(ROOT_DIR, "..", "aid-dict-packs", "frames", "frames-core.md"),
+    path.resolve(ROOT_DIR, "..", "aid-stdio", "examples", "dict-packs", "frames-core.md"),
+    FRAMES_VENDOR_PATH
+];
+
+function loadEmbeddedFramesPack() {
+    const found = FRAMES_CANDIDATES.find(p => fs.existsSync(p));
+    if (!found) {
+        throw new Error("Could not locate frames-core.md in ../aid-dict-packs/frames/, ../aid-stdio/examples/dict-packs/, or vendor/aid-stdio/");
+    }
+    if (path.resolve(found) !== path.resolve(FRAMES_VENDOR_PATH)) {
+        fs.mkdirSync(path.dirname(FRAMES_VENDOR_PATH), { recursive: true });
+        fs.copyFileSync(found, FRAMES_VENDOR_PATH);
+    }
+    const md = fs.readFileSync(FRAMES_VENDOR_PATH, "utf8");
+    const descMatch = md.match(/\*\*Description:\*\*\s*```yaml\r?\n([\s\S]*?)\r?\n```/);
+    if (!descMatch || !descMatch[1]) {
+        throw new Error("Could not extract YAML description block from frames-core.md");
+    }
+    const yamlBody = descMatch[1]
+        .split(/\r?\n/)
+        .map(line => line.trimEnd())
+        .filter(line => line.trim().length > 0 && !line.trim().startsWith("#"))
+        .join("\n");
+    return {
+        id: "ie-frames-core",
+        title: "Dict: IE Cognitive Frames",
+        entry: [
+            "id: ie-frames-core",
+            "version: 1.0.0",
+            "lang: *",
+            "priority: 15",
+            "mode: merge",
+            "# Auto-seeded by Inner-Entity. Rename with [OFF] to disable.",
+            "# Custom SysDict packs (priority: 20+) override these entries."
+        ].join("\n"),
+        description: yamlBody
+    };
+}
+
 function loadAdapters() {
     const adaptersDir = path.join(ROOT_DIR, "src", "adapters");
     if (!fs.existsSync(adaptersDir)) {
@@ -126,6 +168,11 @@ function main() {
     console.log(`   Build Time: ${timestamp}`);
 
     let coreCode = fs.readFileSync(CORE_PATH, "utf8").trimEnd();
+    const embeddedFramesPack = loadEmbeddedFramesPack();
+    coreCode = coreCode.replace(
+        /\/\* __EMBED_IE_CORE_FRAMES_PACK__ \*\/\s*null/,
+        `Object.freeze(${JSON.stringify(embeddedFramesPack)})`
+    );
     let combined = `${coreCode}\n${getoptSection}\n${stdioSection}`;
 
     const newBanner = `// ============================================================================

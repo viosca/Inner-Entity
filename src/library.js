@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_2_1)
 //
-//   Build Generation: 2026-12-29 22:17:17 UTC
-//   Git Commit:       cbd35b8
+//   Build Generation: 2026-12-30 03:56:39 UTC
+//   Git Commit:       d81a536
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -30,6 +30,11 @@ const IE_HELP_TEXT =
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
     "  /ie --toast [ops]           Set/toggle brain-op toast (off|thought|rename|forget|all)\n" +
+    "  /ie --max-brain [name] <n>  Set global or per-NPC max brain chars (0 = off)\n" +
+    "  /ie --framing [mode]        Set cognitive framing (off|constrained|always)\n" +
+    "  /ie --frame <name> <list>   Set NPC metaphor frames (or auto|off)\n" +
+    "  /ie --sense <name> <list>   Set NPC sensory priority (or auto|off)\n" +
+    "  /ie --packs                 Re-seed core SysDict framing pack if missing\n" +
     "  /ie --scene [on|off]        Toggle scene-presence trigger filtering\n" +
     "  /ie --sanitize [on|off]     Toggle split-thought & prompt-leak output cleanup\n" +
     "  /ie --aliases [on|off]      Toggle Name (Alias1, Alias2) config parsing\n" +
@@ -43,10 +48,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_2_1";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-29 22:17:17 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-30 03:56:39 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "cbd35b8";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (cbd35b8)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "cbd35b8", buildTime: "2026-12-29 22:17:17 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "d81a536";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_2_1 [minds] (d81a536)"; const _iem = { name: "inner-entity", version: "3.2.1", flavor: "minds", gitHash: "d81a536", buildTime: "2026-12-30 03:56:39 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -351,6 +356,20 @@ globalThis.MainSettings = (class MainSettings {
     SHORT_REPLY_LOW_TOKENS: true
     // (true or false)
     ,
+    // Global max brain card description size in characters (0 = unlimited / percent-only; clamped 800..30000 when > 0)
+    MAX_BRAIN_CHARS: 4000
+    // (0 or 800..30000)
+    ,
+    // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
+    COGNITIVE_FRAMING: "off"
+    // ("off", "constrained", "always")
+    ,
+    // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
+    DEFAULT_COGNITIVE_FRAMES: "auto"
+    ,
+    // Default sensory priority list ("off", "auto", or comma-separated keys from SysDict ie.senses)
+    DEFAULT_COGNITIVE_SENSES: "off"
+    ,
     // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
     DIAGNOSTIC_ERROR_LIMIT: 5
     // (0 to 20)
@@ -569,6 +588,20 @@ function InnerSelf(hook) {
     // Should Inner Entity use concise thought prompts when response-length budget is low (<= 160 tokens)?
     SHORT_REPLY_LOW_TOKENS: true
     // (true or false)
+    ,
+    // Global max brain card description size in characters (0 = unlimited / percent-only; clamped 800..30000 when > 0)
+    MAX_BRAIN_CHARS: 4000
+    // (0 or 800..30000)
+    ,
+    // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
+    COGNITIVE_FRAMING: "off"
+    // ("off", "constrained", "always")
+    ,
+    // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
+    DEFAULT_COGNITIVE_FRAMES: "auto"
+    ,
+    // Default sensory priority list ("off", "auto", or comma-separated keys from SysDict ie.senses)
+    DEFAULT_COGNITIVE_SENSES: "off"
     ,
     // Max recent hook errors kept in state.InnerSelf.hookErrors for /ie -i diagnostics (0 disables)
     DIAGNOSTIC_ERROR_LIMIT: 5
@@ -1299,6 +1332,10 @@ function InnerSelf(hook) {
             personOnlyMindFilter: true,
             repeatedMotifFilter: true,
             shortReplyLowTokens: true,
+            maxBrainChars: 4000,
+            cognitiveFraming: "off",
+            defaultFrames: "auto",
+            defaultSenses: "off",
             diagErrorLimit: 5,
             agents: [],
             aliasMap: {}
@@ -1420,6 +1457,35 @@ function InnerSelf(hook) {
                     "percent", S.PERCENTAGE_OF_RECENT_STORY_USED_FOR_BRAINS,
                     { lower: 1, upper: 95, suffix: "%" }
                 ) },
+                {
+                    message: "Max brain size (characters, 0 = off):",
+                    builder: (cfg = {}) => ` ${config.maxBrainChars ?? cfg.setter?.(S.MAX_BRAIN_CHARS)}`,
+                    setter: (value = null, fallible = false) => {
+                        const norm = normalizeMaxBrainChars(typeof value === "string" ? value.replace(/[^\d.-]/g, "") : value);
+                        if (norm !== null) {
+                            config.maxBrainChars = norm;
+                        } else if (fallible) {
+                            return;
+                        } else {
+                            config.maxBrainChars = normalizeMaxBrainChars(S.MAX_BRAIN_CHARS) ?? fallback.maxBrainChars;
+                        }
+                        return config.maxBrainChars;
+                    }
+                },
+                {
+                    message: "Cognitive framing (off, constrained, always):",
+                    builder: (cfg = {}) => ` ${config.cognitiveFraming ?? cfg.setter?.(S.COGNITIVE_FRAMING)}`,
+                    setter: (value = null, fallible = false) => {
+                        if (typeof value === "string" || typeof value === "boolean") {
+                            config.cognitiveFraming = normalizeCognitiveFraming(value);
+                        } else if (fallible) {
+                            return;
+                        } else {
+                            config.cognitiveFraming = normalizeCognitiveFraming(S.COGNITIVE_FRAMING);
+                        }
+                        return config.cognitiveFraming;
+                    }
+                },
                 { message: "Recent turns searched for name triggers:", ...factory(
                     "distance", S.NUMBER_OF_ACTIONS_TO_LOOK_BACK_FOR_TRIGGERS,
                     { lower: 1, upper: 250 }
@@ -1648,7 +1714,7 @@ function InnerSelf(hook) {
         );
         if (config.card === null) {
             if (IS.configBackup && typeof IS.configBackup === "object") {
-                for (const key of ["allow", "guide", "player", "pov", "percent", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "ignoreOocBlocks", "personOnlyMindFilter", "repeatedMotifFilter", "shortReplyLowTokens", "diagErrorLimit"]) {
+                for (const key of ["allow", "guide", "player", "pov", "percent", "maxBrainChars", "cognitiveFraming", "defaultFrames", "defaultSenses", "distance", "indicator", "chance", "half", "json", "debug", "pin", "toastOps", "scenePresence", "sanitizeOutput", "aliasParsing", "ignoreOocBlocks", "personOnlyMindFilter", "repeatedMotifFilter", "shortReplyLowTokens", "diagErrorLimit"]) {
                     if (IS.configBackup[key] !== undefined) {
                         config[key] = IS.configBackup[key];
                     }
@@ -1785,10 +1851,191 @@ function InnerSelf(hook) {
      * The brain is a key-value store of labeled thoughts
      * @class
      */
+    const normalizeCognitiveFraming = (raw) => {
+        if (typeof raw === "boolean") return raw ? "always" : "off";
+        const s = String(raw || "").trim().toLowerCase();
+        if (s === "always" || s === "on" || s === "true" || s === "1") return "always";
+        if (s === "constrained" || s === "compact" || s === "full" || s === "cap") return "constrained";
+        return "off";
+    };
+
+    const normalizeMaxBrainChars = (raw) => {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) return null;
+        const v = Math.round(n);
+        if (v <= 0) return 0;
+        return Math.min(30000, Math.max(800, v));
+    };
+
+    const parseChannelList = (raw) => {
+        if (raw === undefined || raw === null) return null;
+        let parts = [];
+        if (Array.isArray(raw)) {
+            parts = raw.map(v => String(v || "").trim().toLowerCase()).filter(Boolean);
+        } else if (typeof raw === "string") {
+            parts = raw.split(/[,\n]/).map(v => v.trim().toLowerCase()).filter(Boolean);
+        } else if (raw === false) {
+            return ["off"];
+        } else {
+            return null;
+        }
+        if (parts.length === 0) return null;
+        const first = parts[0];
+        if (first === "off" || first === "none" || first === "false" || first === "0") return ["off"];
+        if (first === "auto") return ["auto"];
+        const out = [];
+        for (const p of parts) {
+            const clean = p.replace(/[^a-z0-9_-]+/g, "");
+            if (!clean || clean === "off" || clean === "none" || out.includes(clean)) continue;
+            out.push(clean);
+            if (out.length >= 3) break;
+        }
+        return out.length > 0 ? out : null;
+    };
+
+    const readCharacterCardCognitivePrefs = (agentName = "") => {
+        const res = { maxChars: null, frames: null, senses: null };
+        const needle = foldAccent(cleanAgent(agentName)).toLowerCase();
+        if (!needle || typeof storyCards === "undefined" || !Array.isArray(storyCards)) return res;
+        const SYS_EXCLUDED = new Set(["brain", "sysconfig", "systask", "sysdict", "sysdata"]);
+        const card = storyCards.find(c => {
+            if (!c || typeof c !== "object") return false;
+            const cType = String(c.type || "").trim().toLowerCase();
+            if (SYS_EXCLUDED.has(cType)) return false;
+            const cTitle = foldAccent(String(c.title || "").replace(/\s*\[(?:ON|OFF|Disabled)\]\s*$/i, "")).trim().toLowerCase();
+            if (!cTitle) return false;
+            if (cTitle === needle) return true;
+            if (cTitle.startsWith(needle + ":") || cTitle.startsWith(needle + " (") || cTitle.startsWith(needle + " #")) return true;
+            return false;
+        });
+        if (!card) return res;
+        // Notes (description) takes precedence over Entry
+        for (const src of [String(card.description || ""), String(card.entry || "")]) {
+            if (!src) continue;
+            if (res.frames === null) {
+                const fm = src.match(/^\s*frames?\s*:\s*(.+)$/im);
+                if (fm && fm[1]) res.frames = parseChannelList(fm[1]);
+            }
+            if (res.senses === null) {
+                const sm = src.match(/^\s*senses?\s*:\s*(.+)$/im);
+                if (sm && sm[1]) res.senses = parseChannelList(sm[1]);
+            }
+            if (res.maxChars === null) {
+                const mm = src.match(/^\s*max_brain(?:_chars)?\s*:\s*(\d+)\s*$/im);
+                if (mm && mm[1]) {
+                    const n = Number(mm[1]);
+                    if (Number.isFinite(n)) res.maxChars = n <= 0 ? 0 : Math.min(30000, Math.max(800, Math.round(n)));
+                }
+            }
+        }
+        return res;
+    };
+
+    const buildCognitiveFramingLine = (agent, constrained, framingMode = "off") => {
+        const mode = framingMode || "off";
+        if (mode === "off") return "";
+        if (mode === "constrained" && !constrained) return "";
+        const sc = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
+        const framesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
+            ? (ieDictApi.getMap("ie.frames", { storyCards: sc, lowercase: true }) || {})
+            : {};
+        const sensesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
+            ? (ieDictApi.getMap("ie.senses", { storyCards: sc, lowercase: true }) || {})
+            : {};
+        const frames = agent.effectiveFrames;
+        const senses = agent.effectiveSenses;
+        const parts = [];
+        const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
+
+        if (Array.isArray(frames) && frames.length > 0 && frames[0] !== "off") {
+            if (frames[0] === "auto") {
+                const loaded = Object.keys(framesMap).slice(0, 6);
+                const hint = loaded.length > 0 ? ` (e.g. ${loaded.join(", ")})` : "";
+                parts.push(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`);
+            } else {
+                const labels = ["Primary", "Secondary", "Tertiary"];
+                const items = frames.slice(0, 3).map((name, i) => {
+                    const def = typeof framesMap[name] === "string" && framesMap[name].trim()
+                        ? ` (${clip(framesMap[name].trim(), 30)})`
+                        : "";
+                    return `${labels[i]}: ${name}${def}`;
+                });
+                parts.push(`Framing — ${items.join("; ")}.`);
+            }
+        }
+        if (Array.isArray(senses) && senses.length > 0 && senses[0] !== "off") {
+            if (senses[0] === "auto") {
+                parts.push("Favor sensory details natural to this character.");
+            } else {
+                const items = senses.slice(0, 3).map(name => {
+                    const def = typeof sensesMap[name] === "string" && sensesMap[name].trim()
+                        ? ` (${clip(sensesMap[name].trim(), 22)})`
+                        : "";
+                    return `${name}${def}`;
+                });
+                parts.push(`Senses: ${items.join(" > ")}.`);
+            }
+        }
+        if (parts.length === 0) return "";
+        const guardrail = "Keep concrete names/facts intact.";
+        const body = clip(parts.join(" "), 240 - guardrail.length - 1);
+        return `\n- ${body} ${guardrail}`;
+    };
+
+    const IE_CORE_FRAMES_PACK = Object.freeze({"id":"ie-frames-core","title":"Dict: IE Cognitive Frames","entry":"id: ie-frames-core\nversion: 1.0.0\nlang: *\npriority: 15\nmode: merge\n# Auto-seeded by Inner-Entity. Rename with [OFF] to disable.\n# Custom SysDict packs (priority: 20+) override these entries.","description":"ie.senses:\n  visual: \"light, shadow, posture, gaze, color, and small visual tells\"\n  auditory: \"tone of voice, cadence, silence, footsteps, and ambient sound\"\n  tactile: \"texture, pressure, temperature, grit, sharpness, and contact\"\n  olfactory: \"scent, smoke, iron, rain, perfume, rot, and stale air\"\n  gustatory: \"taste, bitterness, salt, metallic tang, hunger, and thirst\"\n  kinesthetic: \"weight, balance, momentum, reach, stillness, and recoil\"\n  somatic: \"pulse, gut knot, chest tightness, dread, chill, and adrenaline\"\n  spatial: \"exits, sightlines, high ground, crowding, and personal thresholds\"\nie.frames:\n  ledger: \"trust and favors as bookkeeping: debts, tallies, margins, owing, and default\"\n  hearth: \"safety and belonging as shelter: warmth, embers, drafts, and locked doors\"\n  hunt: \"conflict and desire as pursuit: predator, prey, tracks, patience, and ambush\"\n  war: \"rivalry as battle: front lines, flanks, truces, sieges, terrain, and attrition\"\n  weather: \"mood and tension as climate: pressure drops, calm before storms, frost, and thaw\"\n  garden: \"growth and bonds as tending: seeds, roots, pruning, weeds, seasons, and rot\"\n  theater: \"social life as performance: masks, scripts, cues, rehearsals, and stagecraft\"\n  game: \"strategy as play: gambits, bluffs, tells, stakes, odds, and leverage\"\n  journey: \"choices as travel: crossroads, burdens, footing, detours, and milestones\"\n  architecture: \"character and institutions as structure: foundations, cracks, pillars, and facades\"\n  music: \"interaction as rhythm: harmony, dissonance, tempo, silence, and resonance\"\n  law: \"conduct as judgment: precedent, oaths, evidence, verdicts, and reparation\"\n  trade: \"relationships as exchange: bargains, collateral, goodwill, and fair value\"\n  river: \"time and emotion as water: currents, eddies, shallows, flooding, and drift\"\n  fire: \"passion and danger as flame: sparks, kindling, heat, smoke, and ash\"\n  clockwork: \"plans as mechanism: gears, tension, tolerances, springs, and timing\"\n  strict_father: \"order through discipline and authority: self-reliance, clear rules, earned reward, strength, and firm consequences\"\n  nurturant_parent: \"order through empathy and care: protection, mutual responsibility, growth, fairness, and healing harm\"\n  stewardship: \"benevolence as caretaking: lifting others, protecting the vulnerable, and shared flourishing\"\n  mercy: \"grace over strictness: second chances, easing suffering, and refusing needless cruelty\"\n  dominion: \"malevolence as ownership: subjugation, hierarchy as control, breaking wills, and zero-sum power\"\n  spite: \"malice as grievance: cruelty, humiliation, settling scores, and delighting in another's fall\"\n  opportunism: \"self-interest as advantage: shifting loyalties, extracting leverage, and cutting losses\""});
+
+    const ensureFramesPackSeeded = (force = false) => {
+        if (!IE_CORE_FRAMES_PACK) return 0;
+        if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return 0;
+        if (!force && IS.framesSeeded) return 0;
+        const slugId = (raw) => String(raw || "")
+            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        const knownIds = new Set(["ie-frames-core", "frames-core", "ie-cognitive-frames"]);
+        const exists = storyCards.some(c => {
+            if (!c || typeof c !== "object") return false;
+            if (String(c.type || "").trim().toLowerCase() !== "sysdict") return false;
+            const entryStr = String(c.entry || "");
+            const m = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
+            if (m && knownIds.has(slugId(m[1]))) return true;
+            return knownIds.has(slugId(c.title || ""));
+        });
+        IS.framesSeeded = true;
+        if (exists) return 0;
+        const beforeLen = storyCards.length;
+        if (typeof addStoryCard === "function") {
+            addStoryCard("", IE_CORE_FRAMES_PACK.entry, SYS_DICT_TYPE, IE_CORE_FRAMES_PACK.title, IE_CORE_FRAMES_PACK.description);
+        }
+        if (storyCards.length === beforeLen) {
+            storyCards.push({
+                title: IE_CORE_FRAMES_PACK.title,
+                keys: "",
+                entry: IE_CORE_FRAMES_PACK.entry,
+                type: SYS_DICT_TYPE,
+                description: IE_CORE_FRAMES_PACK.description
+            });
+        }
+        if (ieDictApi && typeof ieDictApi.clearCache === "function") {
+            ieDictApi.clearCache();
+        }
+        return 1;
+    };
+
     class Agent {
         // Private fields for encapsulation
         // Percentage of context reserved for this agent's brain
         #percent;
+        // Global default max brain chars (0 = off)
+        #defaultMaxChars;
+        // Global default cognitive frames / senses
+        #defaultFrames;
+        #defaultSenses;
+        // Cached character Story Card cognitive prefs
+        #cardPrefs = null;
         // Visual indicator symbol shown when agent is triggered
         #indicator;
         // Cached reference to the agent's brain card
@@ -1804,12 +2051,47 @@ function InnerSelf(hook) {
          * @param {Object} [options] - Optional settings for the agent
          * @param {number} [options.percent=30] - Context reserved for brain contents
          * @param {string} [options.indicator=null] - Visual indicator when triggered
+         * @param {number} [options.maxChars=0] - Default max brain chars (0 = unlimited)
+         * @param {string|string[]} [options.defaultFrames="auto"] - Default cognitive frame list
+         * @param {string|string[]} [options.defaultSenses="off"] - Default sensory priority list
          */
-        constructor(name = "", { percent = 30, indicator = null } = {}) {
+        constructor(name = "", { percent = 30, indicator = null, maxChars = 0, defaultFrames = "auto", defaultSenses = "off" } = {}) {
             this.#indicator = indicator;
             this.#percent = percent;
+            this.#defaultMaxChars = Number.isFinite(Number(maxChars)) ? Number(maxChars) : 0;
+            this.#defaultFrames = defaultFrames;
+            this.#defaultSenses = defaultSenses;
             this.name = name;
             return this;
+        }
+        get cardPrefs() {
+            if (this.#cardPrefs === null) {
+                this.#cardPrefs = readCharacterCardCognitivePrefs(this.name);
+            }
+            return this.#cardPrefs;
+        }
+        get effectiveMaxChars() {
+            const meta = this.metadata;
+            if (meta && meta.maxChars !== undefined && meta.maxChars !== null) {
+                const n = Number(meta.maxChars);
+                if (Number.isFinite(n)) return n <= 0 ? 0 : Math.min(30000, Math.max(800, Math.round(n)));
+            }
+            if (this.cardPrefs.maxChars !== null) return this.cardPrefs.maxChars;
+            return this.#defaultMaxChars > 0 ? this.#defaultMaxChars : 0;
+        }
+        get effectiveFrames() {
+            const meta = this.metadata;
+            const explicit = parseChannelList(meta?.frames ?? meta?.frame);
+            if (explicit !== null) return explicit;
+            if (this.cardPrefs.frames !== null) return this.cardPrefs.frames;
+            return parseChannelList(this.#defaultFrames);
+        }
+        get effectiveSenses() {
+            const meta = this.metadata;
+            const explicit = parseChannelList(meta?.senses ?? meta?.sense);
+            if (explicit !== null) return explicit;
+            if (this.cardPrefs.senses !== null) return this.cardPrefs.senses;
+            return parseChannelList(this.#defaultSenses);
         }
         /**
          * Gets or creates the agent's brain card
@@ -2124,6 +2406,9 @@ function InnerSelf(hook) {
         );
         if (IS.AC && typeof IS.AC === "object") {
             IS.AC.event = false;
+        }
+        if (stop !== true && !isForeignTurnLock) {
+            ensureFramesPackSeeded(false);
         }
         const isStandaloneForeignSlash = Boolean(typeof state !== "undefined" && state && !state._aid_fd?.allowAiTurn && (
             state._aid_foreign_slash ||
@@ -2677,7 +2962,13 @@ function InnerSelf(hook) {
             }
         }
         // Construct the agent instance for the triggered NPC
-        const agent = new Agent(IS.agent, { percent: config.percent, indicator: config.indicator });
+        const agent = new Agent(IS.agent, {
+            percent: config.percent,
+            indicator: config.indicator,
+            maxChars: config.maxBrainChars ?? 0,
+            defaultFrames: config.defaultFrames ?? "auto",
+            defaultSenses: config.defaultSenses ?? "off"
+        });
         // Whitelist of thought labels allowed in this context
         const whitelist = new Set();
         /**
@@ -2863,13 +3154,14 @@ function InnerSelf(hook) {
                     `${unlabeled ? "" : `[${label}] `}(${key}: \`${thought}\`)`
                 )).join("\n");
                 const joined = joinMind();
-                // Check if brain exceeds the allowed percentage of context
+                // Check if brain exceeds the allowed percentage of context or configured maxBrainChars
                 // Only applies when brain is at least 800 chars
-                const constrained = ((800 < joined.length) && (
-                    ((agent.metadata.percent / 100) * (
-                        text.length - text.indexOf(boundary.upper) + boundary.upper.length
-                    )) < joined.length
-                ));
+                const percentBudget = (agent.metadata.percent / 100) * (
+                    text.length - text.indexOf(boundary.upper) + boundary.upper.length
+                );
+                const maxCap = agent.effectiveMaxChars;
+                const effectiveCap = (maxCap > 0) ? Math.min(percentBudget, maxCap) : percentBudget;
+                const constrained = ((800 < joined.length) && (effectiveCap < joined.length));
                 if (!constrained || (Math.random() < 0.4)) {
                     // Unconstrained brains stay in sorted order
                     // Constrained brains keep order 40% of the time
@@ -2938,6 +3230,7 @@ function InnerSelf(hook) {
             // above it already shows exactly that.
             const agentHint = interop.promptHints.get(cleanAgent(agent.name).toLowerCase()) || "";
             const hintLine = agentHint ? `\n- ${agentHint}` : "";
+            const framingLine = buildCognitiveFramingLine(agent, full, config.cognitiveFraming || "off");
             const useMotifFilter = config.repeatedMotifFilter ?? Boolean(S.REPEATED_MOTIF_FILTER);
             const motifInfo = useMotifFilter ? detectRepeatedMotifs(agent.brain) : { repeatedTerms: [], hasLoop: false };
             const motifLine = motifInfo.repeatedTerms.length > 0
@@ -2982,7 +3275,7 @@ Start your output **immediately** with:
 # OPERATING ENVIRONMENT
 - ${config.player} is the "you" character of the story AND the real player.
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
-- ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}
+- ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}${framingLine}
 
 Write or overwrite a thought (section 1).${interop.compactPrompt ? "" : " Use 2 or 3 only when a thought is already stored."}
 
@@ -3213,6 +3506,9 @@ The key must already exist and the thought is erased permanently. Choose the mos
             state._aid_foreign_slash = true;
             return;
         }
+        if (!(cscp && typeof cscp.isForeignTask === "function" && cscp.isForeignTask(myUid, "inner-entity"))) {
+            ensureFramesPackSeeded(false);
+        }
         const rawInput = (typeof text === "string") ? text.trim() : "";
         const unwrap = (typeof globalThis.AIDGetopt?.unwrapCommandInput === "function")
             ? globalThis.AIDGetopt.unwrapCommandInput
@@ -3288,6 +3584,11 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
                 "cancel|abort": { type: "boolean", description: "Cancel a queued --think request" },
                 "toast": { type: "string", optionalArg: true, description: "Set/toggle brain-op toast (off|thought|rename|forget|all)" },
+                "max-brain": { type: "string", optionalArg: true, description: "Set global or per-NPC max brain chars (0 = off)" },
+                "framing": { type: "string", optionalArg: true, description: "Set cognitive framing mode (off|constrained|always)" },
+                "frame": { type: "string", optionalArg: true, description: "Set NPC metaphor frame precedence (or auto|off)" },
+                "sense": { type: "string", optionalArg: true, description: "Set NPC sensory priority (or auto|off)" },
+                "packs": { type: "boolean", description: "Re-seed core SysDict framing pack if missing" },
                 "scene": { type: "string", optionalArg: true, description: "Set/toggle scene-presence trigger filtering (on|off)" },
                 "sanitize": { type: "string", optionalArg: true, description: "Set/toggle split-thought & prompt-leak cleanup (on|off)" },
                 "aliases": { type: "string", optionalArg: true, description: "Set/toggle Name (Alias) config parsing (on|off)" },
@@ -3310,6 +3611,11 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
             const hasForce = cli ? cli.hasFlag("force") : /(?:^|\s)(?:[-]{1,2}(?:f|force))(?:\s|$)/i.test(argsStr);
             const hasToast = cli ? cli.isPresent("toast") : /(?:^|\s)(?:[-]{1,2}toast)(?:\s|$)/i.test(argsStr);
+            const hasMaxBrain = cli ? cli.isPresent("max-brain") : /(?:^|\s)(?:[-]{1,2}max-brain)(?:\s|$)/i.test(argsStr);
+            const hasFraming = cli ? cli.isPresent("framing") : /(?:^|\s)(?:[-]{1,2}framing)(?:\s|$)/i.test(argsStr);
+            const hasFrame = cli ? cli.isPresent("frame") : /(?:^|\s)(?:[-]{1,2}frame)(?:\s|$)/i.test(argsStr);
+            const hasSense = cli ? cli.isPresent("sense") : /(?:^|\s)(?:[-]{1,2}sense)(?:\s|$)/i.test(argsStr);
+            const hasPacks = cli ? cli.hasFlag("packs") : /(?:^|\s)(?:[-]{1,2}packs)(?:\s|$)/i.test(argsStr);
             const hasScene = cli ? cli.isPresent("scene") : /(?:^|\s)(?:[-]{1,2}scene)(?:\s|$)/i.test(argsStr);
             const hasSanitize = cli ? cli.isPresent("sanitize") : /(?:^|\s)(?:[-]{1,2}sanitize)(?:\s|$)/i.test(argsStr);
             const hasAliases = cli ? cli.isPresent("aliases") : /(?:^|\s)(?:[-]{1,2}aliases)(?:\s|$)/i.test(argsStr);
@@ -3418,6 +3724,15 @@ The key must already exist and the thought is erased permanently. Choose the mos
                        `  Lookback Distance: ${config.distance ?? S.NUMBER_OF_ACTIONS_TO_LOOK_BACK_FOR_TRIGGERS} turns\n` +
                        `  Visual Indicator: ${config.indicator ?? S.ACTIVE_CHARACTERS_VISUAL_INDICATOR_SYMBOL}\n` +
                        `  Toast Brain Ops: ${config.toastOps ?? normalizeToastOps(S.TOAST_BRAIN_OPERATIONS)}\n` +
+                       `  Max Brain Chars: ${(config.maxBrainChars ?? S.MAX_BRAIN_CHARS) > 0 ? (config.maxBrainChars ?? S.MAX_BRAIN_CHARS) : "Off (percent-only)"}\n` +
+                       `  Cognitive Framing: ${config.cognitiveFraming ?? S.COGNITIVE_FRAMING}` +
+                       (() => {
+                           if (!ieDictApi) return "";
+                           const sc = Array.isArray(storyCards) ? storyCards : [];
+                           const fc = Object.keys(ieDictApi.getMap("ie.frames", { storyCards: sc }) || {}).length;
+                           const sec = Object.keys(ieDictApi.getMap("ie.senses", { storyCards: sc }) || {}).length;
+                           return (fc || sec) ? ` (${fc} frames, ${sec} senses loaded)` : "";
+                       })() + "\n" +
                        `  Scene Presence: ${(config.scenePresence ?? Boolean(S.SCENE_PRESENCE_FILTER)) ? "On" : "Off"}\n` +
                        `  Output Sanitize: ${(config.sanitizeOutput ?? Boolean(S.SANITIZE_OUTPUT)) ? "On" : "Off"}\n` +
                        `  Alias Parsing: ${(config.aliasParsing ?? Boolean(S.ALIAS_PARSING)) ? "On" : "Off"}\n` +
@@ -3489,6 +3804,100 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     Config.get();
                 }
                 cmdOutput = `/IE toast -> Brain operation toasts set to: ${nextOps}`;
+            } else if (hasFraming) {
+                const rawArg = cli
+                    ? (typeof cli.flags.framing === "string"
+                        ? [cli.flags.framing, ...(cli.operands || [])].join(" ").trim()
+                        : (cli.target || ""))
+                    : (argsStr.match(/(?:^|\s)[-]{1,2}framing(?:\s+(.+))?$/i)?.[1] || "");
+                const curMode = config.cognitiveFraming ?? normalizeCognitiveFraming(S.COGNITIVE_FRAMING);
+                const nextMode = rawArg
+                    ? normalizeCognitiveFraming(rawArg)
+                    : (curMode === "off" ? "constrained" : "off");
+                if (config.card && typeof config.card.entry === "string") {
+                    const rx = /^(>\s*Cognitive framing \(off, constrained, always\):\s*)[^\n]*/im;
+                    if (rx.test(config.card.entry)) {
+                        config.card.entry = config.card.entry.replace(rx, `$1${nextMode}`);
+                    } else {
+                        config.card.entry += `\n> Cognitive framing (off, constrained, always): ${nextMode}`;
+                    }
+                    Config.get();
+                }
+                cmdOutput = `/IE framing -> Cognitive framing set to: ${nextMode}`;
+            } else if (hasMaxBrain) {
+                const rawArg = cli
+                    ? (typeof cli.flags["max-brain"] === "string"
+                        ? [cli.flags["max-brain"], ...(cli.operands || [])].join(" ").trim()
+                        : (cli.target || ""))
+                    : (argsStr.match(/(?:^|\s)[-]{1,2}max-brain(?:\s+(.+))?$/i)?.[1] || "");
+                const numOnly = rawArg.match(/^\s*(\d+)\s*$/);
+                const namedMatch = rawArg.match(/^\s*(?:"([^"]+)"|'([^']+)'|(.+?))\s+(\d+)\s*$/);
+                if (numOnly) {
+                    const val = normalizeMaxBrainChars(numOnly[1]);
+                    if (config.card && typeof config.card.entry === "string") {
+                        const rx = /^(>\s*Max brain size \(characters, 0 = off\):\s*)[^\n]*/im;
+                        if (rx.test(config.card.entry)) {
+                            config.card.entry = config.card.entry.replace(rx, `$1${val}`);
+                        } else {
+                            config.card.entry += `\n> Max brain size (characters, 0 = off): ${val}`;
+                        }
+                        Config.get();
+                    }
+                    cmdOutput = `/IE max-brain -> Global max brain size set to: ${val === 0 ? "Off (percent-only)" : val + " chars"}`;
+                } else if (namedMatch) {
+                    const npcName = cleanAgent(namedMatch[1] || namedMatch[2] || namedMatch[3]);
+                    const val = normalizeMaxBrainChars(namedMatch[4]);
+                    const targetAgent = new Agent(npcName, { percent: config.percent, maxChars: config.maxBrainChars });
+                    const meta = Object.assign({}, targetAgent.metadata, { maxChars: val });
+                    targetAgent.card.keys = JSON.stringify(meta);
+                    cmdOutput = `/IE max-brain -> "${npcName}" max brain size set to: ${val === 0 ? "Off (percent-only)" : val + " chars"}`;
+                } else {
+                    cmdOutput = `/IE max-brain -> Current global max: ${config.maxBrainChars === 0 ? "Off" : config.maxBrainChars + " chars"}. Usage: /ie --max-brain [name] <chars>`;
+                }
+            } else if (hasFrame || hasSense) {
+                const kind = hasFrame ? "frames" : "senses";
+                const flagName = hasFrame ? "frame" : "sense";
+                // Preserve quoted multi-word NPC names directly from raw argsStr before getopt flattens quotes
+                const rawTail = (argsStr.match(new RegExp(`(?:^|\\s)[-]{1,2}${flagName}\\s+([\\s\\S]+)$`, "i"))?.[1] || "").trim();
+                let parsedPair = rawTail.match(/^(?:"([^"]+)"|'([^']+)')\s+([\s\S]+)$/);
+                let npcName = "";
+                let rawChannels = "";
+                if (parsedPair) {
+                    npcName = cleanAgent(parsedPair[1] || parsedPair[2]);
+                    rawChannels = parsedPair[3].trim();
+                } else {
+                    const sortedAgents = [...agents].sort((a, b) => b.length - a.length);
+                    const matchedAgent = sortedAgents.find(a => {
+                        const al = a.toLowerCase();
+                        return rawTail.toLowerCase().startsWith(al + " ");
+                    });
+                    if (matchedAgent) {
+                        npcName = cleanAgent(matchedAgent);
+                        rawChannels = rawTail.slice(matchedAgent.length).trim();
+                    } else {
+                        const fallbackPair = rawTail.match(/^(\S+)\s+([\s\S]+)$/);
+                        if (fallbackPair) {
+                            npcName = cleanAgent(fallbackPair[1]);
+                            rawChannels = fallbackPair[2].trim();
+                        }
+                    }
+                }
+                if (!npcName || !rawChannels) {
+                    cmdOutput = `/IE ${flagName} -> Usage: /ie --${flagName} "<name>" <list|auto|off>`;
+                } else {
+                    rawChannels = rawChannels.replace(/^["']|["']$/g, "").trim();
+                    const channels = parseChannelList(rawChannels) || ["off"];
+                    const targetAgent = new Agent(npcName, { percent: config.percent, maxChars: config.maxBrainChars });
+                    const meta = Object.assign({}, targetAgent.metadata);
+                    meta[kind] = channels.length === 1 ? channels[0] : channels;
+                    if (kind === "frames") delete meta.frame;
+                    else delete meta.sense;
+                    targetAgent.card.keys = JSON.stringify(meta);
+                    cmdOutput = `/IE ${flagName} -> "${npcName}" ${kind} set to: ${channels.join(", ")}`;
+                }
+            } else if (hasPacks) {
+                const added = ensureFramesPackSeeded(true);
+                cmdOutput = `/IE packs -> Seeded ${added} missing core SysDict pack(s) (Dict: IE Cognitive Frames).`;
             } else if (cli ? cli.hasFlag("characters") : /^(?:[-—–−]{1,2}(?:c|characters)|characters)\b/i.test(argsStr)) {
                 cmdOutput = `/IE characters -> Configured Scenario NPCs: ${agents.length > 0 ? agents.join(", ") : "(none)"}`;
             } else if (cli ? cli.hasFlag("status") : /^(?:[-—–−]{1,2}(?:s|status|list)|status|list)\b/i.test(argsStr)) {
@@ -3992,7 +4401,12 @@ I hope you will have lots of fun!
         .replace(/(?:^_|_$)/g, "")
     );
     // Create an agent instance for the triggered NPC
-    const agent = (IS.agent === "") ? null : new Agent(IS.agent, { percent: config.percent });
+    const agent = (IS.agent === "") ? null : new Agent(IS.agent, {
+        percent: config.percent,
+        maxChars: config.maxBrainChars ?? 0,
+        defaultFrames: config.defaultFrames ?? "auto",
+        defaultSenses: config.defaultSenses ?? "off"
+    });
     // Reset IS.agent
     IS.agent = "";
     /**
@@ -4267,6 +4681,10 @@ I hope you will have lots of fun!
             // Solution: Log distinct relabel syntax to improve non-verbal communication
             const target = `${path()}.${key}`;
             const old = agent.brain[key];
+            // Re-insert overwritten keys at the end so recently updated/distilled thoughts stay protected from FIFO eviction
+            if (key in agent.brain) {
+                delete agent.brain[key];
+            }
             agent.brain[key] = `${IS.label} → ${thought}`;
             // Determine if this is a relabel of the same thought value
             const relabel = (
@@ -4436,6 +4854,19 @@ I hope you will have lots of fun!
     // Rapidly reserialize a flat representation of the modified brain, without heavy memory allocations
     // This custom serialization is faster than JSON.stringify for flat objects
     // It also produces a more readable format in the story card notes
+    const serializeBrain = (brainObj) => {
+        const ks = Object.keys(brainObj);
+        if (ks.length === 0) return "{}";
+        let out = config.json
+            ? `"${ks[0]}": ${JSON.stringify(brainObj[ks[0]])}`
+            : `${ks[0]}: ${brainObj[ks[0]]}`;
+        for (let i = 1; i < ks.length; i++) {
+            out += config.json
+                ? `,\n\n"${ks[i]}": ${JSON.stringify(brainObj[ks[i]])}`
+                : `\n\n${ks[i]}: ${brainObj[ks[i]]}`;
+        }
+        return out;
+    };
     const brain = agent.brain;
     const keys = Object.keys(brain);
     if (keys.length === 0) {
@@ -4443,23 +4874,16 @@ I hope you will have lots of fun!
         (IS.brainHashes ??= {})[agentKey] = cardBodyHash(agent.card.description);
         return;
     }
-    // Build the JSON-like string manually for each key-value pair
-    let serialized = "";
-    const appendPair = config.json ? ((
-        serialized = `"${keys[0]}": ${JSON.stringify(brain[keys[0]])}`
-    ), (key = "") => {
-        // Format -> "key": "value",\n\n (JSON with linebreaks)
-        serialized += `,\n\n"${key}": ${JSON.stringify(brain[key])}`;
-        return;
-    }) : ((
-        serialized = `${keys[0]}: ${brain[keys[0]]}`
-    ), (key = "") => {
-        // Format -> key: value\n\n (simple user-friendly format)
-        serialized += `\n\n${key}: ${brain[key]}`;
-        return;
-    });
-    for (let i = 1; i < keys.length; i++) {
-        appendPair(keys[i]);
+    // Hard FIFO safety ceiling (only runs when IE itself commits an AI operation, never on editHold)
+    let serialized = serializeBrain(brain);
+    const maxCap = agent.effectiveMaxChars;
+    if (maxCap > 0) {
+        const hardCap = Math.max(maxCap + 500, Math.round(maxCap * 1.25));
+        let curKeys = Object.keys(brain);
+        while (serialized.length > hardCap && curKeys.length > 2) {
+            delete brain[curKeys.shift()];
+            serialized = serializeBrain(brain);
+        }
     }
     agent.card.description = serialized;
     (IS.brainHashes ??= {})[agentKey] = cardBodyHash(agent.card.description);
@@ -5759,8 +6183,8 @@ globalThis.InnerEntity = InnerEntity;
 // ============================================================================
 
 var AID_STDIO_VERSION = "1.1.0";
-var AID_STDIO_GIT_HASH = "561790f";
-var AID_STDIO_TIMESTAMP = "2026-12-29 22:16:29 UTC";
+var AID_STDIO_GIT_HASH = "e341208";
+var AID_STDIO_TIMESTAMP = "2026-12-30 02:06:45 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon

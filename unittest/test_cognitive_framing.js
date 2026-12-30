@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+"use strict";
+
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const IE_LIB = path.resolve(__dirname, "../src/library.js");
+const PACKS_DIR = path.resolve(__dirname, "../../aid-stdio/examples/dict-packs");
+const AIDDict = require(path.resolve(__dirname, "../../aid-stdio/src/aid-dict.js"));
+
+const ieCode = fs.readFileSync(IE_LIB, "utf8");
+
+function parseMarkdownPack(filePath) {
+    const md = fs.readFileSync(filePath, "utf8");
+    const title = (md.match(/\*\*Title:\*\*\s*`([^`]+)`/) || [])[1];
+    const type = (md.match(/\*\*Type:\*\*\s*`([^`]+)`/) || [])[1] || "SysDict";
+    const entry = (md.match(/\*\*Entry:\*\*\s*```text\r?\n([\s\S]*?)\r?\n```/) || [])[1] || "";
+    const description = (md.match(/\*\*Description:\*\*\s*```yaml\r?\n([\s\S]*?)\r?\n```/) || [])[1] || "";
+    assert(title && description, `Could not parse pack template: ${filePath}`);
+    return { type, title, keys: "", entry, description };
+}
+
+function createVM({ storyCards = [], info = {}, history = [], state = {} } = {}) {
+    const sandbox = {
+        storyCards,
+        info,
+        history,
+        state,
+        text: "",
+        stop: false,
+        log: () => {},
+        console,
+        addStoryCard(keys = "", entry = "", type = "class", title = "", description = "", opts = null) {
+            const card = { keys, entry, type, title, description };
+            storyCards.push(card);
+            return (opts && opts.returnCard) ? card : storyCards.length - 1;
+        },
+        removeStoryCard(idx) {
+            if (idx >= 0 && idx < storyCards.length) storyCards.splice(idx, 1);
+        }
+    };
+    sandbox.globalThis = sandbox;
+    const ctx = vm.createContext(sandbox);
+    vm.runInContext(ieCode, ctx);
+    return { sandbox, ctx };
+}
+
+function runCmd(vmObj, cmd) {
+    vmObj.sandbox.text = cmd;
+    vmObj.sandbox.InnerEntity("input");
+    vmObj.sandbox.text = "";
+    vmObj.sandbox.InnerEntity("output");
+    return vmObj.sandbox.text;
+}
+
+console.log("==================================================================");
+console.log("  TEST SUITE: IE Brain Cap & Pluggable Cognitive Framing Engine");
+console.log("==================================================================");
+
+// 1. Verify all starter framing & genre markdown packs parse cleanly in AIDDict
+{
+    AIDDict.clearCache();
+    AIDDict.setActiveLang("en");
+    const packFiles = [
+        "frames-core.md",
+        "frames-medical.md",
+        "genre-fantasy.md",
+        "genre-historical.md",
+        "genre-horror-noir.md",
+        "genre-modern.md",
+        "genre-scifi.md",
+        "genre-wasteland.md",
+        "genre-isekai-litrpg.md"
+    ];
+    const cards = packFiles.map(f => parseMarkdownPack(path.join(PACKS_DIR, f)));
+    const senses = AIDDict.getMap("ie.senses", { storyCards: cards, lowercase: true });
+    const frames = AIDDict.getMap("ie.frames", { storyCards: cards, lowercase: true });
+    const warnings = AIDDict.getWarnings();
+    assert.strictEqual(warnings.length, 0, `Expected 0 SysDict parse warnings, got: ${JSON.stringify(warnings)}`);
+    assert.strictEqual(Object.keys(senses).length, 8, `Expected 8 universal senses, got ${Object.keys(senses).length}`);
+    assert(Object.keys(frames).length >= 50, `Expected 50+ combined frames across core+medical+7 genres, got ${Object.keys(frames).length}`);
+    for (const s of ["visual", "auditory", "tactile", "olfactory", "gustatory", "kinesthetic", "somatic", "spatial"]) {
+        assert(senses[s], `Missing sense: ${s}`);
+    }
+    for (const f of ["ledger", "hearth", "strict_father", "nurturant_parent", "stewardship", "mercy", "dominion", "spite", "opportunism", "anatomy", "triage", "alchemy", "seamanship", "casefile", "signal", "scavenge", "system"]) {
+        assert(frames[f], `Missing frame: ${f}`);
+    }
+    console.log(`   ✔ 1. All 9 SysDict templates parsed cleanly (8 senses, ${Object.keys(frames).length} frames, 0 warnings)`);
+}
+
+// 2. Cognitive framing: off injects nothing; always reads Character Story Card & Brain.keys override
+{
+    const cards = [
+        parseMarkdownPack(path.join(PACKS_DIR, "frames-core.md")),
+        parseMarkdownPack(path.join(PACKS_DIR, "frames-medical.md")),
+        {
+            type: "character",
+            title: "Dr. Elena",
+            keys: "Elena, Dr. Elena",
+            entry: "A weary plague physician who guards the infirmary.",
+            description: "frames: anatomy, hearth\nsenses: auditory, somatic, visual\nmax_brain: 1200"
+        }
+    ];
+    const history = [{ type: "story", text: "Elena checks the feverish patient." }];
+    const info = { actionCount: 2, maxChars: 8000, useCacheEfficient: false };
+    const state = {
+        InnerSelf: {
+            config: null,
+            forceAgent: "Dr. Elena"
+        }
+    };
+    const v = createVM({ storyCards: cards, info, history, state });
+
+    // Register Dr. Elena via real /ie command so context hook schedules her thought task
+    runCmd(v, '/ie -a "Dr. Elena" --think');
+
+    // Initialize config card via /ie -i
+    const diagOff = runCmd(v, "/ie -i");
+    assert(diagOff.includes("Max Brain Chars: 4000"), `Expected default Max Brain Chars: 4000, got:\n${diagOff}`);
+    assert(diagOff.includes("Cognitive Framing: off"), `Expected default Cognitive Framing: off, got:\n${diagOff}`);
+    assert(diagOff.includes("8 senses loaded"), `Expected 8 senses loaded in /ie -i, got:\n${diagOff}`);
+
+    // Mode off -> 0 framing injected
+    v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(!v.sandbox.text.includes("Framing —"), "framing=off must inject zero framing lines");
+
+    // Enable always via /ie --framing always
+    const fRes = runCmd(v, "/ie --framing always");
+    assert(fRes.includes("always"), `Expected framing always confirmation, got: ${fRes}`);
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Dr. Elena"');
+    v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: anatomy"), `Expected Primary: anatomy from Story Card Notes, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Secondary: hearth"), `Expected Secondary: hearth from Story Card Notes, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Senses: auditory"), `Expected Senses: auditory from Story Card Notes, got:\n${v.sandbox.text}`);
+
+    // Confirm unedited Brain.keys stayed clean (no injected maxChars/frames/senses)
+    const brainCard = cards.find(c => String(c.title || "").includes("Elena") && c.type !== "character");
+    assert(brainCard, "Expected Dr. Elena's Brain card to exist");
+    const brainMeta = JSON.parse(brainCard.keys || "{}");
+    assert.strictEqual(brainMeta.frames, undefined, "Brain.keys must NOT duplicate Story Card frames");
+    assert.strictEqual(brainMeta.senses, undefined, "Brain.keys must NOT duplicate Story Card senses");
+    assert.strictEqual(brainMeta.maxChars, undefined, "Brain.keys must NOT duplicate Story Card maxChars");
+
+    // Explicit /ie --frame & --sense override wins over Character Story Card
+    runCmd(v, '/ie --frame "Dr. Elena" "ledger, war"');
+    runCmd(v, '/ie --sense "Dr. Elena" "olfactory"');
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Dr. Elena"');
+    v.sandbox.text = "Recent Story:\nElena counts bandages in silence.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: ledger"), `Brain.keys override must beat Story Card frames, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Senses: olfactory"), `Brain.keys override must beat Story Card senses, got:\n${v.sandbox.text}`);
+    console.log("   ✔ 2. Framing off/always, Character Story Card inheritance & Brain.keys override verified");
+}
+
+// 3. Hard FIFO cap drops oldest untouched thoughts & preserves freshly overwritten key
+{
+    const cards = [
+        {
+            type: "character",
+            title: "Guard Bob",
+            keys: "Bob",
+            entry: "A tavern guard.",
+            description: "max_brain: 800"
+        },
+        {
+            type: "Brain",
+            title: "Guard Bob's Brain",
+            keys: JSON.stringify({ agent: "Guard Bob", percent: 30, maxChars: 800 }),
+            entry: "// initialized @ 2026-01-01 UTC",
+            description: [
+                "old_one: 1 → " + "Alpha old memory ".repeat(30).trim(),
+                "keep_me: 2 → " + "Beta updated anchor ".repeat(18).trim(),
+                "old_two: 3 → " + "Gamma stale note ".repeat(30).trim(),
+                "old_three: 4 → " + "Delta fleeting thought ".repeat(30).trim()
+            ].join("\n\n")
+        }
+    ];
+    const history = [{ type: "story", text: "Bob stands watch at the gate." }];
+    const info = { actionCount: 5, maxChars: 120000, useCacheEfficient: false };
+    const state = {};
+    const v = createVM({ storyCards: cards, info, history, state });
+
+    // First run context so brainHashes matches (no editHold) and verify constrained triggers even on huge 128K-like context
+    v.sandbox.text = "Recent Story:\n" + "x".repeat(40000) + "\nBob stands watch.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    const brainCard = cards.find(c => c.title === "Guard Bob's Brain");
+    // Prime state.InnerSelf.agent & simulate overwriting keep_me (moving it to newest)
+    v.sandbox.state.InnerSelf.agent = "Guard Bob";
+    v.sandbox.state.InnerSelf.hash = -1;
+    v.sandbox.text = "(keep_me = `I still watch the gate closely for Elena.`) Bob nods slowly at the passersby.";
+    v.sandbox.InnerEntity("output");
+
+    const updatedDesc = brainCard.description;
+    // hardCap for maxChars=800 is max(800+500, round(800*1.25)) = 1300
+    assert(updatedDesc.length <= 1300, `Expected hard FIFO cap <= 1300 chars, got ${updatedDesc.length}`);
+    assert(updatedDesc.includes("keep_me:"), "Freshly overwritten key 'keep_me' must survive FIFO eviction");
+    assert(!updatedDesc.includes("old_one:"), "Oldest untouched key 'old_one' must be evicted first");
+    console.log(`   ✔ 3. Hard FIFO cap enforced (${updatedDesc.length} <= 1300 chars) and preserved overwritten 'keep_me'`);
+}
+
+// 4. /ie --max-brain global and per-NPC commands
+{
+    const cards = [
+        { type: "character", title: "Mira", keys: "Mira", entry: "A scout.", description: "" }
+    ];
+    const v = createVM({ storyCards: cards, info: { actionCount: 1, maxChars: 8000 }, history: [], state: {} });
+    const gOut = runCmd(v, "/ie --max-brain 2500");
+    assert(gOut.includes("2500 chars"), `Expected global 2500 confirmation, got: ${gOut}`);
+    const nOut = runCmd(v, '/ie --max-brain "Mira" 6000');
+    assert(nOut.includes("6000 chars"), `Expected Mira 6000 confirmation, got: ${nOut}`);
+    const miraBrain = cards.find(c => c.title.includes("Mira") && c.type !== "character");
+    assert.strictEqual(JSON.parse(miraBrain.keys).maxChars, 6000);
+    console.log("   ✔ 4. /ie --max-brain global & per-NPC commands verified");
+}
+
+// 5. Auto-seeding Dict: IE Cognitive Frames (zero manual card setup), [OFF] preservation & /ie --packs
+{
+    const cards = [
+        {
+            type: "character",
+            title: "Inquisitor Vane",
+            keys: "Vane",
+            entry: "A cold magistrate.",
+            description: "frames: dominion, strict_father\nsenses: auditory, spatial"
+        }
+    ];
+    const info = { actionCount: 1, maxChars: 8000, useCacheEfficient: false };
+    const state = {};
+    const v = createVM({ storyCards: cards, info, history: [], state });
+
+    // Turn 1 seeds Dict: IE Cognitive Frames with keys: "" and priority: 15
+    v.sandbox.text = "Vane enters the hall.";
+    v.sandbox.InnerEntity("input");
+    const seeded = cards.filter(c => String(c.type || "").toLowerCase() === "sysdict");
+    assert.strictEqual(seeded.length, 1, `Expected 1 auto-seeded SysDict card, got ${seeded.length}`);
+    assert.strictEqual(seeded[0].title, "Dict: IE Cognitive Frames");
+    assert.strictEqual(seeded[0].keys, "");
+    assert(/priority:\s*15\b/.test(seeded[0].entry));
+
+    // Verify all 8 senses + 23 universal frames loaded directly from seeded card (zero warnings)
+    const diag = runCmd(v, "/ie -i");
+    assert(diag.includes("23 frames, 8 senses loaded"), `Expected 23 frames, 8 senses loaded, got:\n${diag}`);
+
+    // Idempotency + [OFF] toggle preservation
+    seeded[0].title = "Dict: IE Cognitive Frames [OFF]";
+    v.sandbox.state.InnerSelf.framesSeeded = false;
+    v.sandbox.text = "Next turn.";
+    v.sandbox.InnerEntity("input");
+    assert.strictEqual(cards.filter(c => String(c.type || "").toLowerCase() === "sysdict").length, 1, "[OFF] pack must not be duplicated");
+
+    // Delete & restore via /ie --packs
+    const idx = cards.findIndex(c => String(c.type || "").toLowerCase() === "sysdict");
+    cards.splice(idx, 1);
+    const pOut = runCmd(v, "/ie --packs");
+    assert(pOut.includes("Seeded 1 missing"), `Expected /ie --packs restore confirmation, got: ${pOut}`);
+    assert.strictEqual(cards.filter(c => String(c.type || "").toLowerCase() === "sysdict").length, 1);
+
+    console.log("   ✔ 5. Auto-seeded Dict: IE Cognitive Frames (8 senses, 23 frames), [OFF] guard & /ie --packs verified");
+}
+
+console.log("\n==================================================================");
+console.log("  🎉 ALL COGNITIVE FRAMING & BRAIN CAP TESTS PASSED!");
+console.log("==================================================================");
