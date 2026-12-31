@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_3_0)
 //
-//   Build Generation: 2026-12-30 05:10:22 UTC
-//   Git Commit:       0a2acb6
+//   Build Generation: 2026-12-30 21:00:59 UTC
+//   Git Commit:       ffcce5d
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -48,10 +48,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-30 05:10:22 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-30 21:00:59 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "0a2acb6";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (0a2acb6)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "0a2acb6", buildTime: "2026-12-30 05:10:22 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "ffcce5d";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (ffcce5d)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "ffcce5d", buildTime: "2026-12-30 21:00:59 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -1988,41 +1988,14 @@ function InnerSelf(hook) {
         if (!IE_CORE_FRAMES_PACK) return 0;
         if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return 0;
         if (!force && IS.framesSeeded) return 0;
-        const slugId = (raw) => String(raw || "")
-            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
-            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9._-]+/g, "-")
-            .replace(/^-+|-+$/g, "");
-        const knownIds = new Set(["ie-frames-core", "frames-core", "ie-cognitive-frames"]);
-        const exists = storyCards.some(c => {
-            if (!c || typeof c !== "object") return false;
-            if (String(c.type || "").trim().toLowerCase() !== "sysdict") return false;
-            const entryStr = String(c.entry || "");
-            const m = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
-            if (m && knownIds.has(slugId(m[1]))) return true;
-            return knownIds.has(slugId(c.title || ""));
-        });
         IS.framesSeeded = true;
-        if (exists) return 0;
-        const beforeLen = storyCards.length;
-        if (typeof addStoryCard === "function") {
-            addStoryCard("", IE_CORE_FRAMES_PACK.entry, SYS_DICT_TYPE, IE_CORE_FRAMES_PACK.title, IE_CORE_FRAMES_PACK.description);
-        }
-        if (storyCards.length === beforeLen) {
-            storyCards.push({
-                title: IE_CORE_FRAMES_PACK.title,
-                keys: "",
-                entry: IE_CORE_FRAMES_PACK.entry,
-                type: SYS_DICT_TYPE,
-                description: IE_CORE_FRAMES_PACK.description
+        if (ieDictApi && typeof ieDictApi.seedPacks === "function") {
+            const packSpec = Object.assign({}, IE_CORE_FRAMES_PACK, {
+                aliases: ["frames-core", "ie-cognitive-frames"]
             });
+            return ieDictApi.seedPacks([packSpec], { storyCards }).added;
         }
-        if (ieDictApi && typeof ieDictApi.clearCache === "function") {
-            ieDictApi.clearCache();
-        }
-        return 1;
+        return 0;
     };
 
     class Agent {
@@ -6183,8 +6156,8 @@ globalThis.InnerEntity = InnerEntity;
 // ============================================================================
 
 var AID_STDIO_VERSION = "1.2.0";
-var AID_STDIO_GIT_HASH = "f9dac6c";
-var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
+var AID_STDIO_GIT_HASH = "800de29";
+var AID_STDIO_TIMESTAMP = "2026-12-30 21:00:54 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon
@@ -7332,6 +7305,189 @@ var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
         rt.warnings.length = 0;
     }
 
+    // ========================================================================
+    // SysDict Story Card Lifecycle Helpers (Shared by IE, Loca-LoLa, Tuners)
+    // ========================================================================
+
+    function normalizeCardMatchSlug(raw) {
+        return String(raw || "")
+            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+    }
+
+    function toIdSlugSet(idOrAliases) {
+        const set = new Set();
+        const items = Array.isArray(idOrAliases) ? idOrAliases : [idOrAliases];
+        for (const item of items) {
+            const s = normalizeCardMatchSlug(item);
+            if (s) set.add(s);
+        }
+        return set;
+    }
+
+    function findPackCard(storyCards, idOrAliases) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards({});
+        if (!Array.isArray(cards) || cards.length === 0) return null;
+        const targets = toIdSlugSet(idOrAliases);
+        if (targets.size === 0) return null;
+
+        for (const card of cards) {
+            if (!card || typeof card !== "object") continue;
+            if (String(card.type || "").trim().toLowerCase() !== "sysdict") continue;
+            const entryStr = String(card.entry || "");
+            const idMatch = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
+            if (idMatch && idMatch[1] && targets.has(normalizeCardMatchSlug(idMatch[1]))) {
+                return card;
+            }
+            const titleSlug = normalizeCardMatchSlug(card.title || "");
+            if (titleSlug && targets.has(titleSlug)) {
+                return card;
+            }
+        }
+        return null;
+    }
+
+    function upsertNewPackCard(cards, pack, addFn) {
+        const title = String(pack.title || `Dict Pack: ${pack.id} [ON]`).trim();
+        const entry = String(pack.entry || "");
+        const description = String(pack.description || "");
+        const beforeLen = cards.length;
+        if (typeof addFn === "function") {
+            addFn("", entry, "SysDict", title, description);
+        }
+        if (cards.length === beforeLen) {
+            const created = { title, keys: "", entry, type: "SysDict", description };
+            cards.push(created);
+            return created;
+        }
+        return cards[cards.length - 1];
+    }
+
+    function seedPacks(packs, opts = {}) {
+        const cards = Array.isArray(opts.storyCards) ? opts.storyCards : getStoryCards(opts);
+        const list = Array.isArray(packs) ? packs : (packs ? [packs] : []);
+        const skipExisting = opts.skipExisting !== false;
+        const addFn = typeof opts.addStoryCard === "function"
+            ? opts.addStoryCard
+            : (typeof addStoryCard === "function"
+                ? addStoryCard
+                : (typeof globalThis !== "undefined" && typeof globalThis.addStoryCard === "function" ? globalThis.addStoryCard : null));
+
+        const ids = [];
+        let added = 0;
+        let skipped = 0;
+
+        if (!Array.isArray(cards)) {
+            return { added: 0, skipped: list.length, ids: [] };
+        }
+
+        for (const pack of list) {
+            if (!pack || typeof pack !== "object") continue;
+            const packId = normalizeCardMatchSlug(pack.id || pack.title || "");
+            const aliases = [packId, pack.title || ""];
+            if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+
+            if (skipExisting && findPackCard(cards, aliases)) {
+                skipped++;
+                continue;
+            }
+
+            upsertNewPackCard(cards, pack, addFn);
+            if (packId) ids.push(packId);
+            added++;
+        }
+
+        if (added > 0) {
+            clearCache();
+        }
+        return { added, skipped, ids };
+    }
+
+    function formatToggleTitle(title, enabled) {
+        const base = String(title || "Dict Pack")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim();
+        return `${base} [${enabled ? "ON" : "OFF"}]`;
+    }
+
+    function setPackEnabled(storyCards, idOrAliases, enabled) {
+        const want = Boolean(enabled);
+        const card = findPackCard(storyCards, idOrAliases);
+        if (!card) {
+            return { found: false, changed: false, enabled: want, card: null };
+        }
+        const curTitle = String(card.title || "").trim();
+        const curEnabled = !DISABLED_TITLE_RX.test(curTitle);
+        const nextTitle = formatToggleTitle(curTitle, want);
+        const changed = curTitle !== nextTitle || curEnabled !== want;
+        if (changed) {
+            card.title = nextTitle;
+            clearCache();
+        }
+        return { found: true, changed, enabled: want, card };
+    }
+
+    function resetPack(storyCards, pack, opts = {}) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards(opts);
+        if (!Array.isArray(cards) || !pack || typeof pack !== "object") {
+            return { action: "noop", card: null };
+        }
+        const aliases = [pack.id || "", pack.title || ""];
+        if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+        const existing = findPackCard(cards, aliases);
+        if (existing) {
+            existing.title = String(pack.title || formatToggleTitle(existing.title, true)).trim();
+            existing.keys = "";
+            existing.type = "SysDict";
+            existing.entry = String(pack.entry || "");
+            existing.description = String(pack.description || "");
+            clearCache();
+            return { action: "reset", card: existing };
+        }
+        const addFn = typeof opts.addStoryCard === "function"
+            ? opts.addStoryCard
+            : (typeof addStoryCard === "function"
+                ? addStoryCard
+                : (typeof globalThis !== "undefined" && typeof globalThis.addStoryCard === "function" ? globalThis.addStoryCard : null));
+        const created = upsertNewPackCard(cards, pack, addFn);
+        clearCache();
+        return { action: "seeded", card: created };
+    }
+
+    function getCatalogStatus(storyCards, catalog) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards({});
+        const list = Array.isArray(catalog) ? catalog : [];
+        return list.map(pack => {
+            const aliases = [pack.id || "", pack.title || ""];
+            if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+            const card = findPackCard(cards, aliases);
+            const meta = {
+                id: normalizeCardMatchSlug(pack.id || pack.title || ""),
+                version: "1.0.0",
+                lang: pack.lang || "*",
+                priority: Number.isFinite(Number(pack.priority)) ? Number(pack.priority) : 50,
+                mode: "merge"
+            };
+            parseMetaLines(String(card ? card.entry : pack.entry || ""), meta);
+            let status = "unseeded";
+            if (card) {
+                status = DISABLED_TITLE_RX.test(String(card.title || "").trim()) ? "off" : "on";
+            }
+            return {
+                id: meta.id,
+                title: String(pack.title || (card ? card.title : meta.id)),
+                status,
+                priority: meta.priority,
+                lang: meta.lang,
+                card
+            };
+        });
+    }
+
     return {
         BUILTIN_COMMON_PACKS,
         escapeRegExp,
@@ -7348,7 +7504,12 @@ var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
         listPacks,
         explain,
         getWarnings,
-        clearCache
+        clearCache,
+        findPackCard,
+        seedPacks,
+        setPackEnabled,
+        resetPack,
+        getCatalogStatus
     };
 });
 

@@ -1979,41 +1979,14 @@ function InnerSelf(hook) {
         if (!IE_CORE_FRAMES_PACK) return 0;
         if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return 0;
         if (!force && IS.framesSeeded) return 0;
-        const slugId = (raw) => String(raw || "")
-            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
-            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9._-]+/g, "-")
-            .replace(/^-+|-+$/g, "");
-        const knownIds = new Set(["ie-frames-core", "frames-core", "ie-cognitive-frames"]);
-        const exists = storyCards.some(c => {
-            if (!c || typeof c !== "object") return false;
-            if (String(c.type || "").trim().toLowerCase() !== "sysdict") return false;
-            const entryStr = String(c.entry || "");
-            const m = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
-            if (m && knownIds.has(slugId(m[1]))) return true;
-            return knownIds.has(slugId(c.title || ""));
-        });
         IS.framesSeeded = true;
-        if (exists) return 0;
-        const beforeLen = storyCards.length;
-        if (typeof addStoryCard === "function") {
-            addStoryCard("", IE_CORE_FRAMES_PACK.entry, SYS_DICT_TYPE, IE_CORE_FRAMES_PACK.title, IE_CORE_FRAMES_PACK.description);
-        }
-        if (storyCards.length === beforeLen) {
-            storyCards.push({
-                title: IE_CORE_FRAMES_PACK.title,
-                keys: "",
-                entry: IE_CORE_FRAMES_PACK.entry,
-                type: SYS_DICT_TYPE,
-                description: IE_CORE_FRAMES_PACK.description
+        if (ieDictApi && typeof ieDictApi.seedPacks === "function") {
+            const packSpec = Object.assign({}, IE_CORE_FRAMES_PACK, {
+                aliases: ["frames-core", "ie-cognitive-frames"]
             });
+            return ieDictApi.seedPacks([packSpec], { storyCards }).added;
         }
-        if (ieDictApi && typeof ieDictApi.clearCache === "function") {
-            ieDictApi.clearCache();
-        }
-        return 1;
+        return 0;
     };
 
     class Agent {

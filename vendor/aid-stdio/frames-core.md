@@ -6,10 +6,16 @@ Copy the fields below into a Story Card in AI Dungeon:
 - **Keys:** *(leave empty)*
 - **Entry:**
 ```text
+# Change [ON] to [OFF] in the Title above to disable this pack without deleting it.
+# id: unique pack slug (lowercase, letters/digits/hyphens)
 id: frames-core
+# version: semver string for tracking updates
 version: 1.0.0
+# lang: "*" = always active; ISO code (e.g., es, de) = active only for that language
 lang: *
+# priority: higher wins when packs overlap (core ~15, locales ~20, genres ~50)
 priority: 40
+# mode: "merge" combines with lower-priority packs; "replace" overwrites whole sections
 mode: merge
 # Per-character Story Card override (put in Notes or Entry):
 #   frames: ledger, hearth
@@ -18,7 +24,10 @@ mode: merge
 ```
 - **Description:**
 ```yaml
-# Universal embodied sensory channels (8) for Inner-Entity
+# Syntax: "key: value" sets/overrides a map entry; "+ item" adds, "- item" removes
+# from a lower-priority list. Lines starting with "#" are ignored (and stripped at build time).
+
+# Universal embodied sensory channels (8) for Inner-Entity (referenced by Notes "senses:")
 ie.senses:
   visual: "light, shadow, posture, gaze, color, and small visual tells"
   auditory: "tone of voice, cadence, silence, footsteps, and ambient sound"
@@ -29,7 +38,7 @@ ie.senses:
   somatic: "pulse, gut knot, chest tightness, dread, chill, and adrenaline"
   spatial: "exits, sightlines, high ground, crowding, and personal thresholds"
 
-# Universal Lakoff/Turner conceptual metaphor source domains (23)
+# Universal Lakoff/Turner conceptual metaphor source domains (23) for IE thought framing ("frames:")
 ie.frames:
   ledger: "trust and favors as bookkeeping: debts, tallies, margins, owing, and default"
   hearth: "safety and belonging as shelter: warmth, embers, drafts, and locked doors"
