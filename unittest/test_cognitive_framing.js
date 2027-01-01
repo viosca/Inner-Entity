@@ -288,6 +288,59 @@ console.log("=================================================================="
     console.log("   ✔ 5. Auto-seeded Dict: IE Cognitive Frames (8 senses, 23 frames), [OFF] guard & /ie --packs verified");
 }
 
+// 6. [OFF] / --off / --disable cleanup, Archive immunity, & unknown frame/sense resilience
+{
+    const cards = [
+        {
+            type: "character",
+            title: "Captain Mira",
+            keys: "Mira",
+            entry: "A cautious ship captain.",
+            description: "frames: unknown_nonexistent_frame, ledger\nsenses: nonexistent_sense, auditory"
+        },
+        {
+            type: "Archive",
+            title: "Orig: Ghost Baron",
+            keys: "",
+            entry: "An archived character.",
+            description: "{orig_type: character}\nframes: war"
+        }
+    ];
+    const info = { actionCount: 1, maxChars: 8000, useCacheEfficient: false };
+    const state = {};
+    const v = createVM({ storyCards: cards, info, history: [{ type: "story", text: "Mira checks the compass." }], state });
+
+    // Unknown frame/sense names in Notes must not crash; known ones (ledger, auditory) still resolve
+    runCmd(v, "/ie --framing always");
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Captain Mira"');
+    v.sandbox.text = "Recent Story:\nMira checks the compass.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: ledger"), `Expected valid fallback frame 'ledger', got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Senses: auditory"), `Expected valid fallback sense 'auditory', got:\n${v.sandbox.text}`);
+
+    // Archive card must not be treated as a character or spawn a Brain card
+    const archOut = runCmd(v, '/ie -t "Orig: Ghost Baron"');
+    assert(!cards.some(c => c.type === "Brain" && String(c.title || "").includes("Ghost Baron")), "Archive card must never spawn a Brain card");
+
+    // /ie --off clears queued agent/forceAgent & sets Inner Entity [OFF]
+    v.sandbox.state.InnerSelf.agent = "Captain Mira";
+    v.sandbox.state.InnerSelf.forceAgent = "Captain Mira";
+    const offOut = runCmd(v, "/ie --off");
+    assert(offOut.includes("Inner Entity is now [OFF]"), `Expected [OFF] confirmation, got: ${offOut}`);
+    const cfg = cards.find(c => c.type === "SysConfig");
+    assert(cfg && /Inner Entity\s*\[OFF\]/i.test(cfg.title), "Expected Inner Entity [OFF] card title");
+    assert(!v.sandbox.state.InnerSelf.agent && !v.sandbox.state.InnerSelf.forceAgent, "Expected queued agent/forceAgent cleared on --off");
+
+    // /ie --enable restores [ON]
+    const onOut = runCmd(v, "/ie --enable");
+    assert(onOut.includes("Inner Entity is now [ON]"), `Expected [ON] confirmation, got: ${onOut}`);
+    assert(/Inner Entity\s*\[ON\]/i.test(cfg.title), "Expected Inner Entity [ON] card title");
+
+    console.log("   ✔ 6. [OFF]/--enable cleanup, Archive immunity, & unknown frame/sense fallback verified");
+}
+
 console.log("\n==================================================================");
 console.log("  🎉 ALL COGNITIVE FRAMING & BRAIN CAP TESTS PASSED!");
 console.log("==================================================================");
