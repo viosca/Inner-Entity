@@ -352,7 +352,7 @@ globalThis.MainSettings = (class MainSettings {
     // (0 or 800..30000)
     ,
     // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
-    COGNITIVE_FRAMING: "off"
+    COGNITIVE_FRAMING: "constrained"
     // ("off", "constrained", "always")
     ,
     // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
@@ -585,7 +585,7 @@ function InnerSelf(hook) {
     // (0 or 800..30000)
     ,
     // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
-    COGNITIVE_FRAMING: "off"
+    COGNITIVE_FRAMING: "constrained"
     // ("off", "constrained", "always")
     ,
     // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
@@ -1241,7 +1241,7 @@ function InnerSelf(hook) {
             if (!card) continue;
             const cardType = String(card.type || "").trim();
             const lowerType = cardType.toLowerCase();
-            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict") {
+            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict" || lowerType === "archive") {
                 continue;
             }
             if (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:")) {
@@ -1774,6 +1774,24 @@ function InnerSelf(hook) {
             }
         }
         config.agents = mergedAgents;
+        // Default config.allow before syncing title so legacy cards missing "Enable Inner Self:" don't flip to [OFF]
+        if (typeof config.allow !== "boolean") {
+            config.allow = Boolean(S.IS_INNER_SELF_ENABLED_BY_DEFAULT);
+        }
+        // Honor "Inner Entity [OFF]" / "[ON]" title toggles alongside entry "Enable Inner Self:"
+        const rawCfgTitle = String(config.card.title || "").trim();
+        const titleWantsOff = /\[\s*off\s*\]\s*$/i.test(rawCfgTitle);
+        const titleWantsOn = /\[\s*on\s*\]\s*$/i.test(rawCfgTitle);
+        const prevBackupAllow = (IS.configBackup && typeof IS.configBackup.allow === "boolean") ? IS.configBackup.allow : null;
+        if (prevBackupAllow !== null) {
+            if (titleWantsOff && prevBackupAllow === true && config.allow === true) {
+                config.allow = false;
+            } else if (titleWantsOn && prevBackupAllow === false && config.allow === false) {
+                config.allow = true;
+            }
+        } else if (titleWantsOff && config.allow === true && !rawCfgTitle.includes("\n")) {
+            config.allow = false;
+        }
         // Update the card with the canonical SysConfig format so it sticks after the hook ends
         config.card.type = SYS_CONFIG_TYPE;
         config.card.title = config.allow ? "Inner Entity [ON]" : "Inner Entity [OFF]";
@@ -1888,7 +1906,7 @@ function InnerSelf(hook) {
         const res = { maxChars: null, frames: null, senses: null };
         const needle = foldAccent(cleanAgent(agentName)).toLowerCase();
         if (!needle || typeof storyCards === "undefined" || !Array.isArray(storyCards)) return res;
-        const SYS_EXCLUDED = new Set(["brain", "sysconfig", "systask", "sysdict", "sysdata"]);
+        const SYS_EXCLUDED = new Set(["brain", "sysconfig", "systask", "sysdict", "sysdata", "archive"]);
         const card = storyCards.find(c => {
             if (!c || typeof c !== "object") return false;
             const cType = String(c.type || "").trim().toLowerCase();
@@ -1925,7 +1943,11 @@ function InnerSelf(hook) {
     const buildCognitiveFramingLine = (agent, constrained, framingMode = "off") => {
         const mode = framingMode || "off";
         if (mode === "off") return "";
-        if (mode === "constrained" && !constrained) return "";
+        const frames = agent.effectiveFrames;
+        const senses = agent.effectiveSenses;
+        const hasExplicitFrames = Array.isArray(frames) && frames.length > 0 && frames[0] !== "auto" && frames[0] !== "off";
+        const hasExplicitSenses = Array.isArray(senses) && senses.length > 0 && senses[0] !== "auto" && senses[0] !== "off";
+        if (mode === "constrained" && !constrained && !hasExplicitFrames && !hasExplicitSenses) return "";
         const sc = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
         const framesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
             ? (ieDictApi.getMap("ie.frames", { storyCards: sc, lowercase: true }) || {})
@@ -1933,8 +1955,6 @@ function InnerSelf(hook) {
         const sensesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
             ? (ieDictApi.getMap("ie.senses", { storyCards: sc, lowercase: true }) || {})
             : {};
-        const frames = agent.effectiveFrames;
-        const senses = agent.effectiveSenses;
         const parts = [];
         const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
@@ -2466,6 +2486,7 @@ function InnerSelf(hook) {
         }
         if (!config.allow) {
             // Early exit if Inner Self is disabled
+            IS.agent = "";
             IS.forceAgent = "";
             IS.pendingForce = null;
             deactivateThoughtCard();
@@ -3958,6 +3979,25 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
         }
 
+        // Clear any stale queued thought if the control card is marked [OFF]
+        if (Array.isArray(storyCards)) {
+            const offCard = storyCards.find(c => c && typeof c === "object"
+                && String(c.type || "").trim() === SYS_CONFIG_TYPE
+                && /^(?:Inner\s+(?:Entity|Self))\b[^\n]*\[\s*off\s*\]\s*$/i.test(String(c.title || "").trim()));
+            if (offCard) {
+                IS.agent = "";
+                IS.forceAgent = "";
+                IS.pendingForce = null;
+                IS.encoding = "";
+                const taskCard = storyCards.find(c => c && typeof c === "object"
+                    && String(c.type || "").trim() === SYS_TASK_TYPE
+                    && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+                if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                    taskCard.keys = "";
+                    taskCard.entry = "";
+                }
+            }
+        }
         // Normal input processing
         // Append a linebreak to the opening because I said so
         text = (history.length === 0) ? `${text.trimEnd()}\n\n` : text || "\u200B";
@@ -4183,6 +4223,18 @@ I hope you will have lots of fun!
         // Early exit if Inner Self is disabled
         text ||= "\u200B";
         IS.agent = "";
+        IS.forceAgent = "";
+        IS.pendingForce = null;
+        IS.encoding = "";
+        if (Array.isArray(storyCards)) {
+            const taskCard = storyCards.find(c => c && typeof c === "object"
+                && String(c.type || "").trim() === SYS_TASK_TYPE
+                && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+            if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                taskCard.keys = "";
+                taskCard.entry = "";
+            }
+        }
         return;
     }
     // Strip zero-width chars from the model output before processing

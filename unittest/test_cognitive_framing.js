@@ -7,7 +7,17 @@ const path = require("path");
 const vm = require("vm");
 
 const IE_LIB = path.resolve(__dirname, "../src/library.js");
-const PACKS_DIR = path.resolve(__dirname, "../../aid-stdio/examples/dict-packs");
+const PACKS_DIRS = [
+    path.resolve(__dirname, "../../Entity-Tune/src/dict-packs"),
+    path.resolve(__dirname, "../../aid-stdio/examples/dict-packs")
+];
+function resolvePackPath(filename) {
+    for (const dir of PACKS_DIRS) {
+        const candidate = path.join(dir, filename);
+        if (fs.existsSync(candidate)) return candidate;
+    }
+    throw new Error(`Could not locate dict pack: ${filename}`);
+}
 const AIDDict = require(path.resolve(__dirname, "../../aid-stdio/src/aid-dict.js"));
 
 const ieCode = fs.readFileSync(IE_LIB, "utf8");
@@ -74,7 +84,7 @@ console.log("=================================================================="
         "genre-wasteland.md",
         "genre-isekai-litrpg.md"
     ];
-    const cards = packFiles.map(f => parseMarkdownPack(path.join(PACKS_DIR, f)));
+    const cards = packFiles.map(f => parseMarkdownPack(resolvePackPath(f)));
     const senses = AIDDict.getMap("ie.senses", { storyCards: cards, lowercase: true });
     const frames = AIDDict.getMap("ie.frames", { storyCards: cards, lowercase: true });
     const warnings = AIDDict.getWarnings();
@@ -93,8 +103,8 @@ console.log("=================================================================="
 // 2. Cognitive framing: off injects nothing; always reads Character Story Card & Brain.keys override
 {
     const cards = [
-        parseMarkdownPack(path.join(PACKS_DIR, "frames-core.md")),
-        parseMarkdownPack(path.join(PACKS_DIR, "frames-medical.md")),
+        parseMarkdownPack(resolvePackPath("frames-core.md")),
+        parseMarkdownPack(resolvePackPath("frames-medical.md")),
         {
             type: "character",
             title: "Dr. Elena",
@@ -117,12 +127,22 @@ console.log("=================================================================="
     runCmd(v, '/ie -a "Dr. Elena" --think');
 
     // Initialize config card via /ie -i
-    const diagOff = runCmd(v, "/ie -i");
-    assert(diagOff.includes("Max Brain Chars: 4000"), `Expected default Max Brain Chars: 4000, got:\n${diagOff}`);
-    assert(diagOff.includes("Cognitive Framing: off"), `Expected default Cognitive Framing: off, got:\n${diagOff}`);
-    assert(diagOff.includes("8 senses loaded"), `Expected 8 senses loaded in /ie -i, got:\n${diagOff}`);
+    const diagDefault = runCmd(v, "/ie -i");
+    assert(diagDefault.includes("Max Brain Chars: 4000"), `Expected default Max Brain Chars: 4000, got:\n${diagDefault}`);
+    assert(diagDefault.includes("Cognitive Framing: constrained"), `Expected default Cognitive Framing: constrained, got:\n${diagDefault}`);
+    assert(diagDefault.includes("8 senses loaded"), `Expected 8 senses loaded in /ie -i, got:\n${diagDefault}`);
 
-    // Mode off -> 0 framing injected
+    // Default constrained mode auto-activates explicit per-character Story Card frames/senses
+    v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: anatomy"), `Expected constrained mode to honor explicit Story Card frames, got:\n${v.sandbox.text}`);
+
+    // Explicit mode off -> 0 framing injected even with Story Card frames
+    const offRes = runCmd(v, "/ie --framing off");
+    assert(offRes.includes("off"), `Expected framing off confirmation, got: ${offRes}`);
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Dr. Elena"');
     v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
     v.sandbox.stop = false;
     v.sandbox.InnerEntity("context");
