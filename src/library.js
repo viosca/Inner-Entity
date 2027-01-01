@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_3_0)
 //
-//   Build Generation: 2027-01-01 00:52:45 UTC
-//   Git Commit:       3937829
+//   Build Generation: 2027-01-01 09:29:24 UTC
+//   Git Commit:       ac7d150
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -26,6 +26,8 @@
 // Shared command help text used by both `/ie -h` and AID_MODULES registration
 const IE_HELP_TEXT =
     "Inner Entity Commands:\n" +
+    "  /ie --on, --enable          Enable Inner Entity\n" +
+    "  /ie --off, --disable        Disable Inner Entity (clears queued thoughts)\n" +
     "  /ie -a, --add <name> [-t] [-f] Add NPC (Story Card or PE; -f forces, -t cues)\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
@@ -48,10 +50,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-01 00:52:45 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-01 09:29:24 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "3937829";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (3937829)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "3937829", buildTime: "2027-01-01 00:52:45 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "ac7d150";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (ac7d150)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "ac7d150", buildTime: "2027-01-01 09:29:24 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -3573,6 +3575,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
+                "on|enable": { type: "boolean", description: "Enable Inner Entity" },
+                "off|disable": { type: "boolean", description: "Disable Inner Entity (clears queued thoughts)" },
                 "add|a": { type: "string", description: "Add NPC to Inner Entity (Story Card or Plot Essentials)" },
                 "force|f": { type: "boolean", description: "Allow adding NPC even without a Story Card or PE mention" },
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
@@ -3600,6 +3604,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     ? globalThis.GetoptAID.getopt(argsStr, ieSpec)
                     : null;
 
+            const hasOn = cli ? cli.hasFlag("on") : /^(?:[-]{1,2}(?:on|enable)|on|enable)\b/i.test(argsStr);
+            const hasOff = cli ? cli.hasFlag("off") : /^(?:[-]{1,2}(?:off|disable)|off|disable)\b/i.test(argsStr);
             const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
@@ -3616,7 +3622,50 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasOoc = cli ? cli.isPresent("ooc") : /(?:^|\s)(?:[-]{1,2}ooc)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
-            if (hasCancel) {
+            if (hasOn && !hasOff) {
+                config.allow = true;
+                if (config.card) {
+                    config.card.title = "Inner Entity [ON]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: true"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = true;
+                }
+                cmdOutput = `/IE on -> Inner Entity is now [ON].`;
+            } else if (hasOff) {
+                config.allow = false;
+                if (config.card) {
+                    config.card.title = "Inner Entity [OFF]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: false"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = false;
+                }
+                IS.agent = "";
+                IS.forceAgent = "";
+                IS.pendingForce = null;
+                IS.encoding = "";
+                if (Array.isArray(storyCards)) {
+                    const taskCard = storyCards.find(c => c && typeof c === "object"
+                        && String(c.type || "").trim() === SYS_TASK_TYPE
+                        && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+                    if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                        taskCard.keys = "";
+                        taskCard.entry = "";
+                    }
+                }
+                cmdOutput = `/IE off -> Inner Entity is now [OFF].`;
+            } else if (hasCancel) {
                 if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
                     const cancelled = IS.forceAgent;
                     IS.forceAgent = "";

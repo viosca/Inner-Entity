@@ -1077,7 +1077,37 @@ console.log(`==================================================================`
     if (cfg.title !== "Inner Entity [ON]" || !cfg.entry.includes("> Enable Inner Self: true")) {
         throw new Error(`Expected [ON] title toggle to re-enable IE, got title=${cfg.title}\n${cfg.entry}`);
     }
-    console.log("   ✔ Inner Entity [OFF]/[ON] title toggle, stale thought clear & Archive exclusion verified");
+
+    // Explicit CLI --off / --disable / --on / --enable sync both title & entry and clear stale thoughts
+    const runIeCmd = (cmd) => {
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+    s.state.InnerSelf.agent = "Elena";
+    s.state.InnerSelf.forceAgent = "Elena";
+    let cliOut = runIeCmd("/ie --off");
+    if (!cliOut.includes("now [OFF]") || cfg.title !== "Inner Entity [OFF]" || !cfg.entry.includes("> Enable Inner Self: false")) {
+        throw new Error(`Expected /ie --off to disable & sync card, got: ${cliOut} / ${cfg.title}`);
+    }
+    if (s.state.InnerSelf.agent !== "" || s.state.InnerSelf.forceAgent !== "") {
+        throw new Error("Expected /ie --off to clear stale IS.agent / IS.forceAgent");
+    }
+    cliOut = runIeCmd("/ie --enable");
+    if (!cliOut.includes("now [ON]") || cfg.title !== "Inner Entity [ON]" || !cfg.entry.includes("> Enable Inner Self: true")) {
+        throw new Error(`Expected /ie --enable to enable & sync card, got: ${cliOut} / ${cfg.title}`);
+    }
+    cliOut = runIeCmd("/ie --disable");
+    if (!cliOut.includes("now [OFF]") || cfg.title !== "Inner Entity [OFF]") {
+        throw new Error(`Expected /ie --disable alias to work, got: ${cliOut}`);
+    }
+    cliOut = runIeCmd("/ie --on");
+    if (!cliOut.includes("now [ON]") || cfg.title !== "Inner Entity [ON]") {
+        throw new Error(`Expected /ie --on to re-enable, got: ${cliOut}`);
+    }
+    console.log("   ✔ Inner Entity [OFF]/[ON] title toggle, CLI --on/--off/--enable/--disable, stale thought clear & Archive exclusion verified");
 }
 
 console.log(`\n==================================================================`);

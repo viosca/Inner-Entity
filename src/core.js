@@ -21,6 +21,8 @@
 // Shared command help text used by both `/ie -h` and AID_MODULES registration
 const IE_HELP_TEXT =
     "Inner Entity Commands:\n" +
+    "  /ie --on, --enable          Enable Inner Entity\n" +
+    "  /ie --off, --disable        Disable Inner Entity (clears queued thoughts)\n" +
     "  /ie -a, --add <name> [-t] [-f] Add NPC (Story Card or PE; -f forces, -t cues)\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
@@ -3564,6 +3566,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
+                "on|enable": { type: "boolean", description: "Enable Inner Entity" },
+                "off|disable": { type: "boolean", description: "Disable Inner Entity (clears queued thoughts)" },
                 "add|a": { type: "string", description: "Add NPC to Inner Entity (Story Card or Plot Essentials)" },
                 "force|f": { type: "boolean", description: "Allow adding NPC even without a Story Card or PE mention" },
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
@@ -3591,6 +3595,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     ? globalThis.GetoptAID.getopt(argsStr, ieSpec)
                     : null;
 
+            const hasOn = cli ? cli.hasFlag("on") : /^(?:[-]{1,2}(?:on|enable)|on|enable)\b/i.test(argsStr);
+            const hasOff = cli ? cli.hasFlag("off") : /^(?:[-]{1,2}(?:off|disable)|off|disable)\b/i.test(argsStr);
             const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
@@ -3607,7 +3613,50 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasOoc = cli ? cli.isPresent("ooc") : /(?:^|\s)(?:[-]{1,2}ooc)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
-            if (hasCancel) {
+            if (hasOn && !hasOff) {
+                config.allow = true;
+                if (config.card) {
+                    config.card.title = "Inner Entity [ON]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: true"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = true;
+                }
+                cmdOutput = `/IE on -> Inner Entity is now [ON].`;
+            } else if (hasOff) {
+                config.allow = false;
+                if (config.card) {
+                    config.card.title = "Inner Entity [OFF]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: false"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = false;
+                }
+                IS.agent = "";
+                IS.forceAgent = "";
+                IS.pendingForce = null;
+                IS.encoding = "";
+                if (Array.isArray(storyCards)) {
+                    const taskCard = storyCards.find(c => c && typeof c === "object"
+                        && String(c.type || "").trim() === SYS_TASK_TYPE
+                        && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+                    if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                        taskCard.keys = "";
+                        taskCard.entry = "";
+                    }
+                }
+                cmdOutput = `/IE off -> Inner Entity is now [OFF].`;
+            } else if (hasCancel) {
                 if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
                     const cancelled = IS.forceAgent;
                     IS.forceAgent = "";
