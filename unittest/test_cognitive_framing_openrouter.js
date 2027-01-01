@@ -313,6 +313,50 @@ async function run() {
     }
 
     console.log("==================================================================");
+    console.log("  2-TURN COGNITIVE DISSONANCE CHECK (strict_father, nurturant_parent)");
+    console.log("==================================================================");
+    for (const model of selectedModels) {
+        const cards = [
+            parseMarkdownPack(CORE_PACK),
+            {
+                type: "character",
+                title: "Marshal Corin",
+                keys: "Corin, Marshal Corin",
+                entry: "An aging garrison commander torn between iron discipline and protecting young recruits.",
+                description: "frames: strict_father, nurturant_parent\nsenses: somatic, auditory"
+            }
+        ];
+        const t1Story = "You watch young recruit Tomas drop his rifle during the mud-slick drill. Marshal Corin's jaw tightens as the boy's voice cracks in apology while rain drums on the parade ground.";
+        const sb = createIEVM(cards, [{ type: "story", text: t1Story }]);
+        runCmd(sb, '/ie -a "Marshal Corin" --think');
+        runCmd(sb, "/ie --framing always");
+        sb.info.actionCount++;
+        runCmd(sb, '/ie -t "Marshal Corin"');
+        sb.text = `Recent Story:\n${t1Story}`;
+        sb.stop = false;
+        sb.InnerEntity("context");
+        const r1 = await queryModel(model.id, sb.text);
+        sb.text = r1.content;
+        sb.InnerEntity("output");
+
+        const t2Story = "Moments later, an artillery shell bursts near the trench wall; Tomas throws himself over a wounded corporal in the mud, taking shrapnel across his shoulder while Marshal Corin watches.";
+        sb.history.push({ type: "story", text: t2Story });
+        sb.info.actionCount++;
+        runCmd(sb, '/ie -t "Marshal Corin"');
+        sb.text = `Recent Story:\n${t1Story}\n${t2Story}`;
+        sb.stop = false;
+        sb.InnerEntity("context");
+        const r2 = await queryModel(model.id, sb.text);
+        sb.text = r2.content;
+        sb.InnerEntity("output");
+
+        const brainCard = cards.find(c => c.type === "Brain" && String(c.title || "").includes("Marshal Corin"));
+        const lines = String(brainCard?.description || "").trim().split(/\r?\n\r?\n/);
+        console.log(`  [${model.name}]`);
+        console.log(`     T1+T2 Brain: ${lines.join(" | ")}`);
+    }
+
+    console.log("==================================================================");
     console.log("  SUMMARY BY MODEL");
     console.log("==================================================================");
     for (const m of Object.values(perModel)) {

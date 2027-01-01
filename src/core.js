@@ -1973,7 +1973,7 @@ function InnerSelf(hook) {
                         : "";
                     return `${labels[i]}: ${name}${def}`;
                 });
-                parts.push(`Framing — ${items.join("; ")}.`);
+                parts.push(`Framing — ${items.join("; ")}.${items.length >= 2 ? " Hold all in tension." : ""}`);
             }
         }
         if (Array.isArray(senses) && senses.length > 0 && senses[0] !== "off") {
