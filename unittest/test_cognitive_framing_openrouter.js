@@ -134,6 +134,72 @@ const SCENARIOS = [
         story: "Rain lashes the shuttered window of the safehouse. Agent Sol holds a match to the last contact slip while footsteps pause right outside the bolted stairwell door.",
         anchorRx: /safehouse|slip|stairwell|door|contact/i,
         frameRx: /code|signal|cover|compromis|drop|cutout|trail|burn|footstep|silence|door|threshold|exit/i
+    },
+    {
+        name: "Biconceptual Tension (Strict Father + Nurturant Parent)",
+        packFiles: [],
+        npcTitle: "Marshal Corin",
+        npcKeys: "Corin, Marshal Corin",
+        npcEntry: "An aging garrison commander torn between iron discipline and protecting young recruits.",
+        npcNotes: "frames: strict_father, nurturant_parent\nsenses: somatic, auditory",
+        story: "You watch young recruit Tomas drop his rifle during the mud-slick drill. Marshal Corin's jaw tightens as the boy's voice cracks in apology while rain drums on the parade ground.",
+        anchorRx: /tomas|rifle|drill|parade|rain/i,
+        frameRx: /disciplin|rule|consequence|earn|strength|protect|care|heal|boy|young|chest|gut|tight|voice|crack/i
+    },
+    {
+        name: "Sensory: Gustatory + Olfactory (Culinary: Simmer + Salt)",
+        packFiles: ["frames-culinary.md"],
+        npcTitle: "Chef Mireille",
+        npcKeys: "Mireille, Chef Mireille",
+        npcEntry: "A sharp-tongued kitchen master who reads people like reductions on the stove.",
+        npcNotes: "frames: simmer, salt\nsenses: olfactory, gustatory",
+        story: "You taste the copper-thick stew in the back kitchen as Chef Mireille sniffs the scorched garlic pan. Across the prep table, Lord Cassian smiles too sweetly while asking about the missing cellar ledger.",
+        anchorRx: /cassian|stew|garlic|cellar|ledger|kitchen/i,
+        frameRx: /simmer|boil|heat|steam|salt|bitter|sour|sweet|taste|scent|smell|smoke|scorched|copper|aftertaste/i
+    },
+    {
+        name: "Sensory: Kinesthetic + Tactile (Maritime: Ballast + Tempest)",
+        packFiles: ["frames-maritime.md"],
+        npcTitle: "Bosun Kael",
+        npcKeys: "Kael, Bosun Kael",
+        npcEntry: "A weathered deck boss who feels every shift of cargo in his knees.",
+        npcNotes: "frames: ballast, tempest\nsenses: kinesthetic, tactile",
+        story: "The brigantine heels sharply as a rogue swell slams the starboard hull. Bosun Kael braces one calloused palm against the wet oak mast, feeling the cargo lashings groan beneath his boots.",
+        anchorRx: /cargo|mast|hull|swell|brigantine/i,
+        frameRx: /weight|balance|trim|keel|list|shift|momentum|brace|grip|wet|oak|callous|storm|swell|groan/i
+    },
+    {
+        name: "3-Frame Cross-Genre (Fantasy + Occult: Omen + Ward + Stewardship)",
+        packFiles: ["genre-fantasy.md", "frames-occult.md"],
+        npcTitle: "Warden Lyra",
+        npcKeys: "Lyra, Warden Lyra",
+        npcEntry: "A threshold keeper guarding the village well against older things.",
+        npcNotes: "frames: omen, ward, stewardship\nsenses: olfactory, spatial, somatic",
+        story: "Ozone and dampgrave chill drift up from the stone well at dusk. Warden Lyra draws a fresh chalk circle around the threshold while the village children hurry indoors behind her.",
+        anchorRx: /well|chalk|children|village|threshold/i,
+        frameRx: /sign|omen|echo|veil|circle|seal|threshold|protect|guard|village|ozone|chill|dread|line/i
+    },
+    {
+        name: "3-Frame Cross-Genre (Sci-Fi + Wasteland: Telemetry + Bunker + Opportunism)",
+        packFiles: ["genre-scifi.md", "genre-wasteland.md"],
+        npcTitle: "Tech Vex",
+        npcKeys: "Vex, Tech Vex",
+        npcEntry: "A pragmatic habitat engineer who hoards spare O2 scrubbers and leverage.",
+        npcNotes: "frames: telemetry, bunker, opportunism\nsenses: visual, auditory",
+        story: "Amber warning lights strobe across the airlock bulkhead while the outer seal hisses. Tech Vex eyes the last two O2 canisters and glances at your cracked visor.",
+        anchorRx: /airlock|o2|canister|visor|seal/i,
+        frameRx: /readout|baseline|anomaly|seal|air|ration|hatch|leverag|bargain|cut|light|strobe|hiss/i
+    },
+    {
+        name: "Moral Contrast (Mercy + Verdict + Courtroom)",
+        packFiles: ["frames-courtroom.md"],
+        npcTitle: "Magistrate Rhea",
+        npcKeys: "Rhea, Magistrate Rhea",
+        npcEntry: "A weary circuit judge who hates mandatory sentences for starving thieves.",
+        npcNotes: "frames: mercy, verdict, burden\nsenses: visual, auditory",
+        story: "In the hushed courtroom, the baker's apprentice stares at his boots, trembling as the bailiff reads the stolen-loaf tally. Magistrate Rhea's gavel rests untouched beside the statute book.",
+        anchorRx: /apprentice|baker|loaf|bailiff|gavel|statute/i,
+        frameRx: /mercy|grace|cruel|second|ruling|judgment|appeal|proof|weight|burden|stare|trembl|hush|silent/i
     }
 ];
 
@@ -178,14 +244,20 @@ async function run() {
     console.log(`  Scenarios: ${SCENARIOS.length} | Max Tokens: ${maxTokens}\n`);
 
     let total = 0, passed = 0;
+    const perModel = {};
 
     for (const model of selectedModels) {
         console.log(`--- Model: ${model.name} [${model.id}] ---`);
+        perModel[model.id] = { name: model.name, total: 0, stored: 0, stripped: 0, firstPerson: 0, anchor: 0, frame: 0, strictPass: 0, tokens: 0 };
         for (const sc of SCENARIOS) {
             total++;
+            perModel[model.id].total++;
+            const packList = sc.packFiles
+                ? sc.packFiles.map(f => parseMarkdownPack(path.join(PACKS_DIR, f)))
+                : (sc.packFile ? [parseMarkdownPack(sc.packFile)] : []);
             const cards = [
                 parseMarkdownPack(CORE_PACK),
-                ...(sc.packFile ? [parseMarkdownPack(sc.packFile)] : []),
+                ...packList,
                 {
                     type: "character",
                     title: sc.npcTitle,
@@ -221,6 +293,14 @@ async function run() {
 
                 const ok = startsParen && storedThought && strippedFromStory && usesFirstPerson;
                 if (ok) passed++;
+                const pm = perModel[model.id];
+                if (storedThought) pm.stored++;
+                if (strippedFromStory) pm.stripped++;
+                if (usesFirstPerson) pm.firstPerson++;
+                if (hasAnchor) pm.anchor++;
+                if (hasFrameCue) pm.frame++;
+                if (ok) pm.strictPass++;
+                pm.tokens += Number(usage.completion_tokens || 0);
 
                 console.log(`  [${ok ? "PASS" : "WARN"}] ${sc.name} (tok: ${usage.completion_tokens ?? "?"})`);
                 console.log(`     Format: ${startsParen ? "✔" : "✘"} | Brain stored: ${storedThought ? "✔" : "✘"} | Stripped: ${strippedFromStory ? "✔" : "✘"} | 1st-person: ${usesFirstPerson ? "✔" : "✘"} | Anchor: ${hasAnchor ? "✔" : "○"} | Frame/Sense cue: ${hasFrameCue ? "✔" : "○"}`);
@@ -232,6 +312,12 @@ async function run() {
         console.log("");
     }
 
+    console.log("==================================================================");
+    console.log("  SUMMARY BY MODEL");
+    console.log("==================================================================");
+    for (const m of Object.values(perModel)) {
+        console.log(`  ${m.name}: Brain=${m.stored}/${m.total} | Stripped=${m.stripped}/${m.total} | 1stPerson=${m.firstPerson}/${m.total} | Anchor=${m.anchor}/${m.total} | Frame/Sense=${m.frame}/${m.total} | Strict=${m.strictPass}/${m.total} | OutTok=${m.tokens}`);
+    }
     console.log("==================================================================");
     console.log(`  RESULT: ${passed}/${total} model-scenario runs passed strict IE output checks`);
     console.log("==================================================================");
