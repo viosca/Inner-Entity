@@ -3240,6 +3240,8 @@ function InnerSelf(hook) {
                     }
                 }
             } catch (_) {}
+            const hasStoredThoughts = Object.keys(agent.brain || {}).length > 0;
+            const includeKeyOps = !interop.compactPrompt && hasStoredThoughts;
             const taskInstructions = () => shortReplyMode
                 ? `<SYSTEM>
 # OPERATING ENVIRONMENT
@@ -3264,19 +3266,19 @@ Start your output **immediately** with:
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
 - ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}${framingLine}
 
-Write or overwrite a thought (section 1).${interop.compactPrompt ? "" : " Use 2 or 3 only when a thought is already stored."}
+Write or overwrite a thought (section 1).${includeKeyOps ? " Use 2 or 3 only when a thought is already stored." : ""}
 
 ## 1) THOUGHT-WRITING FORMAT
 Start your output **immediately** with:
    **(any_key_name = \`One thought sentence.\`)**
-- Key: 1-4 words, snake_case, letters and underscores only. ${agent.name} picks it: distinct, specific, easy to recall.
+- Key: 1-4 words, snake_case, letters and underscores only (e.g. harbor_debt, pulse_check).
 - Then **ONE SINGLE SENTENCE:**
   - Write as "I" for ${agent.name}. Never write "${agent.name}" in the sentence.${effectiveRefocus}
   - Name every other character directly. Never "she", "he", "they" or "you".
   - Never repeat, novelty and uniqueness are top priorities.${motifLine}
   - ${ownership(agent.name)} thought must be short. Never hallucinate facts.
 - End the sentence with a period and backtick **inside** the parentheses; close with ".\`)".
-Reusing an existing key overwrites that thought; a new key creates one.${interop.compactPrompt ? "" : `
+Reusing an existing key overwrites that thought; a new key creates one.${!includeKeyOps ? "" : `
 
 ## 2) RENAMING A THOUGHT (KEY CHANGE)
    **(new_key_name = old_key_name)**

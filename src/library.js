@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_3_0)
 //
-//   Build Generation: 2027-01-01 11:43:42 UTC
-//   Git Commit:       510a6eb
+//   Build Generation: 2027-01-01 20:23:09 UTC
+//   Git Commit:       99c3b7d
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -50,10 +50,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-01 11:43:42 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-01 20:23:09 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "510a6eb";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (510a6eb)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "510a6eb", buildTime: "2027-01-01 11:43:42 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "99c3b7d";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (99c3b7d)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "99c3b7d", buildTime: "2027-01-01 20:23:09 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -3249,6 +3249,8 @@ function InnerSelf(hook) {
                     }
                 }
             } catch (_) {}
+            const hasStoredThoughts = Object.keys(agent.brain || {}).length > 0;
+            const includeKeyOps = !interop.compactPrompt && hasStoredThoughts;
             const taskInstructions = () => shortReplyMode
                 ? `<SYSTEM>
 # OPERATING ENVIRONMENT
@@ -3273,19 +3275,19 @@ Start your output **immediately** with:
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
 - ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}${framingLine}
 
-Write or overwrite a thought (section 1).${interop.compactPrompt ? "" : " Use 2 or 3 only when a thought is already stored."}
+Write or overwrite a thought (section 1).${includeKeyOps ? " Use 2 or 3 only when a thought is already stored." : ""}
 
 ## 1) THOUGHT-WRITING FORMAT
 Start your output **immediately** with:
    **(any_key_name = \`One thought sentence.\`)**
-- Key: 1-4 words, snake_case, letters and underscores only. ${agent.name} picks it: distinct, specific, easy to recall.
+- Key: 1-4 words, snake_case, letters and underscores only (e.g. harbor_debt, pulse_check).
 - Then **ONE SINGLE SENTENCE:**
   - Write as "I" for ${agent.name}. Never write "${agent.name}" in the sentence.${effectiveRefocus}
   - Name every other character directly. Never "she", "he", "they" or "you".
   - Never repeat, novelty and uniqueness are top priorities.${motifLine}
   - ${ownership(agent.name)} thought must be short. Never hallucinate facts.
 - End the sentence with a period and backtick **inside** the parentheses; close with ".\`)".
-Reusing an existing key overwrites that thought; a new key creates one.${interop.compactPrompt ? "" : `
+Reusing an existing key overwrites that thought; a new key creates one.${!includeKeyOps ? "" : `
 
 ## 2) RENAMING A THOUGHT (KEY CHANGE)
    **(new_key_name = old_key_name)**
