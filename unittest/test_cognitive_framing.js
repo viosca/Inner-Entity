@@ -310,6 +310,10 @@ console.log("=================================================================="
     const state = {};
     const v = createVM({ storyCards: cards, info, history: [{ type: "story", text: "Mira checks the compass." }], state });
 
+    // Register Captain Mira & initialize Inner Entity [ON] + Dict: IE Cognitive Frames
+    runCmd(v, '/ie -a "Captain Mira" --think');
+    runCmd(v, "/ie -i");
+
     // Unknown frame/sense names in Notes must not crash; known ones (ledger, auditory) still resolve
     runCmd(v, "/ie --framing always");
     v.sandbox.info.actionCount++;
@@ -317,8 +321,8 @@ console.log("=================================================================="
     v.sandbox.text = "Recent Story:\nMira checks the compass.";
     v.sandbox.stop = false;
     v.sandbox.InnerEntity("context");
-    assert(v.sandbox.text.includes("Primary: ledger"), `Expected valid fallback frame 'ledger', got:\n${v.sandbox.text}`);
-    assert(v.sandbox.text.includes("Senses: auditory"), `Expected valid fallback sense 'auditory', got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Secondary: ledger"), `Expected valid fallback frame 'ledger', got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("auditory ("), `Expected valid fallback sense 'auditory', got:\n${v.sandbox.text}`);
 
     // Archive card must not be treated as a character or spawn a Brain card
     const archOut = runCmd(v, '/ie -t "Orig: Ghost Baron"');
