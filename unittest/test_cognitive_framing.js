@@ -342,7 +342,22 @@ console.log("=================================================================="
     assert(onOut.includes("Inner Entity is now [ON]"), `Expected [ON] confirmation, got: ${onOut}`);
     assert(/Inner Entity\s*\[ON\]/i.test(cfg.title), "Expected Inner Entity [ON] card title");
 
-    console.log("   ✔ 6. [OFF]/--enable cleanup, Archive immunity, & unknown frame/sense fallback verified");
+    // 3-frame + 3-sense clip guard: Senses & guardrail must NOT be clipped off by 3 long frames
+    runCmd(v, '/ie --frame "Captain Mira" "ledger,hearth,stewardship"');
+    runCmd(v, '/ie --sense "Captain Mira" "olfactory,spatial,somatic"');
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Captain Mira"');
+    v.sandbox.text = "Recent Story:\nMira checks the compass.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: ledger"), `Expected Primary: ledger, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Secondary: hearth"), `Expected Secondary: hearth, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Tertiary: stewardship"), `Expected Tertiary: stewardship, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Hold all in tension."), `Expected tension cue, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Senses: olfactory"), `Expected Senses preserved on 3-frame stack, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Keep concrete names/facts intact."), `Expected guardrail preserved, got:\n${v.sandbox.text}`);
+
+    console.log("   ✔ 6. [OFF]/--enable cleanup, Archive immunity, unknown frame/sense fallback & 3-frame Senses clip guard verified");
 }
 
 console.log("\n==================================================================");

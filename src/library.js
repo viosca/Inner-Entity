@@ -4,8 +4,8 @@
 //
 //                      Inner Entity Minds (Ver.3_3_0)
 //
-//   Build Generation: 2027-01-01 21:00:18 UTC
-//   Git Commit:       c46ccec
+//   Build Generation: 2027-01-02 03:41:33 UTC
+//   Git Commit:       a9fa433
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -50,10 +50,10 @@ const IE_HELP_TEXT =
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
 globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-01 21:00:18 UTC";
+globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-02 03:41:33 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "c46ccec";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (c46ccec)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "c46ccec", buildTime: "2027-01-01 21:00:18 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "a9fa433";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (a9fa433)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "a9fa433", buildTime: "2027-01-02 03:41:33 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -1973,7 +1973,7 @@ function InnerSelf(hook) {
             if (frames[0] === "auto") {
                 const loaded = Object.keys(framesMap).slice(0, 6);
                 const hint = loaded.length > 0 ? ` (e.g. ${loaded.join(", ")})` : "";
-                parts.push(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`);
+                parts.push(clip(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`, 175));
             } else {
                 const labels = ["Primary", "Secondary", "Tertiary"];
                 const items = frames.slice(0, 3).map((name, i) => {
@@ -1982,7 +1982,9 @@ function InnerSelf(hook) {
                         : "";
                     return `${labels[i]}: ${name}${def}`;
                 });
-                parts.push(`Framing — ${items.join("; ")}.${items.length >= 2 ? " Hold all in tension." : ""}`);
+                const suffix = items.length >= 2 ? " Hold all in tension." : "";
+                const head = `Framing — ${items.join("; ")}.`;
+                parts.push(`${clip(head, 175 - suffix.length)}${suffix}`);
             }
         }
         if (Array.isArray(senses) && senses.length > 0 && senses[0] !== "off") {
@@ -1995,13 +1997,12 @@ function InnerSelf(hook) {
                         : "";
                     return `${name}${def}`;
                 });
-                parts.push(`Senses: ${items.join(" > ")}.`);
+                parts.push(clip(`Senses: ${items.join(" > ")}.`, 110));
             }
         }
         if (parts.length === 0) return "";
         const guardrail = "Keep concrete names/facts intact.";
-        const body = clip(parts.join(" "), 240 - guardrail.length - 1);
-        return `\n- ${body} ${guardrail}`;
+        return `\n- ${parts.join(" ")} ${guardrail}`;
     };
 
     const IE_CORE_FRAMES_PACK = Object.freeze({"id":"ie-frames-core","title":"Dict: IE Cognitive Frames","entry":"id: ie-frames-core\nversion: 1.0.0\nlang: *\npriority: 15\nmode: merge\n# Auto-seeded by Inner-Entity. Rename with [OFF] to disable.\n# Custom SysDict packs (priority: 20+) override these entries.","description":"ie.senses:\n  visual: \"light, shadow, posture, gaze, color, and small visual tells\"\n  auditory: \"tone of voice, cadence, silence, footsteps, and ambient sound\"\n  tactile: \"texture, pressure, temperature, grit, sharpness, and contact\"\n  olfactory: \"scent, smoke, iron, rain, perfume, rot, and stale air\"\n  gustatory: \"taste, bitterness, salt, metallic tang, hunger, and thirst\"\n  kinesthetic: \"weight, balance, momentum, reach, stillness, and recoil\"\n  somatic: \"pulse, gut knot, chest tightness, dread, chill, and adrenaline\"\n  spatial: \"exits, sightlines, high ground, crowding, and personal thresholds\"\nie.frames:\n  ledger: \"trust and favors as bookkeeping: debts, tallies, margins, owing, and default\"\n  hearth: \"safety and belonging as shelter: warmth, embers, drafts, and locked doors\"\n  hunt: \"conflict and desire as pursuit: predator, prey, tracks, patience, and ambush\"\n  war: \"rivalry as battle: front lines, flanks, truces, sieges, terrain, and attrition\"\n  weather: \"mood and tension as climate: pressure drops, calm before storms, frost, and thaw\"\n  garden: \"growth and bonds as tending: seeds, roots, pruning, weeds, seasons, and rot\"\n  theater: \"social life as performance: masks, scripts, cues, rehearsals, and stagecraft\"\n  game: \"strategy as play: gambits, bluffs, tells, stakes, odds, and leverage\"\n  journey: \"choices as travel: crossroads, burdens, footing, detours, and milestones\"\n  architecture: \"character and institutions as structure: foundations, cracks, pillars, and facades\"\n  music: \"interaction as rhythm: harmony, dissonance, tempo, silence, and resonance\"\n  law: \"conduct as judgment: precedent, oaths, evidence, verdicts, and reparation\"\n  trade: \"relationships as exchange: bargains, collateral, goodwill, and fair value\"\n  river: \"time and emotion as water: currents, eddies, shallows, flooding, and drift\"\n  fire: \"passion and danger as flame: sparks, kindling, heat, smoke, and ash\"\n  clockwork: \"plans as mechanism: gears, tension, tolerances, springs, and timing\"\n  strict_father: \"order through discipline and authority: self-reliance, clear rules, earned reward, strength, and firm consequences\"\n  nurturant_parent: \"order through empathy and care: protection, mutual responsibility, growth, fairness, and healing harm\"\n  stewardship: \"benevolence as caretaking: lifting others, protecting the vulnerable, and shared flourishing\"\n  mercy: \"grace over strictness: second chances, easing suffering, and refusing needless cruelty\"\n  dominion: \"malevolence as ownership: subjugation, hierarchy as control, breaking wills, and zero-sum power\"\n  spite: \"malice as grievance: cruelty, humiliation, settling scores, and delighting in another's fall\"\n  opportunism: \"self-interest as advantage: shifting loyalties, extracting leverage, and cutting losses\""});

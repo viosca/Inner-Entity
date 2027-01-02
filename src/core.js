@@ -1964,7 +1964,7 @@ function InnerSelf(hook) {
             if (frames[0] === "auto") {
                 const loaded = Object.keys(framesMap).slice(0, 6);
                 const hint = loaded.length > 0 ? ` (e.g. ${loaded.join(", ")})` : "";
-                parts.push(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`);
+                parts.push(clip(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`, 175));
             } else {
                 const labels = ["Primary", "Secondary", "Tertiary"];
                 const items = frames.slice(0, 3).map((name, i) => {
@@ -1973,7 +1973,9 @@ function InnerSelf(hook) {
                         : "";
                     return `${labels[i]}: ${name}${def}`;
                 });
-                parts.push(`Framing — ${items.join("; ")}.${items.length >= 2 ? " Hold all in tension." : ""}`);
+                const suffix = items.length >= 2 ? " Hold all in tension." : "";
+                const head = `Framing — ${items.join("; ")}.`;
+                parts.push(`${clip(head, 175 - suffix.length)}${suffix}`);
             }
         }
         if (Array.isArray(senses) && senses.length > 0 && senses[0] !== "off") {
@@ -1986,13 +1988,12 @@ function InnerSelf(hook) {
                         : "";
                     return `${name}${def}`;
                 });
-                parts.push(`Senses: ${items.join(" > ")}.`);
+                parts.push(clip(`Senses: ${items.join(" > ")}.`, 110));
             }
         }
         if (parts.length === 0) return "";
         const guardrail = "Keep concrete names/facts intact.";
-        const body = clip(parts.join(" "), 240 - guardrail.length - 1);
-        return `\n- ${body} ${guardrail}`;
+        return `\n- ${parts.join(" ")} ${guardrail}`;
     };
 
     const IE_CORE_FRAMES_PACK = /* __EMBED_IE_CORE_FRAMES_PACK__ */ null;
