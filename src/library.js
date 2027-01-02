@@ -2,10 +2,10 @@
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.3_3_0)
+//                      Inner Entity Minds (Ver.3_3_1)
 //
-//   Build Generation: 2026-12-30 05:10:22 UTC
-//   Git Commit:       0a2acb6
+//   Build Generation: 2027-01-02 04:28:23 UTC
+//   Git Commit:       3632102
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -17,7 +17,7 @@
 //   Manager to combine character minds with structured Named Entity Recognition.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.3_3_0 ===
+//   line reads: === Inner Entity build Ver.3_3_1 ===
 //
 // ============================================================================
 
@@ -26,6 +26,8 @@
 // Shared command help text used by both `/ie -h` and AID_MODULES registration
 const IE_HELP_TEXT =
     "Inner Entity Commands:\n" +
+    "  /ie --on, --enable          Enable Inner Entity\n" +
+    "  /ie --off, --disable        Disable Inner Entity (clears queued thoughts)\n" +
     "  /ie -a, --add <name> [-t] [-f] Add NPC (Story Card or PE; -f forces, -t cues)\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
@@ -47,11 +49,11 @@ const IE_HELP_TEXT =
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2026-12-30 05:10:22 UTC";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_3_1";
+globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-02 04:28:23 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "0a2acb6";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (0a2acb6)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "0a2acb6", buildTime: "2026-12-30 05:10:22 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "3632102";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_1 [minds] (3632102)"; const _iem = { name: "inner-entity", version: "3.3.1", flavor: "minds", gitHash: "3632102", buildTime: "2027-01-02 04:28:23 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -361,7 +363,7 @@ globalThis.MainSettings = (class MainSettings {
     // (0 or 800..30000)
     ,
     // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
-    COGNITIVE_FRAMING: "off"
+    COGNITIVE_FRAMING: "constrained"
     // ("off", "constrained", "always")
     ,
     // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
@@ -594,7 +596,7 @@ function InnerSelf(hook) {
     // (0 or 800..30000)
     ,
     // Pluggable cognitive metaphor & sensory framing mode ("off", "constrained", or "always")
-    COGNITIVE_FRAMING: "off"
+    COGNITIVE_FRAMING: "constrained"
     // ("off", "constrained", "always")
     ,
     // Default metaphor frame list ("auto", "off", or comma-separated keys from SysDict ie.frames)
@@ -1250,7 +1252,7 @@ function InnerSelf(hook) {
             if (!card) continue;
             const cardType = String(card.type || "").trim();
             const lowerType = cardType.toLowerCase();
-            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict") {
+            if (cardType === SYS_CONFIG_TYPE || cardType === SYS_TASK_TYPE || cardType === SYS_DICT_TYPE || lowerType === "brain" || lowerType === "sysdict" || lowerType === "archive") {
                 continue;
             }
             if (typeof card.entry === "string" && card.entry.includes("Enable Inner Self:")) {
@@ -1783,6 +1785,24 @@ function InnerSelf(hook) {
             }
         }
         config.agents = mergedAgents;
+        // Default config.allow before syncing title so legacy cards missing "Enable Inner Self:" don't flip to [OFF]
+        if (typeof config.allow !== "boolean") {
+            config.allow = Boolean(S.IS_INNER_SELF_ENABLED_BY_DEFAULT);
+        }
+        // Honor "Inner Entity [OFF]" / "[ON]" title toggles alongside entry "Enable Inner Self:"
+        const rawCfgTitle = String(config.card.title || "").trim();
+        const titleWantsOff = /\[\s*off\s*\]\s*$/i.test(rawCfgTitle);
+        const titleWantsOn = /\[\s*on\s*\]\s*$/i.test(rawCfgTitle);
+        const prevBackupAllow = (IS.configBackup && typeof IS.configBackup.allow === "boolean") ? IS.configBackup.allow : null;
+        if (prevBackupAllow !== null) {
+            if (titleWantsOff && prevBackupAllow === true && config.allow === true) {
+                config.allow = false;
+            } else if (titleWantsOn && prevBackupAllow === false && config.allow === false) {
+                config.allow = true;
+            }
+        } else if (titleWantsOff && config.allow === true && !rawCfgTitle.includes("\n")) {
+            config.allow = false;
+        }
         // Update the card with the canonical SysConfig format so it sticks after the hook ends
         config.card.type = SYS_CONFIG_TYPE;
         config.card.title = config.allow ? "Inner Entity [ON]" : "Inner Entity [OFF]";
@@ -1897,7 +1917,7 @@ function InnerSelf(hook) {
         const res = { maxChars: null, frames: null, senses: null };
         const needle = foldAccent(cleanAgent(agentName)).toLowerCase();
         if (!needle || typeof storyCards === "undefined" || !Array.isArray(storyCards)) return res;
-        const SYS_EXCLUDED = new Set(["brain", "sysconfig", "systask", "sysdict", "sysdata"]);
+        const SYS_EXCLUDED = new Set(["brain", "sysconfig", "systask", "sysdict", "sysdata", "archive"]);
         const card = storyCards.find(c => {
             if (!c || typeof c !== "object") return false;
             const cType = String(c.type || "").trim().toLowerCase();
@@ -1934,7 +1954,11 @@ function InnerSelf(hook) {
     const buildCognitiveFramingLine = (agent, constrained, framingMode = "off") => {
         const mode = framingMode || "off";
         if (mode === "off") return "";
-        if (mode === "constrained" && !constrained) return "";
+        const frames = agent.effectiveFrames;
+        const senses = agent.effectiveSenses;
+        const hasExplicitFrames = Array.isArray(frames) && frames.length > 0 && frames[0] !== "auto" && frames[0] !== "off";
+        const hasExplicitSenses = Array.isArray(senses) && senses.length > 0 && senses[0] !== "auto" && senses[0] !== "off";
+        if (mode === "constrained" && !constrained && !hasExplicitFrames && !hasExplicitSenses) return "";
         const sc = (typeof storyCards !== "undefined" && Array.isArray(storyCards)) ? storyCards : [];
         const framesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
             ? (ieDictApi.getMap("ie.frames", { storyCards: sc, lowercase: true }) || {})
@@ -1942,8 +1966,6 @@ function InnerSelf(hook) {
         const sensesMap = (ieDictApi && typeof ieDictApi.getMap === "function")
             ? (ieDictApi.getMap("ie.senses", { storyCards: sc, lowercase: true }) || {})
             : {};
-        const frames = agent.effectiveFrames;
-        const senses = agent.effectiveSenses;
         const parts = [];
         const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
@@ -1951,7 +1973,7 @@ function InnerSelf(hook) {
             if (frames[0] === "auto") {
                 const loaded = Object.keys(framesMap).slice(0, 6);
                 const hint = loaded.length > 0 ? ` (e.g. ${loaded.join(", ")})` : "";
-                parts.push(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`);
+                parts.push(clip(`Frame distilled thoughts via a conceptual metaphor/parable fitting ${agent.name}${hint}.`, 175));
             } else {
                 const labels = ["Primary", "Secondary", "Tertiary"];
                 const items = frames.slice(0, 3).map((name, i) => {
@@ -1960,7 +1982,9 @@ function InnerSelf(hook) {
                         : "";
                     return `${labels[i]}: ${name}${def}`;
                 });
-                parts.push(`Framing — ${items.join("; ")}.`);
+                const suffix = items.length >= 2 ? " Hold all in tension." : "";
+                const head = `Framing — ${items.join("; ")}.`;
+                parts.push(`${clip(head, 175 - suffix.length)}${suffix}`);
             }
         }
         if (Array.isArray(senses) && senses.length > 0 && senses[0] !== "off") {
@@ -1973,13 +1997,12 @@ function InnerSelf(hook) {
                         : "";
                     return `${name}${def}`;
                 });
-                parts.push(`Senses: ${items.join(" > ")}.`);
+                parts.push(clip(`Senses: ${items.join(" > ")}.`, 110));
             }
         }
         if (parts.length === 0) return "";
         const guardrail = "Keep concrete names/facts intact.";
-        const body = clip(parts.join(" "), 240 - guardrail.length - 1);
-        return `\n- ${body} ${guardrail}`;
+        return `\n- ${parts.join(" ")} ${guardrail}`;
     };
 
     const IE_CORE_FRAMES_PACK = Object.freeze({"id":"ie-frames-core","title":"Dict: IE Cognitive Frames","entry":"id: ie-frames-core\nversion: 1.0.0\nlang: *\npriority: 15\nmode: merge\n# Auto-seeded by Inner-Entity. Rename with [OFF] to disable.\n# Custom SysDict packs (priority: 20+) override these entries.","description":"ie.senses:\n  visual: \"light, shadow, posture, gaze, color, and small visual tells\"\n  auditory: \"tone of voice, cadence, silence, footsteps, and ambient sound\"\n  tactile: \"texture, pressure, temperature, grit, sharpness, and contact\"\n  olfactory: \"scent, smoke, iron, rain, perfume, rot, and stale air\"\n  gustatory: \"taste, bitterness, salt, metallic tang, hunger, and thirst\"\n  kinesthetic: \"weight, balance, momentum, reach, stillness, and recoil\"\n  somatic: \"pulse, gut knot, chest tightness, dread, chill, and adrenaline\"\n  spatial: \"exits, sightlines, high ground, crowding, and personal thresholds\"\nie.frames:\n  ledger: \"trust and favors as bookkeeping: debts, tallies, margins, owing, and default\"\n  hearth: \"safety and belonging as shelter: warmth, embers, drafts, and locked doors\"\n  hunt: \"conflict and desire as pursuit: predator, prey, tracks, patience, and ambush\"\n  war: \"rivalry as battle: front lines, flanks, truces, sieges, terrain, and attrition\"\n  weather: \"mood and tension as climate: pressure drops, calm before storms, frost, and thaw\"\n  garden: \"growth and bonds as tending: seeds, roots, pruning, weeds, seasons, and rot\"\n  theater: \"social life as performance: masks, scripts, cues, rehearsals, and stagecraft\"\n  game: \"strategy as play: gambits, bluffs, tells, stakes, odds, and leverage\"\n  journey: \"choices as travel: crossroads, burdens, footing, detours, and milestones\"\n  architecture: \"character and institutions as structure: foundations, cracks, pillars, and facades\"\n  music: \"interaction as rhythm: harmony, dissonance, tempo, silence, and resonance\"\n  law: \"conduct as judgment: precedent, oaths, evidence, verdicts, and reparation\"\n  trade: \"relationships as exchange: bargains, collateral, goodwill, and fair value\"\n  river: \"time and emotion as water: currents, eddies, shallows, flooding, and drift\"\n  fire: \"passion and danger as flame: sparks, kindling, heat, smoke, and ash\"\n  clockwork: \"plans as mechanism: gears, tension, tolerances, springs, and timing\"\n  strict_father: \"order through discipline and authority: self-reliance, clear rules, earned reward, strength, and firm consequences\"\n  nurturant_parent: \"order through empathy and care: protection, mutual responsibility, growth, fairness, and healing harm\"\n  stewardship: \"benevolence as caretaking: lifting others, protecting the vulnerable, and shared flourishing\"\n  mercy: \"grace over strictness: second chances, easing suffering, and refusing needless cruelty\"\n  dominion: \"malevolence as ownership: subjugation, hierarchy as control, breaking wills, and zero-sum power\"\n  spite: \"malice as grievance: cruelty, humiliation, settling scores, and delighting in another's fall\"\n  opportunism: \"self-interest as advantage: shifting loyalties, extracting leverage, and cutting losses\""});
@@ -1988,41 +2011,14 @@ function InnerSelf(hook) {
         if (!IE_CORE_FRAMES_PACK) return 0;
         if (typeof storyCards === "undefined" || !Array.isArray(storyCards)) return 0;
         if (!force && IS.framesSeeded) return 0;
-        const slugId = (raw) => String(raw || "")
-            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
-            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
-            .trim()
-            .toLowerCase()
-            .replace(/[^a-z0-9._-]+/g, "-")
-            .replace(/^-+|-+$/g, "");
-        const knownIds = new Set(["ie-frames-core", "frames-core", "ie-cognitive-frames"]);
-        const exists = storyCards.some(c => {
-            if (!c || typeof c !== "object") return false;
-            if (String(c.type || "").trim().toLowerCase() !== "sysdict") return false;
-            const entryStr = String(c.entry || "");
-            const m = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
-            if (m && knownIds.has(slugId(m[1]))) return true;
-            return knownIds.has(slugId(c.title || ""));
-        });
         IS.framesSeeded = true;
-        if (exists) return 0;
-        const beforeLen = storyCards.length;
-        if (typeof addStoryCard === "function") {
-            addStoryCard("", IE_CORE_FRAMES_PACK.entry, SYS_DICT_TYPE, IE_CORE_FRAMES_PACK.title, IE_CORE_FRAMES_PACK.description);
-        }
-        if (storyCards.length === beforeLen) {
-            storyCards.push({
-                title: IE_CORE_FRAMES_PACK.title,
-                keys: "",
-                entry: IE_CORE_FRAMES_PACK.entry,
-                type: SYS_DICT_TYPE,
-                description: IE_CORE_FRAMES_PACK.description
+        if (ieDictApi && typeof ieDictApi.seedPacks === "function") {
+            const packSpec = Object.assign({}, IE_CORE_FRAMES_PACK, {
+                aliases: ["frames-core", "ie-cognitive-frames"]
             });
+            return ieDictApi.seedPacks([packSpec], { storyCards }).added;
         }
-        if (ieDictApi && typeof ieDictApi.clearCache === "function") {
-            ieDictApi.clearCache();
-        }
-        return 1;
+        return 0;
     };
 
     class Agent {
@@ -2502,6 +2498,7 @@ function InnerSelf(hook) {
         }
         if (!config.allow) {
             // Early exit if Inner Self is disabled
+            IS.agent = "";
             IS.forceAgent = "";
             IS.pendingForce = null;
             deactivateThoughtCard();
@@ -3253,6 +3250,8 @@ function InnerSelf(hook) {
                     }
                 }
             } catch (_) {}
+            const hasStoredThoughts = Object.keys(agent.brain || {}).length > 0;
+            const includeKeyOps = !interop.compactPrompt && hasStoredThoughts;
             const taskInstructions = () => shortReplyMode
                 ? `<SYSTEM>
 # OPERATING ENVIRONMENT
@@ -3277,19 +3276,19 @@ Start your output **immediately** with:
 - ${agent.name} is a character in the story AND an agent with private goals, pursued without ${ownership(config.player)} awareness.
 - ${agent.name} maintains own brain, favouring information density and long-term planning, and behaves believably.${hintLine}${framingLine}
 
-Write or overwrite a thought (section 1).${interop.compactPrompt ? "" : " Use 2 or 3 only when a thought is already stored."}
+Write or overwrite a thought (section 1).${includeKeyOps ? " Use 2 or 3 only when a thought is already stored." : ""}
 
 ## 1) THOUGHT-WRITING FORMAT
 Start your output **immediately** with:
    **(any_key_name = \`One thought sentence.\`)**
-- Key: 1-4 words, snake_case, letters and underscores only. ${agent.name} picks it: distinct, specific, easy to recall.
+- Key: 1-4 words, snake_case, letters and underscores only (e.g. harbor_debt, pulse_check).
 - Then **ONE SINGLE SENTENCE:**
   - Write as "I" for ${agent.name}. Never write "${agent.name}" in the sentence.${effectiveRefocus}
   - Name every other character directly. Never "she", "he", "they" or "you".
   - Never repeat, novelty and uniqueness are top priorities.${motifLine}
   - ${ownership(agent.name)} thought must be short. Never hallucinate facts.
 - End the sentence with a period and backtick **inside** the parentheses; close with ".\`)".
-Reusing an existing key overwrites that thought; a new key creates one.${interop.compactPrompt ? "" : `
+Reusing an existing key overwrites that thought; a new key creates one.${!includeKeyOps ? "" : `
 
 ## 2) RENAMING A THOUGHT (KEY CHANGE)
    **(new_key_name = old_key_name)**
@@ -3579,6 +3578,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const flavor = globalThis.INNER_ENTITY_FLAVOR || "minds";
 
             const ieSpec = {
+                "on|enable": { type: "boolean", description: "Enable Inner Entity" },
+                "off|disable": { type: "boolean", description: "Disable Inner Entity (clears queued thoughts)" },
                 "add|a": { type: "string", description: "Add NPC to Inner Entity (Story Card or Plot Essentials)" },
                 "force|f": { type: "boolean", description: "Allow adding NPC even without a Story Card or PE mention" },
                 "think|t": { type: "boolean", description: "Cue immediate thought formation on next turn" },
@@ -3606,6 +3607,8 @@ The key must already exist and the thought is erased permanently. Choose the mos
                     ? globalThis.GetoptAID.getopt(argsStr, ieSpec)
                     : null;
 
+            const hasOn = cli ? cli.hasFlag("on") : /^(?:[-]{1,2}(?:on|enable)|on|enable)\b/i.test(argsStr);
+            const hasOff = cli ? cli.hasFlag("off") : /^(?:[-]{1,2}(?:off|disable)|off|disable)\b/i.test(argsStr);
             const hasCancel = cli ? cli.hasFlag("cancel") : /^(?:[-]{1,2}(?:cancel|abort)|cancel|abort)\b/i.test(argsStr);
             const hasAdd = cli ? cli.isPresent("add") : /(?:^|\s)(?:[-]{1,2}(?:a|add)|add)(?:\s|$)/i.test(argsStr);
             const hasThink = cli ? cli.hasFlag("think") : /(?:^|\s)(?:[-]{1,2}(?:t|think)|think)(?:\s|$)/i.test(argsStr);
@@ -3622,7 +3625,50 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasOoc = cli ? cli.isPresent("ooc") : /(?:^|\s)(?:[-]{1,2}ooc)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
-            if (hasCancel) {
+            if (hasOn && !hasOff) {
+                config.allow = true;
+                if (config.card) {
+                    config.card.title = "Inner Entity [ON]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: true"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = true;
+                }
+                cmdOutput = `/IE on -> Inner Entity is now [ON].`;
+            } else if (hasOff) {
+                config.allow = false;
+                if (config.card) {
+                    config.card.title = "Inner Entity [OFF]";
+                    if (typeof config.card.entry === "string") {
+                        config.card.entry = config.card.entry.replace(
+                            />\s*Enable\s+Inner\s+Self\s*:\s*\S+/i,
+                            "> Enable Inner Self: false"
+                        );
+                    }
+                }
+                if (IS.configBackup && typeof IS.configBackup === "object") {
+                    IS.configBackup.allow = false;
+                }
+                IS.agent = "";
+                IS.forceAgent = "";
+                IS.pendingForce = null;
+                IS.encoding = "";
+                if (Array.isArray(storyCards)) {
+                    const taskCard = storyCards.find(c => c && typeof c === "object"
+                        && String(c.type || "").trim() === SYS_TASK_TYPE
+                        && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+                    if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                        taskCard.keys = "";
+                        taskCard.entry = "";
+                    }
+                }
+                cmdOutput = `/IE off -> Inner Entity is now [OFF].`;
+            } else if (hasCancel) {
                 if (typeof IS.forceAgent === "string" && IS.forceAgent.trim() !== "") {
                     const cancelled = IS.forceAgent;
                     IS.forceAgent = "";
@@ -3994,6 +4040,25 @@ The key must already exist and the thought is erased permanently. Choose the mos
             }
         }
 
+        // Clear any stale queued thought if the control card is marked [OFF]
+        if (Array.isArray(storyCards)) {
+            const offCard = storyCards.find(c => c && typeof c === "object"
+                && String(c.type || "").trim() === SYS_CONFIG_TYPE
+                && /^(?:Inner\s+(?:Entity|Self))\b[^\n]*\[\s*off\s*\]\s*$/i.test(String(c.title || "").trim()));
+            if (offCard) {
+                IS.agent = "";
+                IS.forceAgent = "";
+                IS.pendingForce = null;
+                IS.encoding = "";
+                const taskCard = storyCards.find(c => c && typeof c === "object"
+                    && String(c.type || "").trim() === SYS_TASK_TYPE
+                    && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+                if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                    taskCard.keys = "";
+                    taskCard.entry = "";
+                }
+            }
+        }
         // Normal input processing
         // Append a linebreak to the opening because I said so
         text = (history.length === 0) ? `${text.trimEnd()}\n\n` : text || "\u200B";
@@ -4219,6 +4284,18 @@ I hope you will have lots of fun!
         // Early exit if Inner Self is disabled
         text ||= "\u200B";
         IS.agent = "";
+        IS.forceAgent = "";
+        IS.pendingForce = null;
+        IS.encoding = "";
+        if (Array.isArray(storyCards)) {
+            const taskCard = storyCards.find(c => c && typeof c === "object"
+                && String(c.type || "").trim() === SYS_TASK_TYPE
+                && /^Inner\s+(?:Entity|Self)\s+Task\b/i.test(String(c.title || "").trim()));
+            if (taskCard && (taskCard.keys !== "" || taskCard.entry !== "")) {
+                taskCard.keys = "";
+                taskCard.entry = "";
+            }
+        }
         return;
     }
     // Strip zero-width chars from the model output before processing
@@ -6182,9 +6259,9 @@ globalThis.InnerEntity = InnerEntity;
 // BUNDLED I/O & MP RUNTIME (AID-STDIO)
 // ============================================================================
 
-var AID_STDIO_VERSION = "1.2.0";
-var AID_STDIO_GIT_HASH = "f9dac6c";
-var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
+var AID_STDIO_VERSION = "1.2.1";
+var AID_STDIO_GIT_HASH = "24b60d8";
+var AID_STDIO_TIMESTAMP = "2027-01-02 04:27:19 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon
@@ -7332,6 +7409,189 @@ var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
         rt.warnings.length = 0;
     }
 
+    // ========================================================================
+    // SysDict Story Card Lifecycle Helpers (Shared by IE, Loca-LoLa, Tuners)
+    // ========================================================================
+
+    function normalizeCardMatchSlug(raw) {
+        return String(raw || "")
+            .replace(/^Dict(?:\s*Pack)?\s*:\s*/i, "")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim()
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+    }
+
+    function toIdSlugSet(idOrAliases) {
+        const set = new Set();
+        const items = Array.isArray(idOrAliases) ? idOrAliases : [idOrAliases];
+        for (const item of items) {
+            const s = normalizeCardMatchSlug(item);
+            if (s) set.add(s);
+        }
+        return set;
+    }
+
+    function findPackCard(storyCards, idOrAliases) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards({});
+        if (!Array.isArray(cards) || cards.length === 0) return null;
+        const targets = toIdSlugSet(idOrAliases);
+        if (targets.size === 0) return null;
+
+        for (const card of cards) {
+            if (!card || typeof card !== "object") continue;
+            if (String(card.type || "").trim().toLowerCase() !== "sysdict") continue;
+            const entryStr = String(card.entry || "");
+            const idMatch = entryStr.match(/^#?\s*id\s*:\s*(.+)$/im);
+            if (idMatch && idMatch[1] && targets.has(normalizeCardMatchSlug(idMatch[1]))) {
+                return card;
+            }
+            const titleSlug = normalizeCardMatchSlug(card.title || "");
+            if (titleSlug && targets.has(titleSlug)) {
+                return card;
+            }
+        }
+        return null;
+    }
+
+    function upsertNewPackCard(cards, pack, addFn) {
+        const title = String(pack.title || `Dict Pack: ${pack.id} [ON]`).trim();
+        const entry = String(pack.entry || "");
+        const description = String(pack.description || "");
+        const beforeLen = cards.length;
+        if (typeof addFn === "function") {
+            addFn("", entry, "SysDict", title, description);
+        }
+        if (cards.length === beforeLen) {
+            const created = { title, keys: "", entry, type: "SysDict", description };
+            cards.push(created);
+            return created;
+        }
+        return cards[cards.length - 1];
+    }
+
+    function seedPacks(packs, opts = {}) {
+        const cards = Array.isArray(opts.storyCards) ? opts.storyCards : getStoryCards(opts);
+        const list = Array.isArray(packs) ? packs : (packs ? [packs] : []);
+        const skipExisting = opts.skipExisting !== false;
+        const addFn = typeof opts.addStoryCard === "function"
+            ? opts.addStoryCard
+            : (typeof addStoryCard === "function"
+                ? addStoryCard
+                : (typeof globalThis !== "undefined" && typeof globalThis.addStoryCard === "function" ? globalThis.addStoryCard : null));
+
+        const ids = [];
+        let added = 0;
+        let skipped = 0;
+
+        if (!Array.isArray(cards)) {
+            return { added: 0, skipped: list.length, ids: [] };
+        }
+
+        for (const pack of list) {
+            if (!pack || typeof pack !== "object") continue;
+            const packId = normalizeCardMatchSlug(pack.id || pack.title || "");
+            const aliases = [packId, pack.title || ""];
+            if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+
+            if (skipExisting && findPackCard(cards, aliases)) {
+                skipped++;
+                continue;
+            }
+
+            upsertNewPackCard(cards, pack, addFn);
+            if (packId) ids.push(packId);
+            added++;
+        }
+
+        if (added > 0) {
+            clearCache();
+        }
+        return { added, skipped, ids };
+    }
+
+    function formatToggleTitle(title, enabled) {
+        const base = String(title || "Dict Pack")
+            .replace(/\s*\[(?:ON|OFF|Disabled|Active|Inactive)\]\s*$/i, "")
+            .trim();
+        return `${base} [${enabled ? "ON" : "OFF"}]`;
+    }
+
+    function setPackEnabled(storyCards, idOrAliases, enabled) {
+        const want = Boolean(enabled);
+        const card = findPackCard(storyCards, idOrAliases);
+        if (!card) {
+            return { found: false, changed: false, enabled: want, card: null };
+        }
+        const curTitle = String(card.title || "").trim();
+        const curEnabled = !DISABLED_TITLE_RX.test(curTitle);
+        const nextTitle = formatToggleTitle(curTitle, want);
+        const changed = curTitle !== nextTitle || curEnabled !== want;
+        if (changed) {
+            card.title = nextTitle;
+            clearCache();
+        }
+        return { found: true, changed, enabled: want, card };
+    }
+
+    function resetPack(storyCards, pack, opts = {}) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards(opts);
+        if (!Array.isArray(cards) || !pack || typeof pack !== "object") {
+            return { action: "noop", card: null };
+        }
+        const aliases = [pack.id || "", pack.title || ""];
+        if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+        const existing = findPackCard(cards, aliases);
+        if (existing) {
+            existing.title = String(pack.title || formatToggleTitle(existing.title, true)).trim();
+            existing.keys = "";
+            existing.type = "SysDict";
+            existing.entry = String(pack.entry || "");
+            existing.description = String(pack.description || "");
+            clearCache();
+            return { action: "reset", card: existing };
+        }
+        const addFn = typeof opts.addStoryCard === "function"
+            ? opts.addStoryCard
+            : (typeof addStoryCard === "function"
+                ? addStoryCard
+                : (typeof globalThis !== "undefined" && typeof globalThis.addStoryCard === "function" ? globalThis.addStoryCard : null));
+        const created = upsertNewPackCard(cards, pack, addFn);
+        clearCache();
+        return { action: "seeded", card: created };
+    }
+
+    function getCatalogStatus(storyCards, catalog) {
+        const cards = Array.isArray(storyCards) ? storyCards : getStoryCards({});
+        const list = Array.isArray(catalog) ? catalog : [];
+        return list.map(pack => {
+            const aliases = [pack.id || "", pack.title || ""];
+            if (Array.isArray(pack.aliases)) aliases.push(...pack.aliases);
+            const card = findPackCard(cards, aliases);
+            const meta = {
+                id: normalizeCardMatchSlug(pack.id || pack.title || ""),
+                version: "1.0.0",
+                lang: pack.lang || "*",
+                priority: Number.isFinite(Number(pack.priority)) ? Number(pack.priority) : 50,
+                mode: "merge"
+            };
+            parseMetaLines(String(card ? card.entry : pack.entry || ""), meta);
+            let status = "unseeded";
+            if (card) {
+                status = DISABLED_TITLE_RX.test(String(card.title || "").trim()) ? "off" : "on";
+            }
+            return {
+                id: meta.id,
+                title: String(pack.title || (card ? card.title : meta.id)),
+                status,
+                priority: meta.priority,
+                lang: meta.lang,
+                card
+            };
+        });
+    }
+
     return {
         BUILTIN_COMMON_PACKS,
         escapeRegExp,
@@ -7348,7 +7608,12 @@ var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
         listPacks,
         explain,
         getWarnings,
-        clearCache
+        clearCache,
+        findPackCard,
+        seedPacks,
+        setPackEnabled,
+        resetPack,
+        getCatalogStatus
     };
 });
 
@@ -8132,7 +8397,20 @@ var AID_STDIO_TIMESTAMP = "2026-12-30 05:09:57 UTC";
 
     function beginModuleInput(modId, rawInput, env = {}) {
         const st = env.state || (typeof state === "object" ? state : null);
-        if (st && st._aid_fd) delete st._aid_fd;
+        const turnNum = env.info && Number.isInteger(env.info.actionCount) ? env.info.actionCount : -1;
+        if (st && st._aid_fd) {
+            const sameTurnClaimed = Boolean(
+                st._aid_fd.ownerMod &&
+                st._aid_fd.ownerMod !== modId &&
+                st._aid_fd.flushed &&
+                !st._aid_fd.flushed.context &&
+                !st._aid_fd.flushed.output &&
+                (turnNum < 0 || st._aid_fd.turn === turnNum)
+            );
+            if (!sameTurnClaimed) {
+                delete st._aid_fd;
+            }
+        }
 
         const roster = AIDMp ? AIDMp.discoverRoster({ info: env.info, storyCards: env.storyCards }) : { players: [], aliasToCanon: {}, groups: {}, isMultiplayer: false };
         const cscp = env.cscp || (typeof globalThis !== "undefined" ? globalThis.AID_CSCP : null);

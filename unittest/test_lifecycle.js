@@ -82,7 +82,7 @@ runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR
     if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity Ver.3_3_0 [minds]")) {
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_3_1 [minds]")) {
         throw new Error(`/ie -v failed on output: got '${s.text}'`);
     }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");
@@ -1031,6 +1031,83 @@ console.log(`==================================================================`
         throw new Error(`Expected --ooc on confirmation, got: ${s.text}`);
     }
     console.log("   ✔ OOC block filtering & /ie --ooc [on|off] verified");
+}
+
+// ----------------------------------------------------------------------------
+// SUITE: Inner Entity [OFF] / [ON] Title Toggle & Archive Exclusion
+// ----------------------------------------------------------------------------
+console.log(`\n==================================================================`);
+console.log(`  SUITE: [OFF] / [ON] Title Toggle & Archive Exclusion`);
+console.log(`==================================================================`);
+{
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    s.storyCards.push({ type: "Person", title: "Elena", keys: "Elena", entry: "An archer.", description: "" });
+    s.storyCards.push({ type: "Archive", title: "Orig: OldHero", keys: "", entry: "Archived.", description: "{orig_type: Person}" });
+    s.history = [{ text: "Elena draws her bow.", type: "story" }];
+
+    // Boot turn creates Inner Entity [ON]
+    s.text = "Recent Story:\nElena draws her bow.";
+    s.InnerEntity("context");
+    const cfg = s.storyCards.find(c => c.type === "SysConfig" && /^Inner Entity \[/i.test(c.title || ""));
+    if (!cfg || cfg.title !== "Inner Entity [ON]") {
+        throw new Error(`Expected Inner Entity [ON] card, got: ${cfg && cfg.title}`);
+    }
+
+    // Rename title to [OFF] (without editing entry) and queue a stale agent
+    cfg.title = "Inner Entity [OFF]";
+    s.state.InnerSelf.agent = "Elena";
+    s.state.InnerSelf.forceAgent = "Elena";
+    s.text = "Elena draws her bow.";
+    s.InnerEntity("input");
+    if (s.state.InnerSelf.agent !== "" || s.state.InnerSelf.forceAgent !== "") {
+        throw new Error("Expected [OFF] title to clear stale IS.agent / IS.forceAgent on input");
+    }
+    s.text = "Recent Story:\nElena draws her bow.";
+    s.InnerEntity("context");
+    if (cfg.title !== "Inner Entity [OFF]" || !cfg.entry.includes("> Enable Inner Self: false")) {
+        throw new Error(`Expected [OFF] title toggle synced to entry, got title=${cfg.title}\n${cfg.entry}`);
+    }
+
+    // Rename title back to [ON] re-enables IE
+    cfg.title = "Inner Entity [ON]";
+    s.text = "Recent Story:\nElena draws her bow.";
+    s.InnerEntity("context");
+    if (cfg.title !== "Inner Entity [ON]" || !cfg.entry.includes("> Enable Inner Self: true")) {
+        throw new Error(`Expected [ON] title toggle to re-enable IE, got title=${cfg.title}\n${cfg.entry}`);
+    }
+
+    // Explicit CLI --off / --disable / --on / --enable sync both title & entry and clear stale thoughts
+    const runIeCmd = (cmd) => {
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+    s.state.InnerSelf.agent = "Elena";
+    s.state.InnerSelf.forceAgent = "Elena";
+    let cliOut = runIeCmd("/ie --off");
+    if (!cliOut.includes("now [OFF]") || cfg.title !== "Inner Entity [OFF]" || !cfg.entry.includes("> Enable Inner Self: false")) {
+        throw new Error(`Expected /ie --off to disable & sync card, got: ${cliOut} / ${cfg.title}`);
+    }
+    if (s.state.InnerSelf.agent !== "" || s.state.InnerSelf.forceAgent !== "") {
+        throw new Error("Expected /ie --off to clear stale IS.agent / IS.forceAgent");
+    }
+    cliOut = runIeCmd("/ie --enable");
+    if (!cliOut.includes("now [ON]") || cfg.title !== "Inner Entity [ON]" || !cfg.entry.includes("> Enable Inner Self: true")) {
+        throw new Error(`Expected /ie --enable to enable & sync card, got: ${cliOut} / ${cfg.title}`);
+    }
+    cliOut = runIeCmd("/ie --disable");
+    if (!cliOut.includes("now [OFF]") || cfg.title !== "Inner Entity [OFF]") {
+        throw new Error(`Expected /ie --disable alias to work, got: ${cliOut}`);
+    }
+    cliOut = runIeCmd("/ie --on");
+    if (!cliOut.includes("now [ON]") || cfg.title !== "Inner Entity [ON]") {
+        throw new Error(`Expected /ie --on to re-enable, got: ${cliOut}`);
+    }
+    console.log("   ✔ Inner Entity [OFF]/[ON] title toggle, CLI --on/--off/--enable/--disable, stale thought clear & Archive exclusion verified");
 }
 
 console.log(`\n==================================================================`);

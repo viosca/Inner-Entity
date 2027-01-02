@@ -23,6 +23,20 @@ Human thought rarely stores raw chronological transcripts. Instead, we compress 
 * **Mark Turner — [*The Literary Mind*](https://en.wikipedia.org/wiki/The_Literary_Mind)** (1996, Oxford University Press)  
   Frames **parable**—the projection of one small, embodied narrative schema onto another—as a fundamental tool of everyday thought and memory compression.
 
+### Foundational ("Granddaddy") Metaphors: Container & Conduit
+Beneath the richer narrative frames sit two foundational image schemas that shape both everyday speech and software engineering:
+
+* **The Container Metaphor** (Lakoff & Johnson — *in–out* image schema: interior, boundary, exterior)  
+  We instinctively treat abstract states, categories, and organizations as physical vessels with an inside, a wall, and an outside (*"in trouble," "bottled up," "out of bounds," "inside the circle"*). That same schema maps directly onto core programming syntax and our Story Card architecture:
+  - **`{}`** — lexical scopes, code blocks, and objects/maps that *hold* bindings or properties behind a visible boundary.
+  - **`[]`** — ordered containers (arrays/lists) with capacity, bounds, `push`/`pop`, and overflow.
+  - **`struct.member`** — container-access / part–whole projection: reaching *into* a bounded composite record to retrieve a named piece inside it.
+  - **Story Cards** — `Brain` cards (bounded containers of NPC memory) and `SysDict` packs (modular containers of rules and frames).
+* **The Conduit Metaphor** (Michael Reddy, 1979 — highlighted in *Metaphors We Live By*)  
+  Frames communication as a physical pipeline: *ideas are objects*, *words/packets are containers*, and speaking means *sending* those containers down a channel to be *unpacked* on the other end (*"put it into words," "get the idea across," "unpack that thought"*). It is the exact intuition behind function parameters/returns, message buses, pipes, and **`AID-Stdio` FD redirections** (`>toast`, `>card`).
+
+Crucially, these structures are not optional ornaments — they are **inherent in our language**, forming the scaffolding that human thought is built upon. They are **inescapable**: humans carry them through embodied experience and language, and LLMs — trained across the breadth of human language — absorb them as an equally deep, ingrained foundation. Without this metaphorical **"chunking,"** neither humans nor LLMs could reason at all; we would be lost in a universe of raw data and information overload. Compressing experience into structured metaphorical chunks is what makes reasoning possible in the first place.
+
 ### Why Conceptual Metaphor Works as LLM Compression
 - **Dry summary (~180 chars):** *"Marcus cheated me twice on supply deliveries at the harbor. He was polite about it, so I no longer trust him and will refuse to give him credit in the future."*
 - **Anchored metaphor (~105 chars):** `marcus_debt: "A gilded scale still cheats the buyer—Marcus shorted me twice at the docks; never front him coin again."`

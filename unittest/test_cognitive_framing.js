@@ -7,7 +7,17 @@ const path = require("path");
 const vm = require("vm");
 
 const IE_LIB = path.resolve(__dirname, "../src/library.js");
-const PACKS_DIR = path.resolve(__dirname, "../../aid-stdio/examples/dict-packs");
+const PACKS_DIRS = [
+    path.resolve(__dirname, "../../Entity-Tune/src/dict-packs"),
+    path.resolve(__dirname, "../../aid-stdio/examples/dict-packs")
+];
+function resolvePackPath(filename) {
+    for (const dir of PACKS_DIRS) {
+        const candidate = path.join(dir, filename);
+        if (fs.existsSync(candidate)) return candidate;
+    }
+    throw new Error(`Could not locate dict pack: ${filename}`);
+}
 const AIDDict = require(path.resolve(__dirname, "../../aid-stdio/src/aid-dict.js"));
 
 const ieCode = fs.readFileSync(IE_LIB, "utf8");
@@ -74,7 +84,7 @@ console.log("=================================================================="
         "genre-wasteland.md",
         "genre-isekai-litrpg.md"
     ];
-    const cards = packFiles.map(f => parseMarkdownPack(path.join(PACKS_DIR, f)));
+    const cards = packFiles.map(f => parseMarkdownPack(resolvePackPath(f)));
     const senses = AIDDict.getMap("ie.senses", { storyCards: cards, lowercase: true });
     const frames = AIDDict.getMap("ie.frames", { storyCards: cards, lowercase: true });
     const warnings = AIDDict.getWarnings();
@@ -93,8 +103,8 @@ console.log("=================================================================="
 // 2. Cognitive framing: off injects nothing; always reads Character Story Card & Brain.keys override
 {
     const cards = [
-        parseMarkdownPack(path.join(PACKS_DIR, "frames-core.md")),
-        parseMarkdownPack(path.join(PACKS_DIR, "frames-medical.md")),
+        parseMarkdownPack(resolvePackPath("frames-core.md")),
+        parseMarkdownPack(resolvePackPath("frames-medical.md")),
         {
             type: "character",
             title: "Dr. Elena",
@@ -117,12 +127,22 @@ console.log("=================================================================="
     runCmd(v, '/ie -a "Dr. Elena" --think');
 
     // Initialize config card via /ie -i
-    const diagOff = runCmd(v, "/ie -i");
-    assert(diagOff.includes("Max Brain Chars: 4000"), `Expected default Max Brain Chars: 4000, got:\n${diagOff}`);
-    assert(diagOff.includes("Cognitive Framing: off"), `Expected default Cognitive Framing: off, got:\n${diagOff}`);
-    assert(diagOff.includes("8 senses loaded"), `Expected 8 senses loaded in /ie -i, got:\n${diagOff}`);
+    const diagDefault = runCmd(v, "/ie -i");
+    assert(diagDefault.includes("Max Brain Chars: 4000"), `Expected default Max Brain Chars: 4000, got:\n${diagDefault}`);
+    assert(diagDefault.includes("Cognitive Framing: constrained"), `Expected default Cognitive Framing: constrained, got:\n${diagDefault}`);
+    assert(diagDefault.includes("8 senses loaded"), `Expected 8 senses loaded in /ie -i, got:\n${diagDefault}`);
 
-    // Mode off -> 0 framing injected
+    // Default constrained mode auto-activates explicit per-character Story Card frames/senses
+    v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: anatomy"), `Expected constrained mode to honor explicit Story Card frames, got:\n${v.sandbox.text}`);
+
+    // Explicit mode off -> 0 framing injected even with Story Card frames
+    const offRes = runCmd(v, "/ie --framing off");
+    assert(offRes.includes("off"), `Expected framing off confirmation, got: ${offRes}`);
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Dr. Elena"');
     v.sandbox.text = "Recent Story:\nElena listens to the patient breathe in silence.";
     v.sandbox.stop = false;
     v.sandbox.InnerEntity("context");
@@ -266,6 +286,78 @@ console.log("=================================================================="
     assert.strictEqual(cards.filter(c => String(c.type || "").toLowerCase() === "sysdict").length, 1);
 
     console.log("   ✔ 5. Auto-seeded Dict: IE Cognitive Frames (8 senses, 23 frames), [OFF] guard & /ie --packs verified");
+}
+
+// 6. [OFF] / --off / --disable cleanup, Archive immunity, & unknown frame/sense resilience
+{
+    const cards = [
+        {
+            type: "character",
+            title: "Captain Mira",
+            keys: "Mira",
+            entry: "A cautious ship captain.",
+            description: "frames: unknown_nonexistent_frame, ledger\nsenses: nonexistent_sense, auditory"
+        },
+        {
+            type: "Archive",
+            title: "Orig: Ghost Baron",
+            keys: "",
+            entry: "An archived character.",
+            description: "{orig_type: character}\nframes: war"
+        }
+    ];
+    const info = { actionCount: 1, maxChars: 8000, useCacheEfficient: false };
+    const state = {};
+    const v = createVM({ storyCards: cards, info, history: [{ type: "story", text: "Mira checks the compass." }], state });
+
+    // Register Captain Mira & initialize Inner Entity [ON] + Dict: IE Cognitive Frames
+    runCmd(v, '/ie -a "Captain Mira" --think');
+    runCmd(v, "/ie -i");
+
+    // Unknown frame/sense names in Notes must not crash; known ones (ledger, auditory) still resolve
+    runCmd(v, "/ie --framing always");
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Captain Mira"');
+    v.sandbox.text = "Recent Story:\nMira checks the compass.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Secondary: ledger"), `Expected valid fallback frame 'ledger', got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("auditory ("), `Expected valid fallback sense 'auditory', got:\n${v.sandbox.text}`);
+
+    // Archive card must not be treated as a character or spawn a Brain card
+    const archOut = runCmd(v, '/ie -t "Orig: Ghost Baron"');
+    assert(!cards.some(c => c.type === "Brain" && String(c.title || "").includes("Ghost Baron")), "Archive card must never spawn a Brain card");
+
+    // /ie --off clears queued agent/forceAgent & sets Inner Entity [OFF]
+    v.sandbox.state.InnerSelf.agent = "Captain Mira";
+    v.sandbox.state.InnerSelf.forceAgent = "Captain Mira";
+    const offOut = runCmd(v, "/ie --off");
+    assert(offOut.includes("Inner Entity is now [OFF]"), `Expected [OFF] confirmation, got: ${offOut}`);
+    const cfg = cards.find(c => c.type === "SysConfig");
+    assert(cfg && /Inner Entity\s*\[OFF\]/i.test(cfg.title), "Expected Inner Entity [OFF] card title");
+    assert(!v.sandbox.state.InnerSelf.agent && !v.sandbox.state.InnerSelf.forceAgent, "Expected queued agent/forceAgent cleared on --off");
+
+    // /ie --enable restores [ON]
+    const onOut = runCmd(v, "/ie --enable");
+    assert(onOut.includes("Inner Entity is now [ON]"), `Expected [ON] confirmation, got: ${onOut}`);
+    assert(/Inner Entity\s*\[ON\]/i.test(cfg.title), "Expected Inner Entity [ON] card title");
+
+    // 3-frame + 3-sense clip guard: Senses & guardrail must NOT be clipped off by 3 long frames
+    runCmd(v, '/ie --frame "Captain Mira" "ledger,hearth,stewardship"');
+    runCmd(v, '/ie --sense "Captain Mira" "olfactory,spatial,somatic"');
+    v.sandbox.info.actionCount++;
+    runCmd(v, '/ie -t "Captain Mira"');
+    v.sandbox.text = "Recent Story:\nMira checks the compass.";
+    v.sandbox.stop = false;
+    v.sandbox.InnerEntity("context");
+    assert(v.sandbox.text.includes("Primary: ledger"), `Expected Primary: ledger, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Secondary: hearth"), `Expected Secondary: hearth, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Tertiary: stewardship"), `Expected Tertiary: stewardship, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Hold all in tension."), `Expected tension cue, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Senses: olfactory"), `Expected Senses preserved on 3-frame stack, got:\n${v.sandbox.text}`);
+    assert(v.sandbox.text.includes("Keep concrete names/facts intact."), `Expected guardrail preserved, got:\n${v.sandbox.text}`);
+
+    console.log("   ✔ 6. [OFF]/--enable cleanup, Archive immunity, unknown frame/sense fallback & 3-frame Senses clip guard verified");
 }
 
 console.log("\n==================================================================");

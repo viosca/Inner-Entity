@@ -1,6 +1,6 @@
 {
   "name": "inner-entity",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "Inner Entity: Modular Inner Self character cognition with Optimized Context prompt caching for AI Dungeon",
   "main": "src/library.js",
   "scripts": {
@@ -10,7 +10,8 @@
     "test:live:cascade": "node unittest/live/run_cascade.js",
     "test:live:fd": "node unittest/live/run_fd.js",
     "test:live:yapper": "node unittest/live/run_yapper_cardgen.js",
-    "test:openrouter": "node unittest/test_openrouter.js"
+    "test:openrouter": "node unittest/test_openrouter.js",
+    "test:openrouter:framing": "node unittest/test_cognitive_framing_openrouter.js"
   },
   "devDependencies": {
     "aid-connector": "^0.2.0",
