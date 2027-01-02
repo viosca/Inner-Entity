@@ -2,10 +2,10 @@
 //
 //                             USE THIS VERSION
 //
-//                      Inner Entity Minds (Ver.3_3_0)
+//                      Inner Entity Minds (Ver.3_3_1)
 //
-//   Build Generation: 2027-01-02 03:41:33 UTC
-//   Git Commit:       a9fa433
+//   Build Generation: 2027-01-02 04:28:23 UTC
+//   Git Commit:       3632102
 //   Submodules:       AID-Getopt: 96a90ca
 //   Engine Flavor:    Minds (Pure Modular Character Cognition, CSCP v1.2)
 //
@@ -17,7 +17,7 @@
 //   Manager to combine character minds with structured Named Entity Recognition.
 //
 //   To confirm this version is live, the "Inner Entity [ON|OFF]" card's first
-//   line reads: === Inner Entity build Ver.3_3_0 ===
+//   line reads: === Inner Entity build Ver.3_3_1 ===
 //
 // ============================================================================
 
@@ -49,11 +49,11 @@ const IE_HELP_TEXT =
 // Build identifier for the Optimized Context patch. Printed on the
 // "Inner Entity [ON|OFF]" card and on the task card, so the version that is
 // actually running can be read off a screenshot instead of inferred.
-globalThis.INNER_ENTITY_BUILD = "Ver.3_3_0";
-globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-02 03:41:33 UTC";
+globalThis.INNER_ENTITY_BUILD = "Ver.3_3_1";
+globalThis.INNER_ENTITY_BUILD_TIME = "2027-01-02 04:28:23 UTC";
 globalThis.INNER_ENTITY_FLAVOR = "minds";
-globalThis.INNER_ENTITY_GIT_HASH = "a9fa433";
-try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_0 [minds] (a9fa433)"; const _iem = { name: "inner-entity", version: "3.3.0", flavor: "minds", gitHash: "a9fa433", buildTime: "2027-01-02 03:41:33 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
+globalThis.INNER_ENTITY_GIT_HASH = "3632102";
+try { const _getHelpText = () => { try { const d = globalThis.AIDDict; const sc = typeof storyCards !== "undefined" && Array.isArray(storyCards) ? storyCards : []; const m = d && typeof d.getMap === "function" ? d.getMap("ie.ui", { storyCards: sc, lowercase: false }) : null; if (m && typeof m.help === "string" && m.help) return m.help; } catch (_) {} return IE_HELP_TEXT; }; const _helpText = IE_HELP_TEXT; const _diagText = "Inner Entity Ver.3_3_1 [minds] (3632102)"; const _iem = { name: "inner-entity", version: "3.3.1", flavor: "minds", gitHash: "3632102", buildTime: "2027-01-02 04:28:23 UTC", author: "Randy Viosca (@Random_Variable) & LewdLeah", description: "Character mind simulation, monologues, and personality tracking", prefix: "/ie", aliases: ["/is"], configCards: ["Inner Entity"], helpSummary: "NPC mind simulation, internal monologues, and cognitive state", help: _getHelpText, diag: () => _diagText }; (globalThis.AID_MODULES ??= {})["inner-entity"] = _iem; if (typeof state !== "undefined") (state._aid_modules ??= {})["inner-entity"] = { name: _iem.name, version: _iem.version, flavor: _iem.flavor, gitHash: _iem.gitHash, buildTime: _iem.buildTime, author: _iem.author, description: _iem.description, prefix: _iem.prefix, aliases: _iem.aliases, configCards: _iem.configCards, helpSummary: _iem.helpSummary, help: _helpText, diag: _diagText }; if (typeof globalThis.AID?.register === "function") globalThis.AID.register(_iem); } catch (_) {}
 // Maintained for backward compatibility
 globalThis.INNER_SELF_OC_BUILD = "3.0.0";
 
@@ -6259,9 +6259,9 @@ globalThis.InnerEntity = InnerEntity;
 // BUNDLED I/O & MP RUNTIME (AID-STDIO)
 // ============================================================================
 
-var AID_STDIO_VERSION = "1.2.0";
-var AID_STDIO_GIT_HASH = "cc17338";
-var AID_STDIO_TIMESTAMP = "2027-01-01 11:40:35 UTC";
+var AID_STDIO_VERSION = "1.2.1";
+var AID_STDIO_GIT_HASH = "24b60d8";
+var AID_STDIO_TIMESTAMP = "2027-01-02 04:27:19 UTC";
 
 /**
  * AID-MP — Multiplayer Roster Discovery & Target Resolution for AI Dungeon
