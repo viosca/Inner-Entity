@@ -82,7 +82,7 @@ runSuite("SUITE 1: Pure Modular Inner Entity (Minds v3.0.0)", path.join(ROOT_DIR
     if (s.text !== "/ie -v") throw new Error(`/ie -v failed to preserve prompt: got '${s.text}'`);
     s.text = "";
     s.InnerEntity("output");
-    if (!s.text.includes("/IE version -> Inner Entity Ver.3_3_1 [minds]")) {
+    if (!s.text.includes("/IE version -> Inner Entity Ver.3_4_0 [minds]")) {
         throw new Error(`/ie -v failed on output: got '${s.text}'`);
     }
     if (!s.text.includes("git:")) throw new Error("/ie -v missing git hash");
@@ -1108,6 +1108,45 @@ console.log(`==================================================================`
         throw new Error(`Expected /ie --on to re-enable, got: ${cliOut}`);
     }
     console.log("   ✔ Inner Entity [OFF]/[ON] title toggle, CLI --on/--off/--enable/--disable, stale thought clear & Archive exclusion verified");
+}
+
+// =========================================================================
+// SUITE: Canonical /inner-entity & runtime --alias (without breaking --aliases)
+// =========================================================================
+{
+    const { sandbox: s, ctx } = createMockAIDContext();
+    const libCode = fs.readFileSync(path.join(ROOT_DIR, "src", "library.js"), "utf8");
+    vm.runInContext(libCode, ctx);
+    const runIeCmd = (cmd) => {
+        s.info.actionCount++;
+        s.text = cmd;
+        s.InnerEntity("input");
+        s.text = "";
+        s.InnerEntity("output");
+        return s.text;
+    };
+    const setOut = runIeCmd("/inner-entity --alias mind");
+    if (!setOut.includes("Active alias set to /mind")) {
+        throw new Error(`Expected /mind alias confirmation, got: ${setOut}`);
+    }
+    const mindInfo = runIeCmd("/mind -i");
+    if (!mindInfo.includes("Inner Entity") && !mindInfo.includes("/IE")) {
+        throw new Error(`Expected /mind -i diagnostics, got: ${mindInfo}`);
+    }
+    // Verify --aliases (plural) is NOT hijacked by --alias (singular)
+    const pluralOut = runIeCmd("/mind --aliases off");
+    if (!/alias/i.test(pluralOut) || pluralOut.includes("Invalid alias")) {
+        throw new Error(`Expected --aliases off to toggle character alias parsing, got: ${pluralOut}`);
+    }
+    const rstOut = runIeCmd("/inner-entity --alias reset");
+    if (!rstOut.includes("Reset aliases to default: /ie, /is")) {
+        throw new Error(`Expected reset confirmation, got: ${rstOut}`);
+    }
+    const ieInfo = runIeCmd("/ie -v");
+    if (!ieInfo.includes("/IE version")) {
+        throw new Error(`Expected /ie restored after reset, got: ${ieInfo}`);
+    }
+    console.log("   ✔ Canonical /inner-entity, runtime --alias <name|reset>, and --aliases preservation verified");
 }
 
 console.log(`\n==================================================================`);

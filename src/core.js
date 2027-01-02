@@ -23,6 +23,7 @@ const IE_HELP_TEXT =
     "Inner Entity Commands:\n" +
     "  /ie --on, --enable          Enable Inner Entity\n" +
     "  /ie --off, --disable        Disable Inner Entity (clears queued thoughts)\n" +
+    "  /ie --alias <name|reset>    Set runtime short alias (canonical /inner-entity stays active)\n" +
     "  /ie -a, --add <name> [-t] [-f] Add NPC (Story Card or PE; -f forces, -t cues)\n" +
     "  /ie -t, --think <name>      Cue immediate thought formation on next turn\n" +
     "  /ie --cancel, --abort       Cancel a queued --think request\n" +
@@ -750,16 +751,21 @@ function InnerSelf(hook) {
     try {
         cscp = typeof loadCSCP === "function" ? loadCSCP() : null;
         if (isLifecycleHook && cscp && typeof cscp.announce === "function") {
+            const ieAliasApi = (typeof globalThis !== "undefined" && globalThis.AIDStdio && globalThis.AIDStdio.alias) ? globalThis.AIDStdio.alias : null;
+            const ieAliasEnv = { state: typeof state === "object" ? state : null, info: typeof info === "object" ? info : null, storyCards: typeof storyCards !== "undefined" ? storyCards : null };
+            const ieActiveAliases = ieAliasApi
+                ? ieAliasApi.getActiveAliases("inner-entity", "/inner-entity", ["/ie", "/is"], ieAliasEnv)
+                : ["/ie", "/is"];
             const res = cscp.announce({
                 name: "inner-entity",
                 displayName: "Inner-Entity [minds]",
-                version: "3.0.0",
+                version: globalThis.INNER_ENTITY_BUILD || "Ver.3_4_0",
                 buildType: "modular",
                 provides: ["inner-entity"],
                 configCards: ["Inner Entity"],
-                prefix: "/ie",
-                aliases: ["/is"],
-                commands: ["/ie", "/is"],
+                prefix: "/inner-entity",
+                aliases: ieActiveAliases,
+                commands: ["/inner-entity", ...ieActiveAliases],
                 description: "Character mind simulation, monologues, and personality tracking",
                 helpSummary: "NPC mind simulation, internal monologues, and cognitive state"
             }, { phase: hook });
@@ -3540,8 +3546,24 @@ The key must already exist and the thought is erased permanently. Choose the mos
             : null;
         let str = turnCtx ? turnCtx.cleanCommand : unwrap(rawInput);
 
-        // Match /ie or /is
-        const ieMatch = str.match(/^\/\s*(?:i\s*e|i\s*s)\b(.*)$/i);
+        // Match canonical /inner-entity or active alias(es) (default: /ie, /is)
+        const ieAliasApi = (stdio && stdio.alias) ? stdio.alias : null;
+        const ieCanon = "/inner-entity";
+        const ieDefaults = ["/ie", "/is"];
+        const ieActiveAliases = ieAliasApi
+            ? ieAliasApi.getActiveAliases("inner-entity", ieCanon, ieDefaults, turnEnv)
+            : ieDefaults;
+        const ieMatcherParts = ["inner-entity"];
+        for (const a of ieActiveAliases) {
+            const bare = String(a || "").replace(/^\//, "");
+            if (!bare) continue;
+            if (/^ie$/i.test(bare)) ieMatcherParts.push("i\\s*e");
+            else if (/^is$/i.test(bare)) ieMatcherParts.push("i\\s*s");
+            else ieMatcherParts.push(bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+        }
+        ieMatcherParts.sort((a, b) => b.length - a.length);
+        const ieMatch = str.match(new RegExp(`^\\/\\s*(?:${ieMatcherParts.join("|")})\\b(.*)$`, "i"));
+        const ieMatchedPrefix = ieMatch ? str.slice(0, str.length - ieMatch[1].length).trim() : ieCanon;
         if (ieMatch) {
             let argsStr = (turnCtx ? turnCtx.cleanArgs : ieMatch[1]).trim().replace(/[\u2010-\u2015\u2212]/g, "-");
             if (!turnCtx) {
@@ -3583,6 +3605,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                 "packs": { type: "boolean", description: "Re-seed core SysDict framing pack if missing" },
                 "scene": { type: "string", optionalArg: true, description: "Set/toggle scene-presence trigger filtering (on|off)" },
                 "sanitize": { type: "string", optionalArg: true, description: "Set/toggle split-thought & prompt-leak cleanup (on|off)" },
+                "alias": { type: "string", optionalArg: true, description: "Set runtime short alias (or reset)" },
                 "aliases": { type: "string", optionalArg: true, description: "Set/toggle Name (Alias) config parsing (on|off)" },
                 "ooc": { type: "string", optionalArg: true, description: "Set/toggle ignoring OOC blocks in trigger scan (on|off)" },
                 "version|v": { type: "boolean", description: "Show script build version & git hash" },
@@ -3612,11 +3635,53 @@ The key must already exist and the thought is erased permanently. Choose the mos
             const hasPacks = cli ? cli.hasFlag("packs") : /(?:^|\s)(?:[-]{1,2}packs)(?:\s|$)/i.test(argsStr);
             const hasScene = cli ? cli.isPresent("scene") : /(?:^|\s)(?:[-]{1,2}scene)(?:\s|$)/i.test(argsStr);
             const hasSanitize = cli ? cli.isPresent("sanitize") : /(?:^|\s)(?:[-]{1,2}sanitize)(?:\s|$)/i.test(argsStr);
-            const hasAliases = cli ? cli.isPresent("aliases") : /(?:^|\s)(?:[-]{1,2}aliases)(?:\s|$)/i.test(argsStr);
+            const hasAlias = cli ? cli.isPresent("alias") : /(?:^|\s)--alias(?:\s+|=|$)/i.test(argsStr);
+            const hasAliases = cli ? cli.isPresent("aliases") : /(?:^|\s)(?:[-]{1,2}aliases)(?:\s+|=|$)/i.test(argsStr);
             const hasOoc = cli ? cli.isPresent("ooc") : /(?:^|\s)(?:[-]{1,2}ooc)(?:\s|$)/i.test(argsStr);
 
             let cmdOutput = "";
-            if (hasOn && !hasOff) {
+            if (hasAlias && !hasAliases) {
+                const rawAliasArg = cli
+                    ? (typeof cli.flags.alias === "string"
+                        ? cli.flags.alias
+                        : (cli.target || ""))
+                    : (argsStr.match(/(?:^|\s)--alias(?:\s+|=)([^\s]+)/i)?.[1] || "");
+                if (ieAliasApi && typeof ieAliasApi.applyAliasCommand === "function") {
+                    cmdOutput = ieAliasApi.applyAliasCommand({
+                        modId: "inner-entity",
+                        tag: "IE",
+                        canonicalPrefix: ieCanon,
+                        defaultAliases: ieDefaults,
+                        rawAlias: rawAliasArg,
+                        env: turnEnv,
+                        onSync: (nextAliases) => {
+                            if (typeof state === "object" && state && state._aid_modules && state._aid_modules["inner-entity"]) {
+                                state._aid_modules["inner-entity"].aliases = nextAliases.slice();
+                            }
+                            if (typeof globalThis !== "undefined" && globalThis.AID_MODULES && globalThis.AID_MODULES["inner-entity"]) {
+                                globalThis.AID_MODULES["inner-entity"].aliases = nextAliases.slice();
+                            }
+                            if (cscp && typeof cscp.announce === "function") {
+                                cscp.announce({
+                                    name: "inner-entity",
+                                    displayName: "Inner-Entity [minds]",
+                                    version: globalThis.INNER_ENTITY_BUILD || "Ver.3_4_0",
+                                    buildType: "modular",
+                                    provides: ["inner-entity"],
+                                    configCards: ["Inner Entity"],
+                                    prefix: ieCanon,
+                                    aliases: nextAliases.slice(),
+                                    commands: [ieCanon, ...nextAliases],
+                                    description: "Character mind simulation, monologues, and personality tracking",
+                                    helpSummary: "NPC mind simulation, internal monologues, and cognitive state"
+                                }, { phase: "input" });
+                            }
+                        }
+                    });
+                } else {
+                    cmdOutput = "/IE error -> AIDStdio.alias helper unavailable.";
+                }
+            } else if (hasOn && !hasOff) {
                 config.allow = true;
                 if (config.card) {
                     config.card.title = "Inner Entity [ON]";
@@ -3986,7 +4051,7 @@ The key must already exist and the thought is erased permanently. Choose the mos
                         rawInput: text,
                         stdout: cmdOutput,
                         mirrorActionToToast: true,
-                        prefix: "/ie",
+                        prefix: ieMatchedPrefix,
                         slotUid: myUid
                     });
                 } else {

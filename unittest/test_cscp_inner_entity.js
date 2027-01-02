@@ -58,7 +58,7 @@ console.log("\n--- Part 2: Pure Modular Standalone with CSCP (0 Collisions) ---"
     assert.strictEqual(slot2.sandbox.text, "/ie -v", "Prompt preserved on input");
     slot2.sandbox.text = "";
     slot2.sandbox.InnerEntity("output");
-    assert(slot2.sandbox.text.includes("/IE version -> Inner Entity Ver.3_3_1 [minds]"), "Processed /ie -v on output");
+    assert(slot2.sandbox.text.includes("/IE version -> Inner Entity Ver.3_4_0 [minds]"), "Processed /ie -v on output");
 
     const cscpPacket = vm.runInContext("loadCSCP().read()", slot2.ctx);
     assert(cscpPacket, "CSCP packet exists");
@@ -130,8 +130,8 @@ console.log("\n--- Part 4: 4-Slot Full Ecosystem Grand Unification ---");
     const app = slot2.sandbox.AIDGetopt.cli();
     const helpOutput = app.help();
     assert(helpOutput.includes("Cross-Slot Commands (CSCP):"), "/help includes CSCP section");
-    assert(helpOutput.includes("/ie"), "/help includes /ie command");
-    assert(helpOutput.includes("/ec"), "/help includes /ec command");
+    assert(helpOutput.includes("/inner-entity"), "/help includes /inner-entity command");
+    assert(helpOutput.includes("/entity-cards"), "/help includes /entity-cards command");
     assert(helpOutput.includes("Character mind simulation"), "/help includes Inner-Entity description");
     assert(helpOutput.includes("Autonomous story cards"), "/help includes EntityCards description");
 
@@ -271,7 +271,7 @@ console.log("\n--- Part 6: Pure 3-Slot Modular Waterfall, SysConfig & [Disabled]
         vmMinds.sandbox.InnerEntity("context");
         const cfgMinds = vmMinds.sandbox.storyCards.find(c => c.type === "SysConfig" && c.title === "Inner Entity [ON]");
         assert(cfgMinds, "Must create 'Inner Entity [ON]' SysConfig card");
-        assert.strictEqual(vmMinds.sandbox.INNER_ENTITY_BUILD, "Ver.3_3_1", "Build must be Ver.3_3_1");
+        assert.strictEqual(vmMinds.sandbox.INNER_ENTITY_BUILD, "Ver.3_4_0", "Build must be Ver.3_4_0");
         assert(!cfgMinds.entry.includes("Install Entity Cards / Auto-Cards:"), "Modular Configure card must NOT show dead Auto-Cards install toggle");
     }
 
